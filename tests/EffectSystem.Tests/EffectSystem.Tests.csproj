@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>EffectSystem.Tests</AssemblyName>
+    <RootNamespace>EffectSystem.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <!-- TypeModeling runtime と analyzer への複数経路を持つ project graph の直列評価 -->
+    <BuildInParallel>false</BuildInParallel>
+    <!-- テスト名は仕様を表す一文。下線区切りを許し CA1707 を test だけ除外する。 -->
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/EffectSystem/EffectSystem.csproj" />
+    <!-- single-target runtime の TFM negotiation 省略 -->
+    <ProjectReference Include="../../../typemodeling-dotnet/src/TypeModeling/TypeModeling.csproj"
+                      SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TUnit" />
+    <PackageReference Include="CsCheck" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- single-target analyzer の TFM negotiation 省略と compile-time engine のテストコードへの適用 -->
+    <ProjectReference Include="../../src/EffectSystem.Analyzers/EffectSystem.Analyzers.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="../../../typemodeling-dotnet/src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+
+</Project>

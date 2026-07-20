@@ -1,0 +1,29 @@
+{
+  "stryker-config": {
+    "project": "src/EffectSystem/EffectSystem.csproj",
+    "test-runner": "mtp",
+    "ignore-mutations": [
+      "string"
+    ],
+    "ignore-methods": [
+      "ConfigureAwait"
+    ],
+    "test-projects": [
+      "tests/EffectSystem.Tests/EffectSystem.Tests.csproj"
+    ],
+    "mutate": [
+      "**/*.cs",
+      "!**/obj/**/*.cs"
+    ],
+    "reporters": [
+      "json",
+      "progress"
+    ],
+    "coverage-analysis": "perTest",
+    "thresholds": {
+      "high": 90,
+      "low": 70,
+      "break": 60
+    }
+  }
+}

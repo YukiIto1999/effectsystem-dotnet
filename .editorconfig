@@ -1,0 +1,6 @@
+root = true
+
+[*.cs]
+dotnet_diagnostic.S104.severity = error
+dotnet_diagnostic.S138.severity = error
+dotnet_diagnostic.S134.severity = error
