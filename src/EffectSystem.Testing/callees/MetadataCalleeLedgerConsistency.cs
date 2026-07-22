@@ -1,0 +1,80 @@
+namespace EffectSystem.Testing.Callees;
+
+/// <summary>metadata callee 台帳区分の整合性検査</summary>
+internal static class MetadataCalleeLedgerConsistency
+{
+    /// <summary>台帳区分の整合性違反</summary>
+    /// <param name="ledger">検査する閉世界台帳</param>
+    /// <returns>安定化した台帳違反</returns>
+    internal static IReadOnlyList<string> Violations(
+        MetadataCalleeLedger ledger)
+    {
+        var violations = new List<string>();
+        foreach (var type in ledger.UniformTypes.Intersect(
+                     ledger.MixedTypes,
+                     StringComparer.Ordinal))
+        {
+            violations.Add($"一様型と混在型の重複: {type}");
+        }
+
+        foreach (var type in ledger.UniformTypes.Where(
+            type => NamespaceIsAllowed(type, ledger.Namespaces)))
+        {
+            violations.Add($"namespace 許可に包含される一様型: {type}");
+        }
+
+        foreach (var type in ledger.MixedTypes.Where(
+            type => NamespaceIsAllowed(type, ledger.Namespaces)))
+        {
+            violations.Add($"namespace 許可に包含される混在型: {type}");
+        }
+
+        foreach (var key in ledger.MixedTypeMembers)
+        {
+            if (!TrySplitMemberKey(key, out var type))
+            {
+                violations.Add($"不正な混在型 member key: {key}");
+                continue;
+            }
+
+            if (!ledger.MixedTypes.Contains(type))
+                violations.Add($"MixedTypes に属さない member key: {key}");
+        }
+
+        return violations.Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    /// <summary>混在型 member key の分解</summary>
+    /// <param name="key">分解する member key</param>
+    /// <param name="type">分解した canonical type</param>
+    /// <returns>正しい member key なら true</returns>
+    private static bool TrySplitMemberKey(string key, out string type)
+    {
+        var separator = key.IndexOf("::", StringComparison.Ordinal);
+        if (separator <= 0 ||
+            separator != key.LastIndexOf("::", StringComparison.Ordinal) ||
+            separator + 2 == key.Length)
+        {
+            type = "";
+            return false;
+        }
+
+        type = key[..separator];
+        return true;
+    }
+
+    /// <summary>namespace 許可による型包含判定</summary>
+    /// <param name="canonicalType">判定する canonical type</param>
+    /// <param name="namespaces">許可 namespace の集合</param>
+    /// <returns>namespace 許可に包含されるなら true</returns>
+    private static bool NamespaceIsAllowed(
+        string canonicalType,
+        IReadOnlySet<string> namespaces)
+    {
+        var separator = canonicalType.LastIndexOf('.');
+        return separator > 0 &&
+            namespaces.Contains(canonicalType[..separator]);
+    }
+}
