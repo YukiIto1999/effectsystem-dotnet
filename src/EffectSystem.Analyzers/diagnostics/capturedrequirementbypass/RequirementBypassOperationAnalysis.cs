@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 using static EffectSystem.Analyzers.Facts.AnalyzerScope;
 using static EffectSystem.Analyzers.Facts.EffectOperationFacts;
-using static EffectSystem.Analyzers.Facts.OperationValueFlow;
+using static EffectSystem.Analyzers.Facts.LocalValueFlow.LocalValueFlowFacts;
 
 namespace EffectSystem.Analyzers.Diagnostics.CapturedRequirementBypass;
 

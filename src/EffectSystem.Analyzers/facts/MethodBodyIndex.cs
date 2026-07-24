@@ -14,9 +14,9 @@ using static EffectSystem.Analyzers.Facts.EffectDelegateFacts;
 using static EffectSystem.Analyzers.Facts.EffectOperationFacts;
 using static EffectSystem.Analyzers.Facts.EffectTypeFacts;
 using static EffectSystem.Analyzers.Facts.MethodBodyIndex;
-using static EffectSystem.Analyzers.Facts.OperationValueFlow;
-using static EffectSystem.Analyzers.Facts.RequirementTypeFacts;
-using static EffectSystem.Analyzers.Facts.StorageMutabilityFacts;
+using static EffectSystem.Analyzers.Facts.LocalValueFlow.LocalValueFlowFacts;
+using static EffectSystem.Analyzers.Facts.RequirementType.RequirementTypeFacts;
+using static EffectSystem.Analyzers.Facts.StorageMutability.StorageMutabilityFacts;
 
 namespace EffectSystem.Analyzers.Facts;
 /// <summary>同一 compilation 内のメソッド本体索引</summary>

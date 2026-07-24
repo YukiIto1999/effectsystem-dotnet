@@ -4,8 +4,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.FlowAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 using static EffectSystem.Analyzers.Facts.EffectTypeFacts;
-using static EffectSystem.Analyzers.Facts.OperationValueFlow;
-using static EffectSystem.Analyzers.Facts.RequirementTypeFacts;
+using static EffectSystem.Analyzers.Facts.LocalValueFlow.LocalValueFlowFacts;
+using static EffectSystem.Analyzers.Facts.RequirementType.RequirementTypeFacts;
 
 namespace EffectSystem.Analyzers.Diagnostics.RequirementInclusion;
 

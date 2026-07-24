@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
-using static EffectSystem.Analyzers.Facts.RequirementTypeFacts;
+using static EffectSystem.Analyzers.Facts.RequirementType.RequirementTypeFacts;
 
 namespace EffectSystem.Analyzers.Diagnostics.CapabilityMaterial;
 

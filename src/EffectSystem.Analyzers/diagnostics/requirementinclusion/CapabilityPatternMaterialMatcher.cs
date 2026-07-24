@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 using static EffectSystem.Analyzers.Facts.CapabilityMaterialFacts;
 using static EffectSystem.Analyzers.Facts.EffectDelegateFacts;
-using static EffectSystem.Analyzers.Facts.StorageMutabilityFacts;
+using static EffectSystem.Analyzers.Facts.StorageMutability.StorageMutabilityFacts;
 
 namespace EffectSystem.Analyzers.Diagnostics.RequirementInclusion;
 
