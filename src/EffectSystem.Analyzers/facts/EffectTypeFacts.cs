@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis;
 namespace EffectSystem.Analyzers.Facts;
 
 /// <summary>Effect 型と効果実行 delegate のシンボル判定</summary>
-/// <remarks>型消去、runtime 実行、raw thunk、effect-shaped delegate の判定を提供する。</remarks>
+/// <remarks>型情報を失う変換、直接実行、低水準な作成API、副作用を実行できるデリゲートを判定する</remarks>
 internal static class EffectTypeFacts
 {
     /// <summary>内部実行点の所有元を識別する assembly 名</summary>
@@ -103,7 +103,7 @@ internal static class EffectTypeFacts
 
     /// <summary>副作用 thunk を受ける著述 API の識別</summary>
     /// <param name="method">検査する method</param>
-    /// <returns>raw thunk 生成関数なら true</returns>
+    /// <returns>低水準な <c>Effect</c> 作成メソッドの場合は <c>true</c></returns>
     internal static bool IsRawThunkFactory(IMethodSymbol method) =>
         !method.IsStatic &&
         IsEffectContextType(method.OriginalDefinition.ContainingType) &&

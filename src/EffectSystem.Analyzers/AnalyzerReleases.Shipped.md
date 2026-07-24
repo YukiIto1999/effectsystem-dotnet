@@ -4,5 +4,5 @@
 
 Rule ID | Category | Severity | Notes
 --------|----------|----------|------
-EFFSYS001 | Effect | Warning | 純粋核での時刻と乱数の直呼びの禁止
-EFFSYS002 | Effect | Warning | 効果の実行の runtime 境界への限定
+EFFSYS001 | Effect | Warning | 副作用を許可しないコードから、時刻や乱数を直接取得した場合に報告する
+EFFSYS002 | Effect | Warning | Effectを許可された実行境界以外で実行した場合に報告する

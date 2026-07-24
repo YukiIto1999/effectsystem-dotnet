@@ -4,8 +4,8 @@ using static EffectSystem.Analyzers.Facts.AnalyzerScope;
 
 namespace EffectSystem.Analyzers.Diagnostics.RequirementInclusion;
 
-/// <summary>要求能力昇格診断の報告器</summary>
-/// <param name="rule">要求能力包含診断の記述子</param>
+/// <summary>型変換によって未宣言の依存関係を取得した箇所へ診断を報告する</summary>
+/// <param name="rule">宣言していない依存関係の使用に対する診断規則</param>
 internal sealed class CapabilityEscalationReporter(DiagnosticDescriptor rule)
 {
     /// <summary>未宣言能力への昇格が成立する位置への診断追加</summary>

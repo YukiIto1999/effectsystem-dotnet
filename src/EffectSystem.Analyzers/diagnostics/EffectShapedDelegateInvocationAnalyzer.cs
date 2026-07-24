@@ -6,12 +6,12 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Diagnostics;
 
-/// <summary>純粋核での effect-shaped delegate 実行検査</summary>
-/// <remarks>delegate invocation と higher-order callee への引数転送を単一 operation の静的型から報告する。</remarks>
+/// <summary>副作用を実行できるデリゲートの使用を、DomainおよびApplicationのコードで検査する</summary>
+/// <remarks>戻り値が <c>void</c>、<c>Task</c>、<c>ValueTask</c> などのデリゲートを呼び出した場合、またはメソッドやコンストラクターへ渡した場合にEFFSYS013を報告する</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EffectShapedDelegateInvocationAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>effect-shaped delegate の実行を報告する診断規則</summary>
+    /// <summary>副作用を実行できるデリゲートの使用を報告する診断規則</summary>
     private static readonly DiagnosticDescriptor Rule = new(
         id: "EFFSYS013",
         title: "純粋核が effect-shaped delegate を実行している",
@@ -20,12 +20,12 @@ public sealed class EffectShapedDelegateInvocationAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
 
-    /// <summary>effect-shaped delegate 診断の記述子集合</summary>
+    /// <summary>このアナライザーが報告するEFFSYS013の診断情報を取得する</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
         ImmutableArray.Create(Rule);
 
-    /// <summary>effect-shaped delegate 解析の登録</summary>
-    /// <param name="context">解析 action の登録先</param>
+    /// <summary>メソッド呼び出しとオブジェクト作成に対する解析処理を登録する</summary>
+    /// <param name="context">解析処理を登録するコンテキスト</param>
     public override void Initialize(AnalysisContext context)
     {
         context.EnableConcurrentExecution();
@@ -42,7 +42,7 @@ public sealed class EffectShapedDelegateInvocationAnalyzer : DiagnosticAnalyzer
         });
     }
 
-    /// <summary>effect-shaped delegate operation の検査</summary>
+    /// <summary>デリゲートの呼び出しと引数への受け渡しを検査する</summary>
     /// <param name="context">呼出し operation の解析文脈</param>
     /// <param name="excludePureCoreEffectInvocations">診断対象外 project なら true</param>
     private static void AnalyzeInvocation(
@@ -73,7 +73,7 @@ public sealed class EffectShapedDelegateInvocationAnalyzer : DiagnosticAnalyzer
         ReportArguments(context, creation.Arguments, excludePureCoreEffectInvocations);
     }
 
-    /// <summary>effect-shaped delegate 直接実行の報告</summary>
+    /// <summary>副作用を実行できるデリゲートの直接呼び出しを報告する</summary>
     /// <param name="context">診断を追加する解析文脈</param>
     /// <param name="method">呼出し対象の delegate メソッド</param>
     /// <param name="location">診断位置</param>
@@ -98,7 +98,7 @@ public sealed class EffectShapedDelegateInvocationAnalyzer : DiagnosticAnalyzer
             method.ContainingType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
     }
 
-    /// <summary>高階呼出しへ転送された effect-shaped delegate の報告</summary>
+    /// <summary>副作用を実行できるデリゲートを別のメソッドへ渡した位置を報告する</summary>
     /// <param name="context">診断を追加する解析文脈</param>
     /// <param name="arguments">転送先へ渡された引数列</param>
     /// <param name="excludePureCoreEffectInvocations">診断対象外 project なら true</param>

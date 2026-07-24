@@ -59,7 +59,7 @@ internal sealed class MutableGlobalCompilationState
 
     /// <summary>変更可能な static member の全参照位置に対する診断</summary>
     /// <param name="context">compilation 終了時の解析文脈</param>
-    /// <param name="rule">原始効果診断の記述子</param>
+    /// <param name="rule">副作用の直接実行に対する診断規則</param>
     internal void ReportDiagnostics(
         CompilationAnalysisContext context,
         DiagnosticDescriptor rule)

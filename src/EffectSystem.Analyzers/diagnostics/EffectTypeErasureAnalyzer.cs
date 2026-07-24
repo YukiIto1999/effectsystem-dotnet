@@ -6,8 +6,8 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Diagnostics;
 
-/// <summary>Effect 型消去の早期警告</summary>
-/// <remarks>純粋核で Effect と runtime-erased 型の間に生じる conversion を報告する。</remarks>
+/// <summary><c>Effect</c> と別の実行時型との間の変換を検査する</summary>
+/// <remarks>DomainおよびApplicationのコードで、<c>Effect</c> を <c>object</c> などへ変換した場合、またはその型から <c>Effect</c> へ戻した場合にEFFSYS009を報告する</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EffectTypeErasureAnalyzer : DiagnosticAnalyzer
 {
@@ -20,12 +20,12 @@ public sealed class EffectTypeErasureAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
 
-    /// <summary>Effect 型消去診断の記述子集合</summary>
+    /// <summary>このアナライザーが報告するEFFSYS009の診断情報を取得する</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
         ImmutableArray.Create(Rule);
 
-    /// <summary>Effect 型消去解析の登録</summary>
-    /// <param name="context">解析 action の登録先</param>
+    /// <summary>型変換に対する解析処理を登録する</summary>
+    /// <param name="context">解析処理を登録するコンテキスト</param>
     public override void Initialize(AnalysisContext context)
     {
         context.EnableConcurrentExecution();

@@ -1,17 +1,17 @@
 namespace EffectSystem.Domain;
 
-/// <summary>成功値を写す combinator</summary>
+/// <summary><c>Effect</c> の成功値を変換する拡張メソッド</summary>
 public static class EffectMapping
 {
-    /// <summary>成功値だけを写す純粋な変換</summary>
-    /// <typeparam name="TRequirements">環境から読む要求能力</typeparam>
+    /// <summary>成功値だけを別の型へ変換する</summary>
+    /// <typeparam name="TRequirements">実行に必要な依存関係を提供する型</typeparam>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <typeparam name="TValue">変換前の成功値の型</typeparam>
     /// <typeparam name="TResult">変換後の成功値の型</typeparam>
-    /// <param name="effect">変換の対象になる効果の記述</param>
-    /// <param name="selector">成功値を変換する純粋な関数</param>
-    /// <returns>成功値を変換した効果の記述</returns>
-    /// <exception cref="InvalidOperationException">生成関数で構築されていない効果を操作した場合</exception>
+    /// <param name="effect">成功値を変換する <c>Effect</c></param>
+    /// <param name="selector">成功値を変換する関数。失敗、例外、キャンセルの場合は呼び出さない</param>
+    /// <returns>依存関係と失敗の型を保ち、成功値の型だけを変更した <c>Effect</c></returns>
+    /// <exception cref="InvalidOperationException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
     public static Effect<TRequirements, TFailure, TResult> Map<TRequirements, TFailure, TValue, TResult>(
         this Effect<TRequirements, TFailure, TValue> effect, Func<TValue, TResult> selector)
         where TRequirements : IEffectRequirements
@@ -34,14 +34,14 @@ public static class EffectMapping
         });
     }
 
-    /// <summary><see cref="Map{TRequirements, TFailure, TValue, TResult}"/> に等しい query 式の射影</summary>
-    /// <typeparam name="TRequirements">環境から読む要求能力</typeparam>
+    /// <summary>LINQクエリ式から <see cref="Map{TRequirements, TFailure, TValue, TResult}"/> を使うための射影</summary>
+    /// <typeparam name="TRequirements">実行に必要な依存関係を提供する型</typeparam>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <typeparam name="TValue">変換前の成功値の型</typeparam>
     /// <typeparam name="TResult">変換後の成功値の型</typeparam>
-    /// <param name="effect">変換の対象になる効果の記述</param>
-    /// <param name="selector">成功値を変換する純粋な関数</param>
-    /// <returns>成功値を変換した効果の記述</returns>
+    /// <param name="effect">成功値を変換する <c>Effect</c></param>
+    /// <param name="selector">成功値を変換する関数</param>
+    /// <returns><see cref="Map{TRequirements, TFailure, TValue, TResult}"/> と同じ結果を返す <c>Effect</c></returns>
     public static Effect<TRequirements, TFailure, TResult> Select<TRequirements, TFailure, TValue, TResult>(
         this Effect<TRequirements, TFailure, TValue> effect, Func<TValue, TResult> selector)
         where TRequirements : IEffectRequirements =>

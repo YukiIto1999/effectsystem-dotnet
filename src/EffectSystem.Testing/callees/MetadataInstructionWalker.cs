@@ -61,7 +61,7 @@ internal static class MetadataInstructionWalker
 
             if (MetadataMemberTokenOpcodePolicy.IsUnconditionalRed(opCode))
             {
-                // function pointer 原語は呼び先を台帳で閉じられないため無条件拒否する
+                // 関数ポインターは呼び出し先を静的な許可リストと照合できないため拒否する。
                 callees.Add(MetadataCallee.Failure(
                     origin,
                     $"{opCode} は台帳で許可不能"));

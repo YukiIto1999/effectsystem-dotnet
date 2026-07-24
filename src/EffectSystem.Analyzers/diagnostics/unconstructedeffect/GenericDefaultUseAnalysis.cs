@@ -58,7 +58,7 @@ internal sealed class GenericDefaultUseAnalysis(DiagnosticDescriptor rule)
     internal void ReportDiagnostics(CompilationAnalysisContext context)
     {
         // 同一 compilation の generic flow は早期警告に限る。
-        // 未構築 Effect に対する一次防御は Effect.cs の実行時 guard である。
+        // 参照先アセンブリのジェネリック本体は解析できないため、未構築のEffectは実行時にも検証する。
         var genericDefaultMethods =
             new Dictionary<IMethodSymbol, bool>(SymbolEqualityComparer.Default);
         foreach (var use in _uses)

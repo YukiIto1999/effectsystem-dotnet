@@ -23,10 +23,10 @@ namespace EffectSystem.Analyzers.Facts;
 internal static class MethodBodyIndex
 {
 
-    /// <summary>operation を包含する記録済み制御フローの検索</summary>
-    /// <param name="operation">包含元を調べる operation</param>
+    /// <summary>指定された操作が属する記録済みの制御フローを検索する</summary>
+    /// <param name="operation">所属先を調べる操作</param>
     /// <param name="methodBodies">検索対象のメソッド本体索引</param>
-    /// <returns>包含する制御フローまたは null</returns>
+    /// <returns>指定された操作が属する制御フロー。記録されていない場合は <c>null</c></returns>
     internal static ControlFlowGraph? ContainingControlFlowGraph(
         IOperation operation,
         ConcurrentDictionary<IMethodSymbol, RecordedMethodBody> methodBodies)

@@ -2,30 +2,30 @@ using EffectSystem.Domain;
 
 namespace EffectSystem.Application;
 
-/// <summary>現在時刻を与える能力の port</summary>
+/// <summary>現在時刻を取得する処理を抽象化する</summary>
 public interface IClock
 {
-    /// <summary>現在時刻の取得</summary>
-    /// <returns>取得した現在の時点</returns>
+    /// <summary>現在時刻を取得する</summary>
+    /// <returns>実装が提供する現在時刻</returns>
     DateTimeOffset Now();
 }
 
-/// <summary>現在時刻の能力を環境から読むことを表す要求</summary>
+/// <summary><c>Effect</c> の実行環境が <see cref="IClock"/> を提供することを表す</summary>
 public interface IRequireClock : IEffectRequirements
 {
-    /// <summary>環境が与える現在時刻の能力</summary>
-    /// <value>現在時刻を読み取る能力</value>
+    /// <summary>現在時刻を取得する実装</summary>
+    /// <value>実行環境に設定された <see cref="IClock"/></value>
     IClock Clock { get; }
 }
 
-/// <summary>現在時刻を効果として読む能力アクセサ</summary>
-/// <remarks>純粋核が時刻を直に呼ばず型に <see cref="IRequireClock"/> を要求して宣言的に時刻を読むための入口</remarks>
+/// <summary>現在時刻の取得を <c>Effect</c> として記述する</summary>
+/// <remarks><see cref="IRequireClock"/> を型引数の制約に使い、時刻への依存を型に残す</remarks>
 public static class Clock
 {
-    /// <summary>環境の能力からの現在時刻の読み取り</summary>
-    /// <typeparam name="TRequirements">現在時刻の能力を備えた要求</typeparam>
-    /// <typeparam name="TFailure">計算が属する想定内の失敗の型</typeparam>
-    /// <returns>実行時に環境から現在時刻を読む効果の記述</returns>
+    /// <summary>実行時に <see cref="IRequireClock.Clock"/> から現在時刻を取得する</summary>
+    /// <typeparam name="TRequirements"><see cref="IClock"/> を提供する実行環境の型</typeparam>
+    /// <typeparam name="TFailure">処理が使う想定内の失敗の型</typeparam>
+    /// <returns>実行するまで時刻を取得しない <c>Effect</c></returns>
     public static Effect<TRequirements, TFailure, DateTimeOffset> Now<TRequirements, TFailure>()
         where TRequirements : IRequireClock =>
         new EffectContext<TRequirements, TFailure>().Access(

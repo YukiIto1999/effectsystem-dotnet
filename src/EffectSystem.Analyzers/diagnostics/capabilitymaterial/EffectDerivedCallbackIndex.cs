@@ -55,7 +55,7 @@ internal sealed class EffectDerivedCallbackIndex
 
     /// <summary>Effect 由来値の判定</summary>
     /// <param name="operation">判定する operation</param>
-    /// <param name="declaredType">宣言された能力 material 型</param>
+    /// <param name="declaredType">宣言された、依存関係を提供する値の型</param>
     /// <param name="requireCompatibleSource">由来型へ互換性を求める真偽</param>
     /// <param name="visited">探索済み local の集合</param>
     /// <returns>Effect 由来なら true</returns>

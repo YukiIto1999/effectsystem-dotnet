@@ -5,7 +5,7 @@ using static EffectSystem.Analyzers.Facts.EffectTypeFacts;
 
 namespace EffectSystem.Analyzers.Diagnostics.PrimitiveEffectCall;
 
-/// <summary>データベース原始効果の分類器</summary>
+/// <summary>データベースへの読み書きを行うメソッドを判定する</summary>
 internal static class DatabaseEffectClassifier
 {
     /// <summary>接続状態を変更するデータベースメソッド名集合</summary>

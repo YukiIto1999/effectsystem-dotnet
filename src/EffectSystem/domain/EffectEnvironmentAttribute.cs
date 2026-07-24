@@ -1,5 +1,5 @@
 namespace EffectSystem.Domain;
 
-/// <summary>要求能力の宣言から環境の構築と property を生成する標識</summary>
+/// <summary>実装する依存関係のインターフェースから、コンストラクターとプロパティを生成する型を指定する</summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, Inherited = false)]
 public sealed class EffectEnvironmentAttribute : Attribute;

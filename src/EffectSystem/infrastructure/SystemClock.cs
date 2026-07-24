@@ -2,11 +2,10 @@ using EffectSystem.Application;
 
 namespace EffectSystem.Infrastructure;
 
-/// <summary>host の時計から現在時刻を取る <see cref="IClock"/> の adapter</summary>
-/// <remarks>composition が配線で構築する唯一の時刻の供給点</remarks>
+/// <summary><see cref="DateTimeOffset.UtcNow"/> を使って現在時刻を取得する <see cref="IClock"/> の実装</summary>
 public sealed class SystemClock : IClock
 {
-    /// <summary>host の時計から取る協定世界時の現在時刻</summary>
-    /// <returns>協定世界時で表した現在の時点</returns>
+    /// <summary>システムクロックから現在の協定世界時を取得する</summary>
+    /// <returns>現在の協定世界時</returns>
     public DateTimeOffset Now() => DateTimeOffset.UtcNow;
 }

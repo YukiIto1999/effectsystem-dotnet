@@ -1,11 +1,11 @@
 namespace EffectSystem.Testing.Callees;
 
-/// <summary>metadata callee 台帳区分の整合性検査</summary>
+/// <summary>外部メンバーの許可区分に矛盾がないか検査する</summary>
 internal static class MetadataCalleeLedgerConsistency
 {
-    /// <summary>台帳区分の整合性違反</summary>
-    /// <param name="ledger">検査する閉世界台帳</param>
-    /// <returns>安定化した台帳違反</returns>
+    /// <summary>許可区分の重複とメンバーキーの不整合を列挙する</summary>
+    /// <param name="ledger">検査する外部メンバーの許可リスト</param>
+    /// <returns>重複を除き、序数順に並べた違反</returns>
     internal static IReadOnlyList<string> Violations(
         MetadataCalleeLedger ledger)
     {
@@ -65,10 +65,10 @@ internal static class MetadataCalleeLedgerConsistency
         return true;
     }
 
-    /// <summary>namespace 許可による型包含判定</summary>
+    /// <summary>型が、すべてのメンバーを許可した名前空間に属するか判定する</summary>
     /// <param name="canonicalType">判定する canonical type</param>
     /// <param name="namespaces">許可 namespace の集合</param>
-    /// <returns>namespace 許可に包含されるなら true</returns>
+    /// <returns>型の名前空間が許可されている場合は <c>true</c></returns>
     private static bool NamespaceIsAllowed(
         string canonicalType,
         IReadOnlySet<string> namespaces)

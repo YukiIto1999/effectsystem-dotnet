@@ -7,7 +7,7 @@ namespace EffectSystem.Testing.Callees;
 /// <param name="Member">metadata member 名</param>
 /// <param name="OpCode">callee を参照した IL opcode</param>
 /// <param name="Origin">参照元の型と method</param>
-/// <param name="DecodeFailure">台帳で許可できない decode 失敗</param>
+/// <param name="DecodeFailure">呼び出し先を静的な許可リストと照合できない解析エラー</param>
 internal sealed record MetadataCallee(
     MetadataDeclaringType DeclaringType,
     string Member,
@@ -20,7 +20,7 @@ internal sealed record MetadataCallee(
     internal string Display => DecodeFailure ??
         $"{DeclaringType.Canonical} [{OpCode}] <- {Origin}: {Member}";
 
-    /// <summary>台帳で許可できない decode 失敗の生成</summary>
+    /// <summary>呼び出し先を静的に特定できなかった結果を作る</summary>
     /// <param name="origin">失敗した method または artifact</param>
     /// <param name="detail">安定化した失敗理由</param>
     /// <returns>常に違反として扱う callee</returns>

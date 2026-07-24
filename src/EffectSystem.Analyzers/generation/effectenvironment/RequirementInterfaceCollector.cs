@@ -14,7 +14,7 @@ internal static class RequirementInterfaceCollector
     /// <param name="type">要求インターフェースを実装する生成対象</param>
     /// <param name="compilation">構文順と型情報を解決するコンパイル</param>
     /// <param name="requirementsMarker">要求能力の基底インターフェース</param>
-    /// <param name="cancellationToken">構文取得の取り消し通知</param>
+    /// <param name="cancellationToken">構文取得に使う <c>CancellationToken</c></param>
     /// <returns>宣言順と継承順を保って重複を除いた要求インターフェース列</returns>
     internal static List<INamedTypeSymbol> Collect(
         INamedTypeSymbol type,

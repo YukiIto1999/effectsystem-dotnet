@@ -1,18 +1,21 @@
 namespace EffectSystem.Domain;
 
-/// <summary>時間の上限を課す combinator</summary>
+/// <summary><c>Effect</c> にタイムアウトを設定する拡張メソッド</summary>
 public static class EffectTimeout
 {
-    /// <summary>時間の上限の超過を想定内の失敗へ写す打ち切り</summary>
-    /// <remarks>上限に由来する取り消しだけを失敗へ写す弁別</remarks>
-    /// <typeparam name="TRequirements">環境から読む要求能力</typeparam>
+    /// <summary>指定時間の経過後に <c>CancellationToken</c> でキャンセルを通知し、タイムアウトによるキャンセルを想定内の失敗へ変換する</summary>
+    /// <remarks>
+    /// 処理が <c>CancellationToken</c> に応答するまで完了を待つため、指定時間に処理を強制停止するものではない。
+    /// 呼び出し元からのキャンセルと、処理が自ら返したキャンセルはタイムアウトとして扱わない。
+    /// </remarks>
+    /// <typeparam name="TRequirements">実行に必要な依存関係を提供する型</typeparam>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <typeparam name="TValue">成功の値の型</typeparam>
-    /// <param name="effect">上限を課す対象になる効果の記述</param>
-    /// <param name="duration">成功を待つ時間の上限</param>
-    /// <param name="onTimeout">上限を超えたときの想定内の失敗を作る関数</param>
-    /// <returns>上限内で終わるか上限の超過を想定内の失敗で終える効果の記述</returns>
-    /// <exception cref="InvalidOperationException">生成関数で構築されていない効果を操作した場合</exception>
+    /// <param name="effect">タイムアウトを設定する <c>Effect</c></param>
+    /// <param name="duration">キャンセルを通知するまでの時間</param>
+    /// <param name="onTimeout">タイムアウト時に返す想定内の失敗を作る関数</param>
+    /// <returns>タイムアウトによるキャンセルだけを想定内の失敗へ変換する <c>Effect</c></returns>
+    /// <exception cref="InvalidOperationException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
     public static Effect<TRequirements, TFailure, TValue> Timeout<TRequirements, TFailure, TValue>(
         this Effect<TRequirements, TFailure, TValue> effect, TimeSpan duration, Func<TFailure> onTimeout)
         where TRequirements : IEffectRequirements

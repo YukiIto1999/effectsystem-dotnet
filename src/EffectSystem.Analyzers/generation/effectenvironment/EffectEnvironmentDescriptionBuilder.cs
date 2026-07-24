@@ -53,7 +53,7 @@ internal static class EffectEnvironmentDescriptionBuilder
 
     /// <summary>属性対象を診断可能な効果環境記述へ変換する処理</summary>
     /// <param name="context">属性対象の構文とシンボルを保持する文脈</param>
-    /// <param name="cancellationToken">構文取得の取り消し通知</param>
+    /// <param name="cancellationToken">構文取得に使う <c>CancellationToken</c></param>
     /// <returns>生成対象外なら null、それ以外は効果環境の記述</returns>
     internal static EnvironmentDescription? Describe(
         GeneratorAttributeSyntaxContext context,
@@ -159,7 +159,7 @@ internal static class EffectEnvironmentDescriptionBuilder
 
     /// <summary>生成対象を囲む型宣言列の構築</summary>
     /// <param name="type">生成対象の型</param>
-    /// <returns>最外型から直接の包含型までを並べた宣言列</returns>
+    /// <returns>最も外側の型から対象型の親までを並べた宣言</returns>
     private static List<TypeDeclarationModel> ContainingTypes(
         INamedTypeSymbol type)
     {
@@ -176,7 +176,7 @@ internal static class EffectEnvironmentDescriptionBuilder
 
     /// <summary>部分型条件を破る宣言の探索</summary>
     /// <param name="type">生成対象の型</param>
-    /// <param name="cancellationToken">構文取得の取り消し通知</param>
+    /// <param name="cancellationToken">構文取得に使う <c>CancellationToken</c></param>
     /// <returns>最初の非 partial 宣言、すべて partial なら null</returns>
     private static TypeDeclarationSyntax? FirstNonPartialDeclaration(
         INamedTypeSymbol type,

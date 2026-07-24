@@ -1,17 +1,17 @@
 namespace EffectSystem.Domain;
 
-/// <summary>想定内の失敗を扱う combinator</summary>
+/// <summary><c>Effect</c>の想定内の失敗を変換または処理する拡張メソッド</summary>
 public static class EffectFailureHandling
 {
-    /// <summary>想定内の失敗だけを写す型の変換</summary>
-    /// <typeparam name="TRequirements">環境から読む要求能力</typeparam>
-    /// <typeparam name="TFailure">写像前の失敗の型</typeparam>
-    /// <typeparam name="TFailureMapped">写像後の失敗の型</typeparam>
-    /// <typeparam name="TValue">成功の値の型</typeparam>
-    /// <param name="effect">写像の対象になる効果の記述</param>
-    /// <param name="selector">想定内の失敗を変換する関数</param>
-    /// <returns>失敗の型を写した効果の記述</returns>
-    /// <exception cref="InvalidOperationException">生成関数で構築されていない効果を操作した場合</exception>
+    /// <summary>想定内の失敗だけを別の型へ変換する</summary>
+    /// <typeparam name="TRequirements">実行に必要な依存関係を提供する型</typeparam>
+    /// <typeparam name="TFailure">変換前の失敗の型</typeparam>
+    /// <typeparam name="TFailureMapped">変換後の失敗の型</typeparam>
+    /// <typeparam name="TValue">成功値の型</typeparam>
+    /// <param name="effect">失敗を変換する <c>Effect</c></param>
+    /// <param name="selector">想定内の失敗を変換する関数。成功、例外、キャンセルの場合は呼び出さない</param>
+    /// <returns>依存関係と成功値の型を保ち、失敗の型だけを変更した <c>Effect</c></returns>
+    /// <exception cref="InvalidOperationException"><paramref name="effect"/>に実行関数が設定されていない場合</exception>
     public static Effect<TRequirements, TFailureMapped, TValue> MapFailure<TRequirements, TFailure, TFailureMapped, TValue>(
         this Effect<TRequirements, TFailure, TValue> effect, Func<TFailure, TFailureMapped> selector)
         where TRequirements : IEffectRequirements
@@ -34,14 +34,14 @@ public static class EffectFailureHandling
         });
     }
 
-    /// <summary>想定内の失敗だけからの回復</summary>
-    /// <typeparam name="TRequirements">環境から読む要求能力</typeparam>
+    /// <summary>想定内の失敗が返された場合だけ、別の <c>Effect</c> を実行する</summary>
+    /// <typeparam name="TRequirements">実行に必要な依存関係を提供する型</typeparam>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <typeparam name="TValue">成功の値の型</typeparam>
-    /// <param name="effect">回復の対象になる効果の記述</param>
-    /// <param name="handler">想定内の失敗から回復の効果を作る関数</param>
-    /// <returns>想定内の失敗を回復しうる効果の記述</returns>
-    /// <exception cref="InvalidOperationException">生成関数で構築されていない効果を操作した場合</exception>
+    /// <param name="effect">失敗を処理する <c>Effect</c></param>
+    /// <param name="handler">想定内の失敗から次に実行する <c>Effect</c> を作る関数</param>
+    /// <returns>成功、例外、キャンセルはそのまま返し、想定内の失敗だけを <paramref name="handler"/> で処理する <c>Effect</c></returns>
+    /// <exception cref="InvalidOperationException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
     public static Effect<TRequirements, TFailure, TValue> Recover<TRequirements, TFailure, TValue>(
         this Effect<TRequirements, TFailure, TValue> effect,
         Func<TFailure, Effect<TRequirements, TFailure, TValue>> handler)

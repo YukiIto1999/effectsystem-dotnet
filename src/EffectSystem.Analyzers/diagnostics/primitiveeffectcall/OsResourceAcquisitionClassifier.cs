@@ -7,11 +7,10 @@ namespace EffectSystem.Analyzers.Diagnostics.PrimitiveEffectCall;
 /// <summary>OSリソース取得構造の分類器</summary>
 internal static class OsResourceAcquisitionClassifier
 {
-    // 取得系構造規則(第8監査12巡・d-effect-companion-design.md §37): 個別型の列挙でなく、構築または
-    // 返却された型が OS リソースを取得しうる基底(Stream・TextReader・TextWriter・Socket・WaitHandle・
-    // SafeHandle)へ派生するかどうかで判定する。NamedPipeClientStream の constructor や
-    // MemoryMappedFile.CreateViewStream() のような取得系 factory を型ごとの列挙なしに1規則へ畳む。
-    // 閉性そのものは台帳(PureCoreMetadataCalleeLedgerTests)が担い、この規則は deny overlay。
+    // 個別型の列挙ではなく、コンストラクターまたは戻り値の型がStream、TextReader、TextWriter、
+    // Socket、WaitHandle、SafeHandleのいずれかを継承するかでOSリソースの取得を判定する。
+    // NamedPipeClientStreamのコンストラクターとMemoryMappedFile.CreateViewStreamのような
+    // ファクトリを同じ規則で扱う。対象メソッドの網羅性はPureCoreMetadataCalleeLedgerTestsで検査する。
     /// <summary>OS resource 取得を示す基底型の metadata 名集合</summary>
     private static readonly ImmutableHashSet<string> AcquisitionBaseTypeMetadataNames =
         ImmutableHashSet.Create(

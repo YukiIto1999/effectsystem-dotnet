@@ -11,7 +11,7 @@ using static EffectSystem.Analyzers.Facts.MethodBodyIndex;
 namespace EffectSystem.Analyzers.Diagnostics.RequirementInclusion;
 
 /// <summary>Bind 系要求能力型消去の不動点解析</summary>
-/// <param name="rule">要求能力包含診断の記述子</param>
+/// <param name="rule">宣言していない依存関係の使用に対する診断規則</param>
 internal sealed class BindRequirementAnalysis(DiagnosticDescriptor rule)
 {
     /// <summary>同一 compilation から収集したメソッド本体索引</summary>

@@ -23,9 +23,9 @@ namespace EffectSystem.Analyzers.Facts;
 internal static class EffectDelegateFacts
 {
 
-    /// <summary>能力実体を運ぶ宣言型の識別</summary>
+    /// <summary>依存関係または副作用を実行できるdelegateを含む宣言型を判定する</summary>
     /// <param name="type">検査する宣言型</param>
-    /// <returns>能力 material を含む型なら true</returns>
+    /// <returns>依存関係を提供する値を含む型の場合は <c>true</c></returns>
     internal static bool IsCapabilityMaterialType(ITypeSymbol type) =>
         IsDependencyInterface(type) || ContainsEffectShapedDelegate(type);
 

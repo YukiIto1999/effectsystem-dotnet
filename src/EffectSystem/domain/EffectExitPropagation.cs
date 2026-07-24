@@ -1,15 +1,15 @@
 namespace EffectSystem.Domain;
 
-/// <summary>非成功終了の伝播</summary>
+/// <summary>成功以外の実行結果を別の成功値型へ引き継ぐ</summary>
 internal static class EffectExitPropagation
 {
-    /// <summary>非成功終了を成功値型だけ変えて移す伝播</summary>
+    /// <summary>失敗、例外、キャンセルを保ったまま成功値の型を変更する</summary>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <typeparam name="TSource">変換前の成功値の型</typeparam>
     /// <typeparam name="TTarget">変換後の成功値の型</typeparam>
-    /// <param name="exit">非成功終了を前提として Succeeded を fallback 扱いする入力</param>
-    /// <param name="succeededMessage">Succeeded 入力を Defected へ変える例外のメッセージ</param>
-    /// <returns>非成功終了の伝播結果で Succeeded 入力時だけ succeededMessage を持つ Defected</returns>
+    /// <param name="exit">引き継ぐ実行結果。成功は呼び出し側の誤りとして扱う</param>
+    /// <param name="succeededMessage">成功が渡された場合に作る例外のメッセージ</param>
+    /// <returns>成功値の型を変更した実行結果。成功が渡された場合は <see cref="InvalidOperationException"/> を含む結果</returns>
     internal static EffectExit<TFailure, TTarget> PropagateNonSuccess<TFailure, TSource, TTarget>(
         EffectExit<TFailure, TSource> exit,
         string succeededMessage) =>

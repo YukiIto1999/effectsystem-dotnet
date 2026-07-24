@@ -6,8 +6,8 @@ using static EffectSystem.Analyzers.Facts.RequirementTypeFacts;
 
 namespace EffectSystem.Analyzers.Diagnostics.CapabilityMaterial;
 
-/// <summary>能力 material 診断の報告器</summary>
-/// <param name="rule">能力 material 診断の記述子</param>
+/// <summary>依存関係を提供する値の保持に対する診断を報告する</summary>
+/// <param name="rule">報告する診断規則</param>
 /// <param name="candidates">報告候補の一覧</param>
 /// <param name="callbacks">Effect 由来 callback method の索引</param>
 internal sealed class CapabilityMaterialDiagnosticReporter(
@@ -15,7 +15,7 @@ internal sealed class CapabilityMaterialDiagnosticReporter(
     ConcurrentQueue<CapabilityMaterialCandidate> candidates,
     EffectDerivedCallbackIndex callbacks)
 {
-    /// <summary>能力 material 診断の報告</summary>
+    /// <summary>許可されていない宣言を抽出して診断を報告する</summary>
     /// <param name="context">compilation 終了時の解析文脈</param>
     internal void ReportDiagnostics(CompilationAnalysisContext context)
     {

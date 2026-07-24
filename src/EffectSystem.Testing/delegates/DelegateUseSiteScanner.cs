@@ -150,7 +150,7 @@ internal static class DelegateUseSiteScanner
 
     /// <summary>reduced method を含む元宣言への正規化</summary>
     /// <param name="symbol">semantic lookup で解決したシンボル</param>
-    /// <returns>台帳 key を所有する元宣言</returns>
+    /// <returns>許可キーを作る基準になる元の宣言</returns>
     private static ISymbol ReferencedDeclaration(ISymbol symbol) => symbol switch
     {
         IMethodSymbol { ReducedFrom: { } reduced } => reduced.OriginalDefinition,
