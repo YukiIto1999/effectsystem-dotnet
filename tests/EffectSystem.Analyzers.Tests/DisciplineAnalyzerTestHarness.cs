@@ -1,5 +1,11 @@
 using System.Collections.Immutable;
 using EffectSystem.Analyzers.Diagnostics;
+using EffectSystem.Analyzers.Diagnostics.CapabilityMaterial;
+using EffectSystem.Analyzers.Diagnostics.CapturedRequirementBypass;
+using EffectSystem.Analyzers.Diagnostics.MutableDurableStorage;
+using EffectSystem.Analyzers.Diagnostics.PrimitiveEffectCall;
+using EffectSystem.Analyzers.Diagnostics.RequirementInclusion;
+using EffectSystem.Analyzers.Diagnostics.UnconstructedEffect;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;

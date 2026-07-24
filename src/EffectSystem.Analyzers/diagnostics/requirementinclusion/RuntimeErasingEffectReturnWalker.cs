@@ -8,8 +8,8 @@ using static EffectSystem.Analyzers.Facts.EffectDelegateFacts;
 using static EffectSystem.Analyzers.Facts.EffectTypeFacts;
 using static EffectSystem.Analyzers.Facts.MethodBodyIndex;
 using static EffectSystem.Analyzers.Facts.OperationTraversalFacts;
-using static EffectSystem.Analyzers.Facts.OperationValueFlow;
-using static EffectSystem.Analyzers.Facts.RequirementTypeFacts;
+using static EffectSystem.Analyzers.Facts.LocalValueFlow.LocalValueFlowFacts;
+using static EffectSystem.Analyzers.Facts.RequirementType.RequirementTypeFacts;
 
 namespace EffectSystem.Analyzers.Diagnostics.RequirementInclusion;
 

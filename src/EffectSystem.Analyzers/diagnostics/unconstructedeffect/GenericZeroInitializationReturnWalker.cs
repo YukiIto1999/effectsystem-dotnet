@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.FlowAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 using static EffectSystem.Analyzers.Facts.OperationTraversalFacts;
-using static EffectSystem.Analyzers.Facts.OperationValueFlow;
+using static EffectSystem.Analyzers.Facts.LocalValueFlow.LocalValueFlowFacts;
 
 namespace EffectSystem.Analyzers.Diagnostics.UnconstructedEffect;
 

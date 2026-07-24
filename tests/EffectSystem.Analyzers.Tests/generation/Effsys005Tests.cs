@@ -7,7 +7,7 @@ using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
 using static EffectSystem.Analyzers.Tests.DisciplineAnalyzerTestHarness;
-using static EffectSystem.Analyzers.Tests.Generation.EffectEnvironmentGeneratorTestHarness;
+using static EffectSystem.Analyzers.Tests.Generation.EffectEnvironment.EffectEnvironmentGeneratorTestHarness;
 
 namespace EffectSystem.Analyzers.Tests.Generation;
 

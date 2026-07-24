@@ -3,7 +3,7 @@ using System.Collections.Immutable;
 using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
-using static EffectSystem.Analyzers.Facts.StorageMutabilityFacts;
+using static EffectSystem.Analyzers.Facts.StorageMutability.StorageMutabilityFacts;
 
 namespace EffectSystem.Analyzers.Diagnostics.PrimitiveEffectCall;
 
@@ -51,7 +51,7 @@ internal sealed class MutableGlobalCompilationState
     /// <summary>凍結済み JsonSerializerOptions を公開する宣言の記録</summary>
     /// <param name="context">initializer operation の解析文脈</param>
     internal void RecordFrozenJsonOptionsPublisher(OperationAnalysisContext context) =>
-        EffectSystem.Analyzers.Facts.StorageMutabilityFacts.RecordFrozenJsonOptionsPublisher(
+        EffectSystem.Analyzers.Facts.StorageMutability.StorageMutabilityFacts.RecordFrozenJsonOptionsPublisher(
             context.Operation,
             _jsonSerializerOptionsType,
             _frozenJsonOptionsMethods,

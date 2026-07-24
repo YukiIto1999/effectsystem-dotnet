@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 using static EffectSystem.Analyzers.Facts.CapabilityMaterialFacts;
 using static EffectSystem.Analyzers.Facts.EffectTypeFacts;
-using static EffectSystem.Analyzers.Facts.RequirementTypeFacts;
+using static EffectSystem.Analyzers.Facts.RequirementType.RequirementTypeFacts;
 
 namespace EffectSystem.Analyzers.Diagnostics.RequirementInclusion;
 

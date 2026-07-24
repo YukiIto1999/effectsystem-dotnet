@@ -17,8 +17,8 @@ using static EffectSystem.Analyzers.Facts.EffectOperationFacts;
 using static EffectSystem.Analyzers.Facts.EffectTypeFacts;
 using static EffectSystem.Analyzers.Facts.MethodBodyIndex;
 using static EffectSystem.Analyzers.Facts.OperationTraversalFacts;
-using static EffectSystem.Analyzers.Facts.RequirementTypeFacts;
-using static EffectSystem.Analyzers.Facts.StorageMutabilityFacts;
+using static EffectSystem.Analyzers.Facts.RequirementType.RequirementTypeFacts;
+using static EffectSystem.Analyzers.Facts.StorageMutability.StorageMutabilityFacts;
 
 namespace EffectSystem.Analyzers.Facts;
 /// <summary>依存関係を提供する値の宣言元を判定する</summary>
