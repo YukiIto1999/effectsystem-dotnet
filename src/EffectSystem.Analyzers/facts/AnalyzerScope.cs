@@ -8,7 +8,7 @@ namespace EffectSystem.Analyzers.Facts;
 /// <remarks>層 namespace、EffectSystem 定義 assembly、test project の除外条件を集約する。</remarks>
 internal static class AnalyzerScope
 {
-    /// <summary>効果システム定義を識別する assembly 名</summary>
+    /// <summary>EffectSystemの定義を含むアセンブリ名</summary>
     internal const string EffectSystemAssemblyName = "EffectSystem";
 
     /// <summary>operation 解析対象の所属名前空間</summary>
@@ -23,9 +23,9 @@ internal static class AnalyzerScope
     internal static string NamespaceOf(ISymbol symbol) =>
         symbol.ContainingNamespace?.ToDisplayString() ?? string.Empty;
 
-    /// <summary>効果システム本体に属するシンボルの識別</summary>
+    /// <summary>シンボルがEffectSystemアセンブリで定義されているかを判定する</summary>
     /// <param name="symbol">所属を調べるシンボル</param>
-    /// <returns>効果システム本体の定義なら true</returns>
+    /// <returns>EffectSystemアセンブリで定義されている場合は <c>true</c></returns>
     internal static bool IsEffectSystemDefinitionSymbol(ISymbol symbol) =>
         symbol.ContainingAssembly?.Name == EffectSystemAssemblyName &&
         NamespaceOf(symbol) == "EffectSystem.Domain";

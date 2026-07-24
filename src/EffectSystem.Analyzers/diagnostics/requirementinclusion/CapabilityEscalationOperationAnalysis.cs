@@ -6,8 +6,8 @@ using static EffectSystem.Analyzers.Facts.AnalyzerScope;
 
 namespace EffectSystem.Analyzers.Diagnostics.RequirementInclusion;
 
-/// <summary>局所的な要求能力昇格操作の解析</summary>
-/// <param name="rule">要求能力包含診断の記述子</param>
+/// <summary>局所的な型変換によって未宣言の依存関係を取得する処理を解析する</summary>
+/// <param name="rule">宣言していない依存関係の使用に対する診断規則</param>
 internal sealed class CapabilityEscalationOperationAnalysis(DiagnosticDescriptor rule)
 {
     /// <summary>能力昇格と判定された operation の診断器</summary>

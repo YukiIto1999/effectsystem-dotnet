@@ -5,12 +5,12 @@ using static EffectSystem.Analyzers.Facts.StorageMutabilityFacts;
 
 namespace EffectSystem.Analyzers.Diagnostics.RequirementInclusion;
 
-/// <summary>能力実体宣言を含むパターンの照合器</summary>
+/// <summary>依存関係を提供する値の宣言を含むパターンを判定する</summary>
 internal static class CapabilityPatternMaterialMatcher
 {
-    /// <summary>pattern が能力 material の新規宣言を含むかの判定</summary>
+    /// <summary>パターンが依存関係を提供する値の宣言を含むかを判定する</summary>
     /// <param name="operation">検査する pattern operation</param>
-    /// <returns>能力 material 宣言を含むなら true</returns>
+    /// <returns>依存関係を提供する値を新しく宣言する場合は <c>true</c></returns>
     internal static bool ContainsDeclaredMaterial(IOperation operation)
     {
         if (DeclaredPatternLocal(operation) is { } local &&

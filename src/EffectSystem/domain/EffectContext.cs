@@ -1,48 +1,48 @@
 namespace EffectSystem.Domain;
 
-/// <summary>要求する依存と想定内の失敗を束ねる効果の生成文脈</summary>
-/// <typeparam name="TRequirements">生成する計算が環境から読む要求能力</typeparam>
-/// <typeparam name="TFailure">生成する計算の想定内の失敗を表す型</typeparam>
+/// <summary>依存関係と失敗の型を指定して <see cref="Effect{TRequirements, TFailure, TValue}"/> を作るファクトリ</summary>
+/// <typeparam name="TRequirements">作成する処理に必要な依存関係を提供する型</typeparam>
+/// <typeparam name="TFailure">作成する処理の想定内の失敗を表す型</typeparam>
 public readonly struct EffectContext<TRequirements, TFailure>
     where TRequirements : IEffectRequirements
 {
-    /// <summary>与えた値で必ず成功する効果</summary>
+    /// <summary>指定された値で成功する <c>Effect</c> を作る</summary>
     /// <typeparam name="TValue">成功したときに返す値の型</typeparam>
     /// <param name="value">成功として返す値</param>
-    /// <returns>必ず成功する効果の記述</returns>
+    /// <returns>実行時に指定された値で成功する <c>Effect</c></returns>
     public Effect<TRequirements, TFailure, TValue> Succeed<TValue>(TValue value) =>
         new((_, _) => new ValueTask<EffectExit<TFailure, TValue>>(
             new EffectExit<TFailure, TValue>.Succeeded(value)));
 
-    /// <summary>与えた想定内の失敗で必ず失敗する効果</summary>
+    /// <summary>指定された想定内の失敗を返す <c>Effect</c> を作る</summary>
     /// <typeparam name="TValue">成功したときに返す値の型</typeparam>
     /// <param name="failure">返す想定内の失敗</param>
-    /// <returns>必ず失敗する効果の記述</returns>
+    /// <returns>実行時に指定された失敗を返す <c>Effect</c></returns>
     public Effect<TRequirements, TFailure, TValue> Fail<TValue>(TFailure failure) =>
         new((_, _) => new ValueTask<EffectExit<TFailure, TValue>>(
             new EffectExit<TFailure, TValue>.Failed(failure)));
 
-    /// <summary>与えた例外を欠陥として持つ効果</summary>
+    /// <summary>指定された例外を予期しない失敗として返す <c>Effect</c> を作る</summary>
     /// <typeparam name="TValue">成功したときに返す値の型</typeparam>
-    /// <param name="defect">欠陥として持つ例外</param>
-    /// <returns>欠陥で終わる効果の記述</returns>
+    /// <param name="defect">予期しない失敗として返す例外</param>
+    /// <returns>実行時に <c>Defected</c> を返す <c>Effect</c></returns>
     public Effect<TRequirements, TFailure, TValue> Defect<TValue>(Exception defect) =>
         new((_, _) => new ValueTask<EffectExit<TFailure, TValue>>(
             new EffectExit<TFailure, TValue>.Defected(defect)));
 
-    /// <summary>同期の純粋な計算の評価を実行時まで遅らせる効果</summary>
+    /// <summary>同期処理の呼び出しを実行時まで遅らせる <c>Effect</c> を作る</summary>
     /// <typeparam name="TValue">成功したときに返す値の型</typeparam>
-    /// <param name="compute">実行時に一度だけ評価する値の生成</param>
-    /// <returns>実行時に値を評価して成功する効果の記述</returns>
+    /// <param name="compute">実行時に1回呼び出して値を取得する関数</param>
+    /// <returns><paramref name="compute"/> の戻り値で成功する <c>Effect</c></returns>
     public Effect<TRequirements, TFailure, TValue> Sync<TValue>(Func<TValue> compute) =>
         new((_, _) => new ValueTask<EffectExit<TFailure, TValue>>(
             new EffectExit<TFailure, TValue>.Succeeded(compute())));
 
-    /// <summary>例外を想定内の失敗へ畳む副作用の実行</summary>
+    /// <summary>非同期処理を実行し、送出された例外を実行結果へ変換する <c>Effect</c> を作る</summary>
     /// <typeparam name="TValue">成功したときに返す値の型</typeparam>
-    /// <param name="body">依存と取り消しを受けて値を返す副作用つきの本体</param>
-    /// <param name="onError">本体が送出した例外を想定内の失敗へ写す関数</param>
-    /// <returns>成功、想定内の失敗、取り消しのいずれかで終わる効果の記述</returns>
+    /// <param name="body">依存関係と <c>CancellationToken</c> を受け取り、成功値を返す処理</param>
+    /// <param name="onError"><see cref="OperationCanceledException"/> 以外の例外を想定内の失敗へ変換する関数</param>
+    /// <returns>成功、想定内の失敗、キャンセルのいずれかを返す <c>Effect</c></returns>
     public Effect<TRequirements, TFailure, TValue> Try<TValue>(
         Func<TRequirements, CancellationToken, ValueTask<TValue>> body,
         Func<Exception, TFailure> onError) =>
@@ -63,13 +63,13 @@ public readonly struct EffectContext<TRequirements, TFailure>
             }
         });
 
-    /// <summary>解放まで一つに閉じた資源の使用</summary>
+    /// <summary>リソースの取得、使用、解放を一つの <c>Effect</c> にまとめる</summary>
     /// <typeparam name="TResource">取得する資源の型</typeparam>
     /// <typeparam name="TValue">成功したときに返す値の型</typeparam>
-    /// <param name="acquire">資源を取得する効果</param>
-    /// <param name="release">取得に成功した経路で必ず一度呼ばれる解放処理</param>
-    /// <param name="use">取得した資源を用いる効果を作る関数</param>
-    /// <returns>取得、使用、解放を閉じた効果の記述</returns>
+    /// <param name="acquire">リソースを取得する <c>Effect</c></param>
+    /// <param name="release">取得に成功した場合に、使用結果にかかわらず1回呼び出して待機する解放処理</param>
+    /// <param name="use">取得したリソースを使う <c>Effect</c> を作る関数</param>
+    /// <returns>取得に成功した場合だけ使用と解放へ進む <c>Effect</c></returns>
     public Effect<TRequirements, TFailure, TValue> AcquireRelease<TResource, TValue>(
         Effect<TRequirements, TFailure, TResource> acquire,
         Func<TResource, ValueTask> release,
@@ -93,22 +93,22 @@ public readonly struct EffectContext<TRequirements, TFailure>
             }
         });
 
-    /// <summary>環境の能力から作る効果の持ち上げ</summary>
+    /// <summary>実行環境の依存関係から、追加の依存関係を必要としない <c>Effect</c> を取得する</summary>
     /// <typeparam name="TValue">成功したときに返す値の型</typeparam>
-    /// <param name="read">環境の要求能力から実行する効果を作る関数</param>
-    /// <returns>環境を読んで実行する効果の記述</returns>
+    /// <param name="read">実行環境から、実行する <c>Effect</c> を作る関数</param>
+    /// <returns>実行時に依存関係を <paramref name="read"/> へ渡す <c>Effect</c></returns>
     public Effect<TRequirements, TFailure, TValue> Access<TValue>(
         Func<TRequirements, Effect<NoRequirements, TFailure, TValue>> read) =>
         new((requirements, cancellationToken) =>
             read(requirements).Run(NoRequirements.Shared, cancellationToken));
 
-    /// <summary>各要素の効果を順に流した成功値の列</summary>
-    /// <remarks>成功しなかった要素での後続の打ち切り</remarks>
+    /// <summary>各要素から作った <c>Effect</c> を順番に実行し、成功値を集める</summary>
+    /// <remarks>成功以外の結果が返された時点で終了し、残りの要素は処理しない</remarks>
     /// <typeparam name="TItem">並びの要素の型</typeparam>
     /// <typeparam name="TValue">成功したときに返す値の型</typeparam>
-    /// <param name="items">効果を適用する要素の並び</param>
-    /// <param name="body">要素から実行する効果を作る関数</param>
-    /// <returns>全要素の成功値を適用の順に収めた効果の記述</returns>
+    /// <param name="items">処理する要素</param>
+    /// <param name="body">各要素から実行する <c>Effect</c> を作る関数</param>
+    /// <returns>すべて成功した場合は入力順の成功値を返す <c>Effect</c></returns>
     public Effect<TRequirements, TFailure, IReadOnlyList<TValue>> Traverse<TItem, TValue>(
         IEnumerable<TItem> items,
         Func<TItem, Effect<TRequirements, TFailure, TValue>> body) =>

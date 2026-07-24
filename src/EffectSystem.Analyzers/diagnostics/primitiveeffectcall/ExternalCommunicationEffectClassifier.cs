@@ -3,7 +3,7 @@ using System.Collections.Immutable;
 
 namespace EffectSystem.Analyzers.Diagnostics.PrimitiveEffectCall;
 
-/// <summary>外部通信原始効果の分類器</summary>
+/// <summary>ネットワークを介して外部と通信するメソッドを判定する</summary>
 internal static class ExternalCommunicationEffectClassifier
 {
     /// <summary>HTTP 要求を送信するメソッド名集合</summary>

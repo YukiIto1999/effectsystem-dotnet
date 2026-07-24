@@ -1,17 +1,17 @@
 namespace EffectSystem.Domain;
 
-/// <summary>効果を逐次に連ねる combinator</summary>
+/// <summary>複数の <c>Effect</c> を順番に実行するための拡張メソッド</summary>
 public static class EffectSequencing
 {
-    /// <summary>成功のときだけ次の効果へ進む連結</summary>
-    /// <typeparam name="TRequirements">環境から読む要求能力</typeparam>
+    /// <summary>最初の処理が成功した場合だけ次の <c>Effect</c> を実行する</summary>
+    /// <typeparam name="TRequirements">実行に必要な依存関係を提供する型</typeparam>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <typeparam name="TValue">前段の成功値の型</typeparam>
     /// <typeparam name="TResult">次の効果が返す成功値の型</typeparam>
-    /// <param name="effect">前段になる効果の記述</param>
-    /// <param name="bind">成功値から次の効果を作る関数</param>
-    /// <returns>前段の成功に依存して次段を実行する効果の記述</returns>
-    /// <exception cref="InvalidOperationException">生成関数で構築されていない効果を操作した場合</exception>
+    /// <param name="effect">最初に実行する <c>Effect</c></param>
+    /// <param name="bind">最初の成功値から次に実行する <c>Effect</c> を作る関数</param>
+    /// <returns>最初の処理が失敗、例外、キャンセルで終了した場合は、その結果を引き継ぐ <c>Effect</c></returns>
+    /// <exception cref="InvalidOperationException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
     public static Effect<TRequirements, TFailure, TResult> Bind<TRequirements, TFailure, TValue, TResult>(
         this Effect<TRequirements, TFailure, TValue> effect,
         Func<TValue, Effect<TRequirements, TFailure, TResult>> bind)
@@ -29,16 +29,16 @@ public static class EffectSequencing
         });
     }
 
-    /// <summary><see cref="Bind{TRequirements, TFailure, TValue, TResult}"/> と写像から導く query 式の連結</summary>
-    /// <typeparam name="TRequirements">環境から読む要求能力</typeparam>
+    /// <summary>LINQクエリ式から <see cref="Bind{TRequirements, TFailure, TValue, TResult}"/> を使うための連結</summary>
+    /// <typeparam name="TRequirements">実行に必要な依存関係を提供する型</typeparam>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <typeparam name="TValue">前段の成功値の型</typeparam>
     /// <typeparam name="TIntermediate">中間の効果が返す値の型</typeparam>
     /// <typeparam name="TResult">最終の成功値の型</typeparam>
-    /// <param name="effect">前段になる効果の記述</param>
-    /// <param name="bind">成功値から中間の効果を作る関数</param>
+    /// <param name="effect">最初に実行する <c>Effect</c></param>
+    /// <param name="bind">最初の成功値から次に実行する <c>Effect</c> を作る関数</param>
     /// <param name="project">元の値と中間の値から最終の値を作る関数</param>
-    /// <returns>中間の効果を連ねて最終の値を作る効果の記述</returns>
+    /// <returns>2つの処理を順番に実行し、両方の成功値から最終値を作る <c>Effect</c></returns>
     public static Effect<TRequirements, TFailure, TResult> SelectMany<TRequirements, TFailure, TValue, TIntermediate, TResult>(
         this Effect<TRequirements, TFailure, TValue> effect,
         Func<TValue, Effect<TRequirements, TFailure, TIntermediate>> bind,
@@ -46,14 +46,14 @@ public static class EffectSequencing
         where TRequirements : IEffectRequirements =>
         effect.Bind(value => bind(value).Map(intermediate => project(value, intermediate)));
 
-    /// <summary>逐次に実行した二つの成功値の組への結合</summary>
-    /// <typeparam name="TRequirements">環境から読む要求能力</typeparam>
+    /// <summary>2つの <c>Effect</c> を順番に実行し、両方の成功値を組にする</summary>
+    /// <typeparam name="TRequirements">実行に必要な依存関係を提供する型</typeparam>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <typeparam name="TValue">先に実行する効果の成功値の型</typeparam>
     /// <typeparam name="TOther">もう一方の効果の成功値の型</typeparam>
-    /// <param name="effect">先に実行する効果の記述</param>
-    /// <param name="other">この効果の成功の後に実行するもう一方の効果</param>
-    /// <returns>両方の成功値を組にした効果の記述</returns>
+    /// <param name="effect">先に実行する <c>Effect</c></param>
+    /// <param name="other"><paramref name="effect"/> が成功した後に実行する <c>Effect</c></param>
+    /// <returns>両方が成功した場合に、成功値を実行順の組で返す <c>Effect</c></returns>
     public static Effect<TRequirements, TFailure, (TValue First, TOther Second)> Zip<TRequirements, TFailure, TValue, TOther>(
         this Effect<TRequirements, TFailure, TValue> effect,
         Effect<TRequirements, TFailure, TOther> other)

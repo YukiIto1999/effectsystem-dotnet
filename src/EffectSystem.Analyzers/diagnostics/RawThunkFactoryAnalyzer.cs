@@ -6,12 +6,12 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Diagnostics;
 
-/// <summary>純粋核での raw thunk 著述検査</summary>
-/// <remarks>EffectContext の生成関数と Effect constructor による raw thunk 著述の報告</remarks>
+/// <summary>低水準な <c>Effect</c> 作成APIの使用を、DomainおよびApplicationのコードで検査する</summary>
+/// <remarks><c>EffectContext.Sync</c>、<c>Try</c>、<c>AcquireRelease</c>、実行関数を受け取るコンストラクターの呼び出しやメソッド参照にEFFSYS011を報告する</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RawThunkFactoryAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>raw thunk の著述を報告する診断規則</summary>
+    /// <summary>低水準な <c>Effect</c> 作成APIの使用を報告する診断規則</summary>
     private static readonly DiagnosticDescriptor Rule = new(
         id: "EFFSYS011",
         title: "純粋核が raw thunk を著述している",
@@ -20,12 +20,12 @@ public sealed class RawThunkFactoryAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
 
-    /// <summary>raw thunk 診断の記述子集合</summary>
+    /// <summary>このアナライザーが報告するEFFSYS011の診断情報を取得する</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
         ImmutableArray.Create(Rule);
 
-    /// <summary>raw thunk 解析の登録</summary>
-    /// <param name="context">解析 action の登録先</param>
+    /// <summary>メソッド呼び出し、メソッド参照、オブジェクト作成に対する解析処理を登録する</summary>
+    /// <param name="context">解析処理を登録するコンテキスト</param>
     public override void Initialize(AnalysisContext context)
     {
         context.EnableConcurrentExecution();
@@ -45,7 +45,7 @@ public sealed class RawThunkFactoryAnalyzer : DiagnosticAnalyzer
         });
     }
 
-    /// <summary>raw thunk factory 呼出しの検査</summary>
+    /// <summary>低水準な <c>Effect</c> 作成メソッドの呼び出しを検査する</summary>
     /// <param name="context">呼出し operation の解析文脈</param>
     /// <param name="excludeRawThunkFactories">診断対象外 project なら true</param>
     private static void AnalyzeInvocation(
@@ -63,7 +63,7 @@ public sealed class RawThunkFactoryAnalyzer : DiagnosticAnalyzer
             excludeRawThunkFactories);
     }
 
-    /// <summary>raw thunk factory の method group 参照検査</summary>
+    /// <summary>低水準な <c>Effect</c> 作成メソッドの参照を検査する</summary>
     /// <param name="context">method reference operation の解析文脈</param>
     /// <param name="excludeRawThunkFactories">診断対象外 project なら true</param>
     private static void AnalyzeMethodReference(
@@ -103,7 +103,7 @@ public sealed class RawThunkFactoryAnalyzer : DiagnosticAnalyzer
             "Effect constructor"));
     }
 
-    /// <summary>raw thunk factory 参照位置への診断追加</summary>
+    /// <summary>低水準な <c>Effect</c> 作成メソッドの参照位置へ診断を追加する</summary>
     /// <param name="context">診断を追加する解析文脈</param>
     /// <param name="method">参照された factory メソッド</param>
     /// <param name="location">診断位置</param>

@@ -1,5 +1,5 @@
 namespace EffectSystem.Domain;
 
-/// <summary>効果が環境から読む要求能力の標識</summary>
-/// <remarks>これを継承した能力 interface の宣言と generic constraints による計算ごとの必要な能力だけの要求</remarks>
+/// <summary><c>Effect</c> の実行に必要な依存関係を提供する型を示すマーカーインターフェース</summary>
+/// <remarks>依存関係を公開するインターフェースに継承させ、ジェネリック制約で処理ごとの依存関係を指定する</remarks>
 public interface IEffectRequirements;

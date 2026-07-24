@@ -56,7 +56,7 @@ internal static class EffectEnvironmentSourceEmitter
 
     /// <summary>入れ子型の開始部分を外側から書き込む処理</summary>
     /// <param name="builder">生成ソースの書き込み先</param>
-    /// <param name="model">包含型の宣言列を持つ効果環境モデル</param>
+    /// <param name="model">親となる型の宣言を含む生成対象のモデル</param>
     /// <returns>生成対象を書き込むインデントの深さ</returns>
     private static int AppendContainerOpenings(
         StringBuilder builder,

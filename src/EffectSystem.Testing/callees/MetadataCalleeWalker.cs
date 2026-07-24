@@ -23,7 +23,7 @@ internal static class MetadataCalleeWalker
                 reader.GetString(reader.GetAssemblyDefinition().Name);
             if (!scan.ScanSetAssemblies.Contains(assembly))
             {
-                // 宣言外 artifact の silent skip は閉世界の観測欠落になるため拒否する
+                // 指定されていないアセンブリを黙って省くと検査漏れになるため、違反として記録する。
                 callees.Add(MetadataCallee.Failure(
                     $"{assembly}::<artifact>",
                     "artifact assembly が scan set にない"));
@@ -43,7 +43,7 @@ internal static class MetadataCalleeWalker
         }
         catch (Exception exception)
         {
-            // 壊れた metadata は観測を続けられないため台帳外として閉じる
+            // メタデータを読み取れない場合は検査を継続できないため、違反として記録する。
             callees.Add(MetadataCallee.Failure(
                 "!!assembly::<metadata>",
                 $"metadata 読み取り不能 ({exception.GetType().Name})"));

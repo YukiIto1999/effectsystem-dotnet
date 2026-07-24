@@ -2,9 +2,9 @@ using Microsoft.CodeAnalysis;
 
 namespace EffectSystem.Analyzers.Diagnostics.CapabilityMaterial;
 
-/// <summary>純粋核に置かれた能力 material の宣言候補</summary>
+/// <summary>DomainまたはApplicationに宣言された、依存関係を提供する値の候補</summary>
 /// <param name="Symbol">宣言された symbol</param>
-/// <param name="Type">宣言された能力 material 型</param>
+/// <param name="Type">宣言された値の型</param>
 /// <param name="Location">宣言名の位置</param>
 /// <param name="DeclarationKind">宣言の種類</param>
 /// <param name="Initializer">宣言の由来値</param>

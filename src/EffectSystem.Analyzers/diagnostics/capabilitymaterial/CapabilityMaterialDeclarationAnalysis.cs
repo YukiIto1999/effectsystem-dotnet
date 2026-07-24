@@ -9,7 +9,7 @@ using static EffectSystem.Analyzers.Facts.StorageMutabilityFacts;
 
 namespace EffectSystem.Analyzers.Diagnostics.CapabilityMaterial;
 
-/// <summary>能力 material の直接宣言解析</summary>
+/// <summary>依存関係を提供する値のフィールド、プロパティ、パラメーター、ローカル変数を解析する</summary>
 /// <param name="candidates">宣言候補の追加先</param>
 internal sealed class CapabilityMaterialDeclarationAnalysis(
     ConcurrentQueue<CapabilityMaterialCandidate> candidates)

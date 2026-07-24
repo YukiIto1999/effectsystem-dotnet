@@ -2,14 +2,14 @@ using System.Collections.Frozen;
 
 namespace EffectSystem.Testing.Callees;
 
-/// <summary>metadata callee の閉世界許可台帳</summary>
+/// <summary>コンパイル済みアセンブリから呼び出してよい外部の名前空間、型、メンバーを指定する</summary>
 public sealed record MetadataCalleeLedger
 {
-    /// <summary>metadata callee の閉世界許可台帳の構築</summary>
-    /// <param name="namespaces">一様に許可する namespace</param>
-    /// <param name="uniformTypes">全 member を一様に許可する型</param>
-    /// <param name="mixedTypes">member ごとに許可を判定する混在型</param>
-    /// <param name="mixedTypeMembers">混在型で許可する member key</param>
+    /// <summary>外部メンバー呼び出しの許可リストを作る</summary>
+    /// <param name="namespaces">すべての型とメンバーを許可する名前空間。完全一致で照合する</param>
+    /// <param name="uniformTypes">すべてのメンバーを許可する型のメタデータ名</param>
+    /// <param name="mixedTypes">一部のメンバーだけを許可する型のメタデータ名</param>
+    /// <param name="mixedTypeMembers"><paramref name="mixedTypes"/> のうち許可するメンバーを <c>型::member</c> 形式で表したキー</param>
     public MetadataCalleeLedger(
         IEnumerable<string>? namespaces = null,
         IEnumerable<string>? uniformTypes = null,
@@ -22,13 +22,13 @@ public sealed record MetadataCalleeLedger
         MixedTypeMembers = (mixedTypeMembers ?? []).ToFrozenSet(StringComparer.Ordinal);
     }
 
-    /// <summary>コンパイラ lowering が所有する足場の基準台帳</summary>
+    /// <summary>C#コンパイラーが生成するコードから参照される、決定的なメンバーの既定許可リスト</summary>
     /// <remarks>
     /// <c>System.Runtime.CompilerServices</c> namespace の一括許可は恒久的に禁止する
     /// <c>TaskAwaiter</c> と <c>Task</c> は raw Task await を既定拒否するため掲載しない
-    /// <c>Action</c> は effect-shaped delegate の別規律が管轄するため掲載しない
+    /// <c>Action</c> は副作用を実行できるデリゲートとして別の検査が扱うため掲載しない
     /// </remarks>
-    /// <value>各 entry の根拠を固定した共有台帳</value>
+    /// <value><c>EffectSystem.Domain</c>、<c>TypeModeling.Domain</c> と、コンパイラー生成コードに必要な型およびメンバー</value>
     public static MetadataCalleeLedger CompilerScaffolding { get; } = new(
         namespaces:
         [
@@ -155,28 +155,28 @@ public sealed record MetadataCalleeLedger
             "System.Type::op_Equality",
         ]);
 
-    /// <summary>一様に許可する namespace</summary>
-    /// <value>完全一致で照合する namespace の集合</value>
+    /// <summary>すべての型とメンバーを許可する名前空間</summary>
+    /// <value>完全一致で照合する名前空間の集合</value>
     public IReadOnlySet<string> Namespaces { get; }
 
-    /// <summary>一様に許可する型</summary>
-    /// <value>metadata 正規形で照合する型の集合</value>
+    /// <summary>すべてのメンバーを許可する型</summary>
+    /// <value>メタデータ名で照合する型の集合</value>
     public IReadOnlySet<string> UniformTypes { get; }
 
-    /// <summary>member ごとに判定する混在型</summary>
-    /// <value>metadata 正規形で照合する型の集合</value>
+    /// <summary>一部のメンバーだけを許可する型</summary>
+    /// <value>メタデータ名で照合する型の集合</value>
     public IReadOnlySet<string> MixedTypes { get; }
 
-    /// <summary>混在型で許可する member</summary>
-    /// <value><c>型::member</c> 形式で照合する key の集合</value>
+    /// <summary><see cref="MixedTypes"/> のうち許可するメンバー</summary>
+    /// <value><c>型::member</c> 形式で照合するキーの集合</value>
     public IReadOnlySet<string> MixedTypeMembers { get; }
 
-    /// <summary>各区分を和集合で拡張した新しい台帳</summary>
-    /// <param name="namespaces">追加する namespace</param>
-    /// <param name="uniformTypes">追加する一様型</param>
-    /// <param name="mixedTypes">追加する混在型</param>
-    /// <param name="mixedTypeMembers">追加する混在型 member</param>
-    /// <returns>元の台帳を変更せずに拡張した台帳</returns>
+    /// <summary>現在の許可リストへ指定された項目を追加した新しい値を返す</summary>
+    /// <param name="namespaces">すべての型とメンバーを許可する名前空間</param>
+    /// <param name="uniformTypes">すべてのメンバーを許可する型</param>
+    /// <param name="mixedTypes">一部のメンバーだけを許可する型</param>
+    /// <param name="mixedTypeMembers"><paramref name="mixedTypes"/> のうち許可するメンバー</param>
+    /// <returns>現在の値を変更せず、各集合の和集合を持つ <see cref="MetadataCalleeLedger"/></returns>
     public MetadataCalleeLedger Add(
         IEnumerable<string>? namespaces = null,
         IEnumerable<string>? uniformTypes = null,
@@ -188,9 +188,9 @@ public sealed record MetadataCalleeLedger
             Union(MixedTypes, mixedTypes),
             Union(MixedTypeMembers, mixedTypeMembers));
 
-    /// <summary>台帳区分の追加値を既存集合へ統合する列挙</summary>
-    /// <param name="basis">既存の台帳区分</param>
-    /// <param name="additions">追加する台帳区分</param>
+    /// <summary>既存の許可項目と追加項目をまとめて列挙する</summary>
+    /// <param name="basis">既存の許可項目</param>
+    /// <param name="additions">追加する許可項目</param>
     /// <returns>既存値と追加値を含む列挙</returns>
     private static IEnumerable<string> Union(
         IEnumerable<string> basis,

@@ -3,14 +3,14 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Diagnostics.PrimitiveEffectCall;
 
-/// <summary>原始効果分類の合成器</summary>
+/// <summary>操作が直接実行する副作用を分類する</summary>
 internal static class PrimitiveEffectClassifier
 {
-    /// <summary>メソッド呼出しに含まれる原始効果の分類</summary>
+    /// <summary>メソッド呼び出しが直接実行する副作用を分類する</summary>
     /// <param name="method">呼び出されたメソッド</param>
     /// <param name="receiverType">呼出し receiver の静的型</param>
     /// <param name="description">診断に表示する操作名の格納先</param>
-    /// <returns>原始効果として分類できれば true</returns>
+    /// <returns>検査対象の副作用を実行する場合は <c>true</c></returns>
     internal static bool TryClassifyMethod(
         IMethodSymbol method,
         ITypeSymbol? receiverType,
@@ -35,10 +35,10 @@ internal static class PrimitiveEffectClassifier
         return false;
     }
 
-    /// <summary>プロパティ参照に含まれる原始効果の分類</summary>
+    /// <summary>プロパティ参照が直接実行する副作用を分類する</summary>
     /// <param name="property">参照されたプロパティ</param>
     /// <param name="description">診断に表示する操作名の格納先</param>
-    /// <returns>原始効果として分類できれば true</returns>
+    /// <returns>検査対象の副作用を実行する場合は <c>true</c></returns>
     internal static bool TryClassifyProperty(
         IPropertySymbol property,
         out string description)
@@ -61,7 +61,7 @@ internal static class PrimitiveEffectClassifier
 
     /// <summary>object creation が外部資源を取得するかの判定</summary>
     /// <param name="creation">object creation operation</param>
-    /// <returns>原始効果を発生させる構築なら true</returns>
+    /// <returns>検査対象の副作用を実行するオブジェクト作成の場合は <c>true</c></returns>
     internal static bool IsPrimitiveEffectConstruction(IObjectCreationOperation creation)
     {
         var type = creation.Type?.ToDisplayString();

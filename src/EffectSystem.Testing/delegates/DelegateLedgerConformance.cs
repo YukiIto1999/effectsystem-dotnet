@@ -2,21 +2,25 @@ using EffectSystem.Testing.Scanning;
 
 namespace EffectSystem.Testing.Delegates;
 
-/// <summary>delegate 台帳の適合判定</summary>
+/// <summary>副作用を許可しない名前空間にあるデリゲートの宣言と、検査対象ソース外のデリゲート参照を許可リストと照合する</summary>
 public static class DelegateLedgerConformance
 {
-    /// <summary>宣言台帳違反の固定文</summary>
+    /// <summary>宣言の許可リスト違反に付けるメッセージ</summary>
     private const string DeclarationMessage =
         "純粋核の非 Effect 返し delegate 宣言を明示台帳と一致させること。";
 
-    /// <summary>use-site 台帳違反の固定文</summary>
+    /// <summary>参照箇所の許可リスト違反に付けるメッセージ</summary>
     private const string UseSiteMessage =
         "純粋核が参照する宣言面走査外の値返し delegate seam を use-site 台帳と一致させること。";
 
-    /// <summary>非 Effect 返し delegate 宣言の台帳違反列挙</summary>
-    /// <param name="scan">純粋核の source 走査指定</param>
-    /// <param name="allowedDeclarationKeys"><c>Kind::ContainingType::Member`Arity(ParameterCount)[::Name]</c> 形式の許可 key</param>
-    /// <returns>台帳外宣言と未使用台帳を安定化した違反</returns>
+    /// <summary><c>Effect</c> を返さないデリゲート型を含む宣言を、許可リストと照合する</summary>
+    /// <remarks>
+    /// Domain、Application、追加指定した名前空間のフィールド、ローカル変数、イベント、メソッド、デリゲート、パラメーター、プロパティ、パターンなどを検査する。
+    /// デリゲートの呼び出し内容と参照先アセンブリのメソッド本体は検査しない。
+    /// </remarks>
+    /// <param name="scan">ソースファイル、参照アセンブリ、検査対象の名前空間を指定する設定</param>
+    /// <param name="allowedDeclarationKeys"><c>Kind::ContainingType::Member`Arity(ParameterCount)[::Name]</c> 形式で許可する宣言キー</param>
+    /// <returns>許可リストにない宣言と、ソース内で使われていない許可キー。重複を除き、序数順で返す</returns>
     public static IReadOnlyList<string> DeclarationViolations(
         PureCoreSourceScan scan,
         IEnumerable<string> allowedDeclarationKeys)
@@ -37,10 +41,15 @@ public static class DelegateLedgerConformance
         return Stable(violations);
     }
 
-    /// <summary>走査外の値返し delegate 参照の台帳違反列挙</summary>
-    /// <param name="scan">純粋核の source 走査指定</param>
-    /// <param name="allowedUseSiteJustifications"><c>Kind::ContainingType::Member`Arity(ParameterCount)[::Name]</c> 形式の許可 key ごとの review 根拠</param>
-    /// <returns>台帳外参照と未使用台帳を安定化した違反</returns>
+    /// <summary>検査対象ソースの外で宣言された、同期的に値を返すデリゲートの参照を許可リストと照合する</summary>
+    /// <remarks>
+    /// <c>void</c>、<c>Task</c>、<c>ValueTask</c>、<c>Effect</c> を返すデリゲートは対象外。
+    /// Domain、Application、追加指定した名前空間の参照箇所だけを検査し、<c>nameof</c> 内の参照、直接呼び出すメソッド名、参照先のメソッド本体は検査しない。
+    /// 許可理由の文字列は検証せず、辞書のキーだけを照合に使う。
+    /// </remarks>
+    /// <param name="scan">ソースファイル、参照アセンブリ、検査対象の名前空間を指定する設定</param>
+    /// <param name="allowedUseSiteJustifications"><c>Kind::ContainingType::Member`Arity(ParameterCount)[::Name]</c> 形式の参照先キーと許可理由</param>
+    /// <returns>許可リストにない参照と、ソース内で使われていない許可キー。重複を除き、序数順で返す</returns>
     public static IReadOnlyList<string> UseSiteViolations(
         PureCoreSourceScan scan,
         IReadOnlyDictionary<string, string> allowedUseSiteJustifications)

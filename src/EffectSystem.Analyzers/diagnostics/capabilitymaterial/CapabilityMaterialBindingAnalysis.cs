@@ -8,7 +8,7 @@ using static EffectSystem.Analyzers.Facts.EffectDelegateFacts;
 
 namespace EffectSystem.Analyzers.Diagnostics.CapabilityMaterial;
 
-/// <summary>能力 material の binding 宣言解析</summary>
+/// <summary>依存関係を提供する値を受け取るパターンと宣言式を解析する</summary>
 /// <param name="candidates">宣言候補の追加先</param>
 internal sealed class CapabilityMaterialBindingAnalysis(
     ConcurrentQueue<CapabilityMaterialCandidate> candidates)

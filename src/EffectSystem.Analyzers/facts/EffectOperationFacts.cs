@@ -83,7 +83,7 @@ internal static class EffectOperationFacts
     }
 
     /// <summary>要求能力を隠す callback 内部の識別</summary>
-    /// <param name="operation">包含関係を調べる operation</param>
+    /// <param name="operation">親子関係を調べる操作</param>
     /// <returns>要求能力迂回候補の匿名関数内なら true</returns>
     internal static bool IsInsideRequirementBypassLambda(IOperation operation)
     {

@@ -7,7 +7,7 @@ using static EffectSystem.Analyzers.Facts.EffectOperationFacts;
 namespace EffectSystem.Analyzers.Diagnostics.RequirementInclusion;
 
 /// <summary>Access コールバック入口の解析</summary>
-/// <param name="rule">要求能力包含診断の記述子</param>
+/// <param name="rule">宣言していない依存関係の使用に対する診断規則</param>
 internal sealed class AccessCallbackAnalysis(DiagnosticDescriptor rule)
 {
     /// <summary>Access コールバック返却値にある要求能力昇格の検査</summary>

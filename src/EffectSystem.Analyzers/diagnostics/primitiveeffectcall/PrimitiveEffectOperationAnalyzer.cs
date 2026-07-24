@@ -6,13 +6,13 @@ using static EffectSystem.Analyzers.Facts.StorageMutabilityFacts;
 
 namespace EffectSystem.Analyzers.Diagnostics.PrimitiveEffectCall;
 
-/// <summary>原始効果操作の解析入口</summary>
-/// <param name="rule">原始効果診断の記述子</param>
+/// <summary>副作用を直接実行する操作を分類し、診断する</summary>
+/// <param name="rule">副作用の直接実行に対する診断規則</param>
 /// <param name="mutableGlobals">可変グローバル解析の compilation 状態</param>
 internal sealed class PrimitiveEffectOperationAnalyzer(
     DiagnosticDescriptor rule, MutableGlobalCompilationState mutableGlobals)
 {
-    /// <summary>原始効果に分類されるメソッド呼出しの検査</summary>
+    /// <summary>副作用を直接実行するメソッド呼び出しかを検査する</summary>
     /// <param name="context">invocation operation の解析文脈</param>
     internal void AnalyzeInvocation(OperationAnalysisContext context)
     {
@@ -23,7 +23,7 @@ internal sealed class PrimitiveEffectOperationAnalyzer(
             Report(context, invocation.Syntax.GetLocation(), description);
     }
 
-    /// <summary>原始効果メソッドの method group 参照検査</summary>
+    /// <summary>副作用を直接実行するメソッドの参照かを検査する</summary>
     /// <param name="context">method reference operation の解析文脈</param>
     internal void AnalyzeMethodReference(OperationAnalysisContext context)
     {
@@ -34,7 +34,7 @@ internal sealed class PrimitiveEffectOperationAnalyzer(
             Report(context, reference.Syntax.GetLocation(), description);
     }
 
-    /// <summary>property 参照に含まれる原始効果の検査</summary>
+    /// <summary>副作用を伴うプロパティ参照かを検査する</summary>
     /// <param name="context">property reference operation の解析文脈</param>
     internal void AnalyzePropertyReference(OperationAnalysisContext context)
     {
@@ -113,9 +113,9 @@ internal sealed class PrimitiveEffectOperationAnalyzer(
         Report(context, creation.Syntax.GetLocation(), "new " + creation.Type!.ToDisplayString() + "()");
     }
 
-    /// <summary>原始効果の使用位置への診断追加</summary>
+    /// <summary>副作用を直接実行する操作の位置へ診断を追加する</summary>
     /// <param name="context">診断を追加する解析文脈</param>
-    /// <param name="location">原始効果の使用位置</param>
+    /// <param name="location">副作用を直接実行する操作の位置</param>
     /// <param name="description">診断に表示する操作名</param>
     private void Report(OperationAnalysisContext context, Location location, string description) =>
         context.ReportDiagnostic(Diagnostic.Create(rule, location, description));

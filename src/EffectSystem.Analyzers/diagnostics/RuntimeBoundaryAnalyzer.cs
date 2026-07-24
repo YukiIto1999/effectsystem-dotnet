@@ -7,8 +7,8 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Diagnostics;
 
-/// <summary>効果実行の runtime 境界検査</summary>
-/// <remarks>libs 層からの EffectRuntime.Run と internal Effect.Run の直呼びを報告する。</remarks>
+/// <summary><c>Effect</c> が許可された実行箇所以外で実行されていないかを検査する</summary>
+/// <remarks>Domain、Application、Infrastructureの各名前空間から <c>EffectRuntime.Run</c> または内部の <c>Effect.Run</c> を直接呼び出した場合にEFFSYS002を報告する</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RuntimeBoundaryAnalyzer : DiagnosticAnalyzer
 {
@@ -24,12 +24,12 @@ public sealed class RuntimeBoundaryAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
 
-    /// <summary>runtime 境界診断の記述子集合</summary>
+    /// <summary>このアナライザーが報告するEFFSYS002の診断情報を取得する</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
         ImmutableArray.Create(Rule);
 
-    /// <summary>runtime 境界解析の登録</summary>
-    /// <param name="context">解析 action の登録先</param>
+    /// <summary>メソッド呼び出しに対する解析処理を登録する</summary>
+    /// <param name="context">解析処理を登録するコンテキスト</param>
     public override void Initialize(AnalysisContext context)
     {
         context.EnableConcurrentExecution();

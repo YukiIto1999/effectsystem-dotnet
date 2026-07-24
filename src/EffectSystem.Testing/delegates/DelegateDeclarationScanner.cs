@@ -38,12 +38,12 @@ internal static class DelegateDeclarationScanner
             .ToArray();
     }
 
-    /// <summary>宣言シンボルからの台帳候補の構築</summary>
-    /// <param name="symbol">台帳候補へ変換する宣言シンボル</param>
+    /// <summary>宣言シンボルから許可リストとの照合対象を作る</summary>
+    /// <param name="symbol">照合対象へ変換する宣言シンボル</param>
     /// <param name="node">宣言シンボルに対応する構文 node</param>
     /// <param name="tree">宣言シンボルを含む構文木</param>
     /// <param name="scan">純粋核の source 走査指定</param>
-    /// <returns>台帳対象の delegate を含む宣言または null</returns>
+    /// <returns>検査対象のデリゲートを含む宣言。対象外の場合は <c>null</c></returns>
     private static DelegateDeclaration? CreateDeclaration(
         ISymbol symbol,
         SyntaxNode node,

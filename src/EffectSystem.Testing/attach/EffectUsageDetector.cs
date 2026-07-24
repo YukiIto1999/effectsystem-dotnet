@@ -3,7 +3,8 @@ using TypeModeling.Testing.Attach;
 
 namespace EffectSystem.Testing.Attach;
 
-/// <summary>Effect 型の semantic 利用検出器</summary>
+/// <summary>Roslynコンパイル内で <c>Effect&lt;,,&gt;</c> が使われているかを判定する</summary>
+/// <remarks>型の使用箇所とデリゲートのシグネチャを検査し、<c>Effect</c> 型そのものの宣言は検査しない</remarks>
 public sealed class EffectUsageDetector : IGuardedFeatureDetector
 {
     /// <summary>Effect 型の宣言元を識別する名前空間</summary>
@@ -15,9 +16,9 @@ public sealed class EffectUsageDetector : IGuardedFeatureDetector
         includeDeclaredTypes: false,
         includeDelegateSignatures: true);
 
-    /// <summary>Effect 型の利用判定</summary>
-    /// <param name="compilation">検査対象 compilation</param>
-    /// <returns>Effect 型を使う場合に true</returns>
+    /// <summary>指定されたコンパイルが <c>Effect&lt;,,&gt;</c> を参照しているか判定する</summary>
+    /// <param name="compilation">型の使用箇所を検査するRoslynコンパイル</param>
+    /// <returns><c>EffectSystem.Domain.Effect&lt;,,&gt;</c> の使用が見つかった場合は <c>true</c></returns>
     public bool UsesGuardedFeature(Compilation compilation) =>
         UsageWalk.UsesGuardedFeature(compilation);
 

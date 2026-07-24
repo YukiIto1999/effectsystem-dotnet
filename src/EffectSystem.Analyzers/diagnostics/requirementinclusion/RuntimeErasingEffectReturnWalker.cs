@@ -136,12 +136,12 @@ internal sealed class RuntimeErasingEffectReturnWalker(
         AnalyzeReturnedValue(conversion.Operand, visited);
     }
 
-    /// <summary>runtime 型を横断した未包含要求型の検索</summary>
+    /// <summary>実行時型への変換を経由して追加された依存関係型を検索する</summary>
     /// <param name="operation">由来を調べる operation</param>
     /// <param name="visited">循環を防ぐ訪問済み local 集合</param>
     /// <param name="crossedRuntimeType">runtime 型を通過済みなら true</param>
-    /// <param name="requirements">未包含要求型の格納先</param>
-    /// <returns>未包含要求型が見つかれば true</returns>
+    /// <param name="requirements">外側の処理が提供しない依存関係型の格納先</param>
+    /// <returns>外側の処理が提供しない依存関係型が見つかった場合は <c>true</c></returns>
     private bool TryGetRuntimeErasedUnincludedRequirements(
         IOperation operation,
         HashSet<ILocalSymbol> visited,

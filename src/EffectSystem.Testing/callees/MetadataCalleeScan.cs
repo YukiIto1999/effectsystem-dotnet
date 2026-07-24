@@ -3,13 +3,13 @@ using System.Collections.ObjectModel;
 
 namespace EffectSystem.Testing.Callees;
 
-/// <summary>metadata callee の走査指定</summary>
+/// <summary>コンパイル済みアセンブリから呼び出し先を検査する範囲を指定する</summary>
 public sealed record MetadataCalleeScan
 {
-    /// <summary>metadata callee の走査指定の構築</summary>
-    /// <param name="artifactPaths">走査する出荷 assembly のファイルパス</param>
-    /// <param name="scanSetAssemblies">閉世界として走査する assembly 名</param>
-    /// <param name="additionalWalkedNamespaces">標準の純粋 namespace に加えて走査する namespace</param>
+    /// <summary>検査するPEファイルと、その中でメソッド本体を読む名前空間を指定する</summary>
+    /// <param name="artifactPaths">メソッド本体を検査するDLLまたは実行ファイルのパス</param>
+    /// <param name="scanSetAssemblies">検査対象に含めるアセンブリの単純名。各PEファイルの宣言名もこの集合に含める必要がある</param>
+    /// <param name="additionalWalkedNamespaces">Domain、Applicationに加えてメソッド本体を検査する名前空間。子名前空間も対象にする</param>
     public MetadataCalleeScan(
         IEnumerable<string> artifactPaths,
         IEnumerable<string> scanSetAssemblies,
@@ -24,15 +24,15 @@ public sealed record MetadataCalleeScan
             .ToFrozenSet(StringComparer.Ordinal);
     }
 
-    /// <summary>安定した指定順の出荷 assembly パス</summary>
-    /// <value>呼び出し側の列挙から複製したファイルパス</value>
+    /// <summary>検査するPEファイルのパス</summary>
+    /// <value>指定順を保った読み取り専用の一覧</value>
     public IReadOnlyList<string> ArtifactPaths { get; }
 
-    /// <summary>閉世界として走査する assembly 名</summary>
-    /// <value>序数比較する assembly 名の集合</value>
+    /// <summary>検査対象に含めるアセンブリの単純名</summary>
+    /// <value>序数比較する読み取り専用の集合</value>
     public IReadOnlySet<string> ScanSetAssemblies { get; }
 
-    /// <summary>追加で走査する namespace</summary>
-    /// <value>完全一致または子 namespace に適用する接頭辞の集合</value>
+    /// <summary>Domain、Applicationに加えてメソッド本体を検査する名前空間</summary>
+    /// <value>完全一致した名前空間とその子名前空間に適用する接頭辞の集合</value>
     public IReadOnlySet<string> AdditionalWalkedNamespaces { get; }
 }

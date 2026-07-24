@@ -21,7 +21,7 @@ using static EffectSystem.Analyzers.Facts.RequirementTypeFacts;
 using static EffectSystem.Analyzers.Facts.StorageMutabilityFacts;
 
 namespace EffectSystem.Analyzers.Facts;
-/// <summary>能力 material の由来判定</summary>
+/// <summary>依存関係を提供する値の宣言元を判定する</summary>
 internal static class CapabilityMaterialFacts
 {
 
@@ -36,9 +36,9 @@ internal static class CapabilityMaterialFacts
             _ => null,
         };
 
-    /// <summary>規律が許可する能力 material 宣言の識別</summary>
+    /// <summary>依存関係を提供する値を保持してよい宣言かを判定する</summary>
     /// <param name="symbol">能力を保持する宣言シンボル</param>
-    /// <param name="materialType">宣言に現れる能力 material 型</param>
+    /// <param name="materialType">宣言に現れる、依存関係を提供する値の型</param>
     /// <returns>規律上許可された宣言なら true</returns>
     internal static bool IsSanctionedCapabilityMaterial(ISymbol symbol, ITypeSymbol materialType)
     {
@@ -49,7 +49,7 @@ internal static class CapabilityMaterialFacts
             IsSanctionedCapabilityMaterialContainer(symbol);
     }
 
-    /// <summary>能力 material を保持できる宣言コンテナの識別</summary>
+    /// <summary>依存関係を提供する値の保持を許可する型かを判定する</summary>
     /// <param name="symbol">保持場所を表す宣言シンボル</param>
     /// <returns>許可された宣言コンテナなら true</returns>
     internal static bool IsSanctionedCapabilityMaterialContainer(ISymbol symbol)
