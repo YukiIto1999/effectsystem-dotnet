@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
+using EffectSystem.Analyzers.Facts.RequirementType;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
@@ -31,14 +32,21 @@ public sealed class CapabilityMaterialAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(startContext =>
         {
+            var classifier = InterfaceContractClassifier.Create(
+                startContext.Compilation);
             var candidates = new ConcurrentQueue<CapabilityMaterialCandidate>();
-            var callbacks = new EffectDerivedCallbackIndex();
-            var declarations = new CapabilityMaterialDeclarationAnalysis(candidates);
-            var bindings = new CapabilityMaterialBindingAnalysis(candidates);
+            var callbacks = new EffectDerivedCallbackIndex(classifier);
+            var declarations = new CapabilityMaterialDeclarationAnalysis(
+                candidates,
+                classifier);
+            var bindings = new CapabilityMaterialBindingAnalysis(
+                candidates,
+                classifier);
             var reporter = new CapabilityMaterialDiagnosticReporter(
                 Rule,
                 candidates,
-                callbacks);
+                callbacks,
+                classifier);
 
             startContext.RegisterSymbolAction(
                 declarations.RecordSymbol,

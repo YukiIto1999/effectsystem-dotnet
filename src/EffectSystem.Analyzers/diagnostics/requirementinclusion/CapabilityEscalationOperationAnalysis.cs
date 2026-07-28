@@ -1,4 +1,5 @@
 using System.Linq;
+using EffectSystem.Analyzers.Facts.RequirementType;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
@@ -6,12 +7,17 @@ using static EffectSystem.Analyzers.Facts.AnalyzerScope;
 
 namespace EffectSystem.Analyzers.Diagnostics.RequirementInclusion;
 
-/// <summary>局所的な型変換によって未宣言の依存関係を取得する処理を解析する</summary>
+/// <summary>局所的な要求能力昇格操作の解析</summary>
 /// <param name="rule">宣言していない依存関係の使用に対する診断規則</param>
-internal sealed class CapabilityEscalationOperationAnalysis(DiagnosticDescriptor rule)
+/// <param name="classifier">compilation 固有の契約 classifier</param>
+internal sealed class CapabilityEscalationOperationAnalysis(
+    DiagnosticDescriptor rule,
+    InterfaceContractClassifier classifier)
 {
     /// <summary>能力昇格と判定された operation の診断器</summary>
-    private readonly CapabilityEscalationReporter _reporter = new(rule);
+    private readonly CapabilityEscalationReporter _reporter = new(
+        rule,
+        classifier);
 
     /// <summary>conversion による能力昇格の検査</summary>
     /// <param name="context">conversion operation の解析文脈</param>
@@ -48,7 +54,8 @@ internal sealed class CapabilityEscalationOperationAnalysis(DiagnosticDescriptor
             source.Type,
             source.RuntimeErased,
             operation.Pattern,
-            context.Compilation);
+            context.Compilation,
+            classifier);
         _reporter.Report(
             context,
             source.Type,
@@ -70,7 +77,8 @@ internal sealed class CapabilityEscalationOperationAnalysis(DiagnosticDescriptor
             source.Type,
             source.RuntimeErased,
             arm.Pattern,
-            context.Compilation);
+            context.Compilation,
+            classifier);
         _reporter.Report(
             context,
             source.Type,
@@ -92,14 +100,16 @@ internal sealed class CapabilityEscalationOperationAnalysis(DiagnosticDescriptor
                 .Select(clause => clause.Pattern))
             {
                 if (CapabilityPatternMaterialMatcher.ContainsDeclaredMaterial(
-                    pattern))
+                    pattern,
+                    classifier))
                     continue;
 
                 var target = CapabilityEscalationMatcher.FindEscalatedPatternTarget(
                     source.Type,
                     source.RuntimeErased,
                     pattern,
-                    context.Compilation);
+                    context.Compilation,
+                    classifier);
                 _reporter.Report(
                     context,
                     source.Type,

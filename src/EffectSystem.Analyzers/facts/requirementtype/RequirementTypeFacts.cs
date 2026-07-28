@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 
 namespace EffectSystem.Analyzers.Facts.RequirementType;
@@ -19,24 +18,14 @@ internal static class RequirementTypeFacts
     internal static bool IsEffectRequirementsValueType(ITypeSymbol type) =>
         EffectRequirementTypeFacts.IsEffectRequirementsValueType(type);
 
-    /// <summary>依存 interface の判定</summary>
+    /// <summary>能力 contract の判定</summary>
     /// <param name="type">判定する型</param>
-    /// <returns>依存 interface を含む型なら true</returns>
-    internal static bool IsDependencyInterface(ITypeSymbol type) =>
-        DependencyInterfaceFacts.IsDependencyInterface(type);
-
-    /// <summary>framework 値 interface の判定</summary>
-    /// <param name="type">判定する interface 型</param>
-    /// <returns>framework 値 interface なら true</returns>
-    internal static bool IsFrameworkValueInterface(INamedTypeSymbol type) =>
-        DependencyInterfaceFacts.IsFrameworkValueInterface(type);
-
-    /// <summary>依存 interface 型引数の判定</summary>
-    /// <param name="typeArguments">判定する型引数</param>
-    /// <returns>依存 interface を含むなら true</returns>
-    internal static bool ContainsDependencyInterface(
-        ImmutableArray<ITypeSymbol> typeArguments) =>
-        DependencyInterfaceFacts.ContainsDependencyInterface(typeArguments);
+    /// <param name="classifier">compilation 固有の契約 classifier</param>
+    /// <returns>能力 contract を含む型なら true</returns>
+    internal static bool IsCapabilityContract(
+        ITypeSymbol type,
+        InterfaceContractClassifier classifier) =>
+        classifier.IsCapabilityContract(type);
 
     /// <summary>要求能力の静的包含判定</summary>
     /// <param name="source">包含元の型</param>

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using EffectSystem.Analyzers.Facts.RequirementType;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
@@ -26,22 +27,35 @@ public sealed class RequirementInclusionAnalyzer : DiagnosticAnalyzer
     /// <param name="context">解析 action の登録先</param>
     public override void Initialize(AnalysisContext context)
     {
-        var capabilityEscalation = new CapabilityEscalationOperationAnalysis(Rule);
         context.EnableConcurrentExecution();
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
-        context.RegisterOperationAction(capabilityEscalation.AnalyzeConversion, OperationKind.Conversion);
-        context.RegisterOperationAction(capabilityEscalation.AnalyzeIsType, OperationKind.IsType);
-        context.RegisterOperationAction(capabilityEscalation.AnalyzeIsPattern, OperationKind.IsPattern);
-        context.RegisterOperationAction(
-            capabilityEscalation.AnalyzeSwitchExpressionArm,
-            OperationKind.SwitchExpressionArm);
-        context.RegisterOperationAction(
-            capabilityEscalation.AnalyzeSwitchStatement,
-            OperationKind.Switch);
         context.RegisterCompilationStartAction(startContext =>
         {
+            var classifier = InterfaceContractClassifier.Create(
+                startContext.Compilation);
+            var capabilityEscalation =
+                new CapabilityEscalationOperationAnalysis(
+                    Rule,
+                    classifier);
             var bindAnalysis = new BindRequirementAnalysis(Rule);
-            var accessAnalysis = new AccessCallbackAnalysis(Rule);
+            var accessAnalysis = new AccessCallbackAnalysis(
+                Rule,
+                classifier);
+            startContext.RegisterOperationAction(
+                capabilityEscalation.AnalyzeConversion,
+                OperationKind.Conversion);
+            startContext.RegisterOperationAction(
+                capabilityEscalation.AnalyzeIsType,
+                OperationKind.IsType);
+            startContext.RegisterOperationAction(
+                capabilityEscalation.AnalyzeIsPattern,
+                OperationKind.IsPattern);
+            startContext.RegisterOperationAction(
+                capabilityEscalation.AnalyzeSwitchExpressionArm,
+                OperationKind.SwitchExpressionArm);
+            startContext.RegisterOperationAction(
+                capabilityEscalation.AnalyzeSwitchStatement,
+                OperationKind.Switch);
             startContext.RegisterOperationAction(operationContext =>
             {
                 bindAnalysis.AnalyzeAnonymousFunction(operationContext);

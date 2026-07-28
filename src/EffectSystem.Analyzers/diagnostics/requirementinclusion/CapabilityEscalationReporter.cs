@@ -1,12 +1,16 @@
+using EffectSystem.Analyzers.Facts.RequirementType;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using static EffectSystem.Analyzers.Facts.AnalyzerScope;
 
 namespace EffectSystem.Analyzers.Diagnostics.RequirementInclusion;
 
-/// <summary>型変換によって未宣言の依存関係を取得した箇所へ診断を報告する</summary>
+/// <summary>要求能力昇格診断の報告器</summary>
 /// <param name="rule">宣言していない依存関係の使用に対する診断規則</param>
-internal sealed class CapabilityEscalationReporter(DiagnosticDescriptor rule)
+/// <param name="classifier">compilation 固有の契約 classifier</param>
+internal sealed class CapabilityEscalationReporter(
+    DiagnosticDescriptor rule,
+    InterfaceContractClassifier classifier)
 {
     /// <summary>未宣言能力への昇格が成立する位置への診断追加</summary>
     /// <param name="context">診断を追加する解析文脈</param>
@@ -26,7 +30,8 @@ internal sealed class CapabilityEscalationReporter(DiagnosticDescriptor rule)
                 source,
                 target,
                 runtimeErased,
-                context.Compilation))
+                context.Compilation,
+                classifier))
         {
             return;
         }

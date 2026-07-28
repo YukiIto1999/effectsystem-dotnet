@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using EffectSystem.Analyzers.Facts.LocalValueFlow;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
-using static EffectSystem.Analyzers.Facts.CapabilityMaterialFacts;
+using static EffectSystem.Analyzers.Facts.EffectCallbackProvenanceFacts;
 using static EffectSystem.Analyzers.Facts.EffectOperationFacts;
 using static EffectSystem.Analyzers.Facts.StorageMutability.StorageMutabilityFacts;
 

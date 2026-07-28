@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
+using EffectSystem.Analyzers.Facts.RequirementType;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
@@ -33,6 +34,8 @@ public sealed class MutableDurableStorageAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(startContext =>
         {
+            var classifier = InterfaceContractClassifier.Create(
+                startContext.Compilation);
             var jsonSerializerOptionsType = startContext.Compilation.GetTypeByMetadataName("System.Text.Json.JsonSerializerOptions");
             var frozenJsonOptionsMethods = startContext.Compilation.GetTypeByMetadataName(FrozenJsonOptionsMetadataName)?
                 .GetMembers("Frozen").OfType<IMethodSymbol>().ToImmutableArray() ?? [];
@@ -40,7 +43,13 @@ public sealed class MutableDurableStorageAnalyzer : DiagnosticAnalyzer
             var publishers = new ConcurrentDictionary<ISymbol, byte>(SymbolEqualityComparer.Default);
             var captures = new ConcurrentDictionary<IParameterSymbol, byte>(SymbolEqualityComparer.Default);
             startContext.RegisterSymbolAction(symbolContext => RecordPureCoreDurableStorageCandidate(symbolContext, candidates), SymbolKind.Event, SymbolKind.Field, SymbolKind.Property);
-            startContext.RegisterOperationAction(operationContext => RecordMutablePrimaryConstructorCapture(operationContext, captures), OperationKind.ParameterReference);
+            startContext.RegisterOperationAction(
+                operationContext =>
+                    RecordMutablePrimaryConstructorCapture(
+                        operationContext,
+                        captures,
+                        classifier),
+                OperationKind.ParameterReference);
             startContext.RegisterOperationAction(operationContext => RecordFrozenJsonOptionsPublisher(
                 operationContext.Operation, jsonSerializerOptionsType, frozenJsonOptionsMethods, publishers),
                 OperationKind.FieldInitializer, OperationKind.PropertyInitializer);
@@ -120,14 +129,17 @@ public sealed class MutableDurableStorageAnalyzer : DiagnosticAnalyzer
     /// <summary>書込みを受ける primary constructor parameter の記録</summary>
     /// <param name="context">parameter reference operation の解析文脈</param>
     /// <param name="captures">可変捕捉の格納先</param>
+    /// <param name="classifier">compilation 固有の契約 classifier</param>
     private static void RecordMutablePrimaryConstructorCapture(
         OperationAnalysisContext context,
-        ConcurrentDictionary<IParameterSymbol, byte> captures)
+        ConcurrentDictionary<IParameterSymbol, byte> captures,
+        InterfaceContractClassifier classifier)
     {
         var reference = (IParameterReferenceOperation)context.Operation;
         if (!IsMutablePrimaryConstructorCapture(
             reference,
             context.ContainingSymbol,
+            classifier,
             context.CancellationToken))
         {
             return;

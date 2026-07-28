@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using EffectSystem.Analyzers.Facts.RequirementType;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
@@ -11,8 +12,10 @@ namespace EffectSystem.Analyzers.Diagnostics.CapabilityMaterial;
 
 /// <summary>依存関係を提供する値のフィールド、プロパティ、パラメーター、ローカル変数を解析する</summary>
 /// <param name="candidates">宣言候補の追加先</param>
+/// <param name="classifier">compilation 固有の契約 classifier</param>
 internal sealed class CapabilityMaterialDeclarationAnalysis(
-    ConcurrentQueue<CapabilityMaterialCandidate> candidates)
+    ConcurrentQueue<CapabilityMaterialCandidate> candidates,
+    InterfaceContractClassifier classifier)
 {
     /// <summary>symbol 宣言候補の記録</summary>
     /// <param name="context">symbol の解析文脈</param>
@@ -45,8 +48,11 @@ internal sealed class CapabilityMaterialDeclarationAnalysis(
                 return;
         }
 
-        if (!IsCapabilityMaterialType(type) ||
-            IsSanctionedCapabilityMaterial(context.Symbol, type))
+        if (!IsCapabilityMaterialType(type, classifier) ||
+            IsSanctionedCapabilityMaterial(
+                context.Symbol,
+                type,
+                classifier))
         {
             return;
         }
@@ -73,8 +79,11 @@ internal sealed class CapabilityMaterialDeclarationAnalysis(
         var operation = (IVariableDeclaratorOperation)context.Operation;
         var local = operation.Symbol;
         if (!IsPureCore(NamespaceOf(context)) ||
-            !IsCapabilityMaterialType(local.Type) ||
-            IsSanctionedCapabilityMaterial(local, local.Type))
+            !IsCapabilityMaterialType(local.Type, classifier) ||
+            IsSanctionedCapabilityMaterial(
+                local,
+                local.Type,
+                classifier))
         {
             return;
         }
@@ -103,8 +112,13 @@ internal sealed class CapabilityMaterialDeclarationAnalysis(
         };
         foreach (var parameter in parameters)
         {
-            if (!IsCapabilityMaterialType(parameter.Type) ||
-                IsSanctionedCapabilityMaterial(parameter, parameter.Type))
+            if (!IsCapabilityMaterialType(
+                    parameter.Type,
+                    classifier) ||
+                IsSanctionedCapabilityMaterial(
+                    parameter,
+                    parameter.Type,
+                    classifier))
             {
                 continue;
             }

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using EffectSystem.Analyzers.Facts.RequirementType;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
@@ -29,7 +30,11 @@ public sealed class CapturedRequirementBypassAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(startContext =>
         {
-            var bodyClosure = new RequirementBypassBodyClosure(Rule);
+            var classifier = InterfaceContractClassifier.Create(
+                startContext.Compilation);
+            var bodyClosure = new RequirementBypassBodyClosure(
+                Rule,
+                classifier);
             var memberDefinitions = new DelegateMemberDefinitionIndex();
             var worklist = new DelegateBypassWorklist(
                 Rule,

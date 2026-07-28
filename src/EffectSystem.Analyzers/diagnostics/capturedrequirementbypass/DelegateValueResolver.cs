@@ -146,6 +146,7 @@ internal sealed class DelegateValueResolver(
             new CapturedInterfaceWalker(
                 function,
                 report,
+                bodyClosure.Classifier,
                 visitMethodBody: bodyClosure.VisitMethodBody)
                 .Visit(function.Body);
             return true;
