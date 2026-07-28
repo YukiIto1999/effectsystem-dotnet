@@ -2,6 +2,7 @@ using EffectSystem.Domain;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Domain;
 
 namespace EffectSystem.Tests;
 
@@ -66,6 +67,23 @@ public sealed class EffectBackstop
 #pragma warning restore EFFSYS008
 
         await AssertUnconstructedEffectGuards(effect);
+    }
+
+    /// <summary>未構築の Never 失敗 Effect に対する WidenFailure での副作用前拒否</summary>
+    [Test]
+    public async Task Generic_default_Never_failure_effect_throws_from_WidenFailure_before_any_side_effect()
+    {
+#pragma warning disable EFFSYS008 // 未構築値を一次防御へ到達させる pinned test
+        var effect = Default<Effect<NoRequirements, Never, int>>();
+#pragma warning restore EFFSYS008
+        var sideEffects = 0;
+
+        await Assert.That(() =>
+                effect.WidenFailure(new EffectContext<RequirementsOne, string>())
+                    .Map(value => value + ++sideEffects))
+            .ThrowsExactly<InvalidOperationException>()
+            .WithMessage(NotConstructedMessage);
+        await Assert.That(sideEffects).IsEqualTo(0);
     }
 
     private static T New<T>() where T : new() => new T();
