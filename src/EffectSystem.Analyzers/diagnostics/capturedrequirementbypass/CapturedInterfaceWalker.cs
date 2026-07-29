@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using EffectSystem.Analyzers.Facts.RequirementType;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 using static EffectSystem.Analyzers.Facts.MethodBodyIndex;
@@ -10,12 +11,14 @@ namespace EffectSystem.Analyzers.Diagnostics.CapturedRequirementBypass;
 /// <summary>閉包が捕捉した依存インターフェースの走査器</summary>
 /// <param name="scope">捕捉判定の構文範囲</param>
 /// <param name="report">捕捉依存を報告する処理</param>
+/// <param name="classifier">compilation 固有の契約 classifier</param>
 /// <param name="scopeMethod">本体解析中のメソッド</param>
 /// <param name="reported">報告済みシンボル集合</param>
 /// <param name="visitMethodBody">参照先本体を追跡する処理</param>
 internal sealed class CapturedInterfaceWalker(
     IOperation scope,
     Action<IOperation, ISymbol> report,
+    InterfaceContractClassifier classifier,
     IMethodSymbol? scopeMethod = null,
     HashSet<ISymbol>? reported = null,
     Action<IMethodSymbol>? visitMethodBody = null) : OperationWalker
@@ -34,7 +37,9 @@ internal sealed class CapturedInterfaceWalker(
     public override void VisitParameterReference(
         IParameterReferenceOperation operation)
     {
-        if (IsDependencyInterface(operation.Parameter.Type) &&
+        if (IsCapabilityContract(
+                operation.Parameter.Type,
+                classifier) &&
             !_provenance.IsScopeMethodParameter(operation.Parameter) &&
             !IsDeclaredWithinScope(operation.Parameter) &&
             !_provenance.IsEffectDerivedParameter(operation.Parameter))
@@ -47,7 +52,9 @@ internal sealed class CapturedInterfaceWalker(
     /// <param name="operation">field reference operation</param>
     public override void VisitFieldReference(IFieldReferenceOperation operation)
     {
-        if (IsDependencyInterface(operation.Field.Type))
+        if (IsCapabilityContract(
+            operation.Field.Type,
+            classifier))
             Report(operation, operation.Field);
         base.VisitFieldReference(operation);
     }
@@ -58,10 +65,12 @@ internal sealed class CapturedInterfaceWalker(
         IPropertyReferenceOperation operation)
     {
         var isDependencyProperty =
-            IsDependencyInterface(operation.Property.Type);
+            IsCapabilityContract(
+                operation.Property.Type,
+                classifier);
         if (isDependencyProperty &&
             (operation.Instance?.Type is not { } instanceType ||
-             !IsDependencyInterface(instanceType)) &&
+             !IsCapabilityContract(instanceType, classifier)) &&
             !_provenance.IsEffectDerivedValue(
                 operation,
                 new HashSet<ILocalSymbol>(
@@ -99,7 +108,9 @@ internal sealed class CapturedInterfaceWalker(
     /// <param name="operation">local reference operation</param>
     public override void VisitLocalReference(ILocalReferenceOperation operation)
     {
-        if (IsDependencyInterface(operation.Local.Type) &&
+        if (IsCapabilityContract(
+                operation.Local.Type,
+                classifier) &&
             !IsDeclaredWithinScope(operation.Local) &&
             !_provenance.IsEffectDerivedLocal(
                 operation.Local,

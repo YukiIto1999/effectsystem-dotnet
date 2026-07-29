@@ -28,8 +28,9 @@ Effectの合成には拡張メソッドを使います。
 - `Zip`は二つのEffectを順番に実行し、両方の成功値を返します。
 - `Timeout`は指定時間を超えたことによるキャンセルを`Failed`へ変換します。
 - `Provide`は依存関係を先に渡し、要求型を`NoRequirements`に変えます。
+- `WidenFailure`は`Never`を失敗型に持つEffectを、利用側の失敗型へ変えます。
 
-`Select`は`Map`、`SelectMany`は`Bind`と`Map`に対応するため、LINQのquery式でも合成できます。各合成処理は、前段が成功しなかった場合に`Failed`、`Defected`、`Canceled`を保ったまま後段を打ち切ります。
+`Select`は`Map`、`SelectMany`は`Bind`と`Map`に対応するため、LINQのquery式でも合成できます。`Map`、`Bind`、`Select`、`SelectMany`、`Zip`は、前段が成功しなかった場合に`Failed`、`Defected`、`Canceled`を保ったまま後段を打ち切ります。
 
 実行は`EffectRuntime<TRequirements>.Run`で行います。Composition Root、つまり依存関係を構築してアプリケーションを起動する箇所で、要求を満たす値とEffectを渡します。`Run`から外へ送出された`OperationCanceledException`は`Canceled`に、それ以外の例外は`Defected`に変換されます。
 
@@ -74,6 +75,8 @@ static Effect<TRequirements, TFailure, DateTimeOffset>
 
 `Recover`が処理するのは`Failed`だけです。`Defected`と`Canceled`はそのまま返します。回復できる業務上の失敗を`TFailure`に置き、プログラムの欠陥やキャンセルとは分けてください。
 
+`WidenFailure`は`Effect<TRequirements, Never, TValue>`を`Effect<TRequirements, TFailure, TValue>`へ変換します。要求型は変わらず、変換時にEffectを実行しません。通常は作れない`Failed<Never>`を受け取った場合は`InvalidOperationException`を持つ`Defected`へ変換します。
+
 ## 資源とキャンセル
 
 `AcquireRelease`は、取得用Effectが成功した場合に限り`use`を実行します。取得に成功した後は、`use`が成功、失敗、欠陥、キャンセルのどれで終わっても`release`を一度実行します。取得に失敗した場合は、資源がないため`release`を呼びません。
@@ -82,7 +85,7 @@ static Effect<TRequirements, TFailure, DateTimeOffset>
 
 `EffectRuntime.Run`へ渡した`CancellationToken`はEffectに伝播します。キャンセルは協調的です。Effect内の処理がトークンを監視しない場合、トークンをキャンセルしても処理は停止しません。
 
-`Timeout`は外側のトークンと時間制限用のトークンを連結します。時間制限によるキャンセルだけを`onTimeout`が返す`Failed`へ変換し、外側のキャンセルと処理自身のキャンセルは`Canceled`のまま返します。
+`Timeout`は外側のトークンと時間制限用のトークンを連結します。処理が`Canceled`を返した時点で、時間制限用トークンだけがキャンセル要求済みなら、`onTimeout`が返す`Failed`へ変換します。外側のトークンもキャンセル要求済みの場合は`Canceled`のまま返します。
 
 `Traverse`は逐次実行です。並列実行APIは提供していません。途中の要素が成功以外で終わると、それ以降の要素を実行しません。
 
@@ -111,6 +114,7 @@ Analyzerの対象外を補うため、利用するリポジトリにはarchitect
 
 - `MetadataCalleeConformance`で、出荷アセンブリから呼ばれる外部APIをコンパイル済みILから検査します。
 - `DelegateLedgerConformance`で、値を返すデリゲートの宣言と参照をソースから検査します。
+- `PurePolicyConformance`で、同期的な値変換や比較を担うインターフェースの宣言、利用、実装箇所を検査します。
 - `ReflectionTerminationConformance`と`UnsafeTerminationConformance`で、静的解析を回避できるAPIの利用を検査します。
 - `SolutionClosureConformance`で、閉じた型階層の外部派生とソリューション内プロジェクトの不足を検査します。
 - `AnalyzerAttachmentConformance`と`EffectUsageDetector`で、Effectを使うプロジェクトのAnalyzer参照と診断抑止を検査します。

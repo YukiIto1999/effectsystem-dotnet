@@ -1,33 +1,20 @@
-using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Collections.Immutable;
-using System.Threading;
+using EffectSystem.Analyzers.Facts.RequirementType;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Diagnostics;
-using Microsoft.CodeAnalysis.FlowAnalysis;
-using Microsoft.CodeAnalysis.Operations;
-using static EffectSystem.Analyzers.Facts.AnalyzerScope;
-using static EffectSystem.Analyzers.Facts.CapabilityMaterialFacts;
-using static EffectSystem.Analyzers.Facts.EffectDelegateFacts;
-using static EffectSystem.Analyzers.Facts.EffectOperationFacts;
-using static EffectSystem.Analyzers.Facts.EffectTypeFacts;
-using static EffectSystem.Analyzers.Facts.MethodBodyIndex;
-using static EffectSystem.Analyzers.Facts.LocalValueFlow.LocalValueFlowFacts;
 using static EffectSystem.Analyzers.Facts.RequirementType.RequirementTypeFacts;
-using static EffectSystem.Analyzers.Facts.StorageMutability.StorageMutabilityFacts;
 
 namespace EffectSystem.Analyzers.Facts;
 /// <summary>副作用形 delegate の型判定</summary>
 internal static class EffectDelegateFacts
 {
-
-    /// <summary>依存関係または副作用を実行できるdelegateを含む宣言型を判定する</summary>
+    /// <summary>能力実体を運ぶ宣言型の識別</summary>
     /// <param name="type">検査する宣言型</param>
+    /// <param name="classifier">compilation 固有の契約 classifier</param>
     /// <returns>依存関係を提供する値を含む型の場合は <c>true</c></returns>
-    internal static bool IsCapabilityMaterialType(ITypeSymbol type) =>
-        IsDependencyInterface(type) || ContainsEffectShapedDelegate(type);
+    internal static bool IsCapabilityMaterialType(
+        ITypeSymbol type,
+        InterfaceContractClassifier classifier) =>
+        IsCapabilityContract(type, classifier) ||
+        ContainsEffectShapedDelegate(type);
 
     /// <summary>入れ子型に隠れた副作用形 delegate の検出</summary>
     /// <param name="type">再帰的に検査する型</param>
@@ -84,5 +71,4 @@ internal static class EffectDelegateFacts
             "System.Threading.Tasks.Task<TResult>" or
             "System.Threading.Tasks.ValueTask<TResult>";
     }
-
 }

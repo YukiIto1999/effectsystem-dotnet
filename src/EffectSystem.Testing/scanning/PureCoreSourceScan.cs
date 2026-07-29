@@ -3,13 +3,16 @@ using System.Collections.ObjectModel;
 
 namespace EffectSystem.Testing.Scanning;
 
-/// <summary>ソースコード検査で使うファイル範囲、参照アセンブリ、対象名前空間を指定する</summary>
+/// <summary>ソースコード検査で使うファイル範囲、アセンブリ名、参照アセンブリ、対象名前空間を指定する</summary>
 /// <remarks>
-/// ソースルート以下の<c>*.cs</c>を再帰的に読み、除外するパス要素を含むファイルを省く。
+/// ソースルート以下の <c>*.cs</c> を再帰的に読み、除外するパス要素を含むファイルを省く。
 /// 参照アセンブリはシンボル解決にだけ使い、そのメソッド本体は検査しない。
 /// </remarks>
 public sealed record PureCoreSourceScan
 {
+    private const string LegacyAssemblyName =
+        "EffectSystem.Testing.PureCoreSourceScan";
+
     /// <summary>Microsoft.NET.Sdk が生成する implicit usings 既定</summary>
     private const string SdkImplicitUsings = """
         global using System;
@@ -21,9 +24,10 @@ public sealed record PureCoreSourceScan
         global using System.Threading.Tasks;
         """;
 
-    /// <summary>ソースコードの検査範囲を作る</summary>
-    /// <param name="repoRoot">相対パスの解決と違反表示の基準にするリポジトリのルートディレクトリ</param>
-    /// <param name="sourceRoots">C#ファイルを再帰的に検索するディレクトリ。相対パスは<paramref name="repoRoot"/>を基準に解決する</param>
+    /// <summary>アセンブリ名を指定せずにソースコードの検査範囲を作る</summary>
+    /// <remarks>宣言キーに実際のアセンブリ名が必要なポリシー検査では使用できない</remarks>
+    /// <param name="repoRoot">相対パスの基準と、違反表示の基準にするリポジトリのルートディレクトリ</param>
+    /// <param name="sourceRoots">C#ファイルを再帰的に検索するディレクトリ。相対パスは <paramref name="repoRoot"/> を基準に解決する</param>
     /// <param name="excludedPathSegments">一致するパス要素を1つでも含むファイルを検査から除外する名前</param>
     /// <param name="referenceAssemblyPaths">Roslynのシンボル解決へ追加するアセンブリファイル</param>
     /// <param name="additionalPureNamespaces">Domain、Applicationに加えて検査する名前空間。子名前空間も対象にする</param>
@@ -35,14 +39,66 @@ public sealed record PureCoreSourceScan
         IEnumerable<string> referenceAssemblyPaths,
         IEnumerable<string>? additionalPureNamespaces = null,
         string globalUsings = SdkImplicitUsings)
+        : this(
+            repoRoot,
+            LegacyAssemblyName,
+            sourceRoots,
+            excludedPathSegments,
+            referenceAssemblyPaths,
+            additionalPureNamespaces,
+            globalUsings,
+            hasExplicitAssemblyIdentity: false)
+    {
+    }
+
+    /// <summary>アセンブリ名を含むソースコードの検査範囲を作る</summary>
+    /// <param name="repoRoot">相対パスの基準と、違反表示の基準にするリポジトリのルートディレクトリ</param>
+    /// <param name="assemblyName">宣言キーと検査用コンパイルに使うアセンブリの単純名</param>
+    /// <param name="sourceRoots">C#ファイルを再帰的に検索するディレクトリ。相対パスは <paramref name="repoRoot"/> を基準に解決する</param>
+    /// <param name="excludedPathSegments">一致するパス要素を1つでも含むファイルを検査から除外する名前</param>
+    /// <param name="referenceAssemblyPaths">Roslynのシンボル解決へ追加するアセンブリファイル</param>
+    /// <param name="additionalPureNamespaces">Domain、Applicationに加えて検査する名前空間。子名前空間も対象にする</param>
+    /// <param name="globalUsings">検査用コンパイルへ追加するglobal using。既定値はMicrosoft.NET.Sdkの暗黙のusing</param>
+    public PureCoreSourceScan(
+        string repoRoot,
+        string assemblyName,
+        IEnumerable<string> sourceRoots,
+        IEnumerable<string> excludedPathSegments,
+        IEnumerable<string> referenceAssemblyPaths,
+        IEnumerable<string>? additionalPureNamespaces = null,
+        string globalUsings = SdkImplicitUsings)
+        : this(
+            repoRoot,
+            assemblyName,
+            sourceRoots,
+            excludedPathSegments,
+            referenceAssemblyPaths,
+            additionalPureNamespaces,
+            globalUsings,
+            hasExplicitAssemblyIdentity: true)
+    {
+    }
+
+    private PureCoreSourceScan(
+        string repoRoot,
+        string assemblyName,
+        IEnumerable<string> sourceRoots,
+        IEnumerable<string> excludedPathSegments,
+        IEnumerable<string> referenceAssemblyPaths,
+        IEnumerable<string>? additionalPureNamespaces,
+        string globalUsings,
+        bool hasExplicitAssemblyIdentity)
     {
         ArgumentNullException.ThrowIfNull(repoRoot);
+        ArgumentException.ThrowIfNullOrWhiteSpace(assemblyName);
         ArgumentNullException.ThrowIfNull(sourceRoots);
         ArgumentNullException.ThrowIfNull(excludedPathSegments);
         ArgumentNullException.ThrowIfNull(referenceAssemblyPaths);
         ArgumentNullException.ThrowIfNull(globalUsings);
 
         RepoRoot = repoRoot;
+        AssemblyName = assemblyName;
+        HasExplicitAssemblyIdentity = hasExplicitAssemblyIdentity;
         SourceRoots = new ReadOnlyCollection<string>(sourceRoots.ToArray());
         ExcludedPathSegments = excludedPathSegments.ToFrozenSet(StringComparer.Ordinal);
         ReferenceAssemblyPaths = new ReadOnlyCollection<string>(referenceAssemblyPaths.ToArray());
@@ -54,6 +110,13 @@ public sealed record PureCoreSourceScan
     /// <summary>相対パスの解決と違反表示に使うルートディレクトリ</summary>
     /// <value>コンストラクターに渡されたパス</value>
     public string RepoRoot { get; }
+
+    /// <summary>検査対象プロジェクトのアセンブリ単純名</summary>
+    /// <value>Roslynコンパイルと宣言キーに使う名前</value>
+    public string AssemblyName { get; }
+
+    /// <summary>呼び出し側が実 assembly identity を明示したか</summary>
+    internal bool HasExplicitAssemblyIdentity { get; }
 
     /// <summary>C#ファイルを再帰的に検索するディレクトリ</summary>
     /// <value>指定順を保った読み取り専用の一覧</value>

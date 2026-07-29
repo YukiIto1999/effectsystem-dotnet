@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using EffectSystem.Analyzers.Facts.RequirementType;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
@@ -11,7 +12,10 @@ namespace EffectSystem.Analyzers.Diagnostics.CapturedRequirementBypass;
 
 /// <summary>要求能力迂回候補の本体閉包</summary>
 /// <param name="rule">要求能力迂回診断の記述子</param>
-internal sealed class RequirementBypassBodyClosure(DiagnosticDescriptor rule)
+/// <param name="classifier">compilation 固有の契約 classifier</param>
+internal sealed class RequirementBypassBodyClosure(
+    DiagnosticDescriptor rule,
+    InterfaceContractClassifier classifier)
 {
     /// <summary>本体走査を要求されたメソッド集合</summary>
     private readonly ConcurrentDictionary<IMethodSymbol, byte> _candidates =
@@ -20,6 +24,9 @@ internal sealed class RequirementBypassBodyClosure(DiagnosticDescriptor rule)
     /// <summary>同一 compilation から収集したメソッド本体索引</summary>
     internal ConcurrentDictionary<IMethodSymbol, RecordedMethodBody>
         MethodBodies { get; } = new(SymbolEqualityComparer.Default);
+
+    /// <summary>同一 compilation の interface 契約 classifier</summary>
+    internal InterfaceContractClassifier Classifier => classifier;
 
     /// <summary>operation block からのメソッド本体記録</summary>
     /// <param name="context">operation block の解析文脈</param>
@@ -50,6 +57,7 @@ internal sealed class RequirementBypassBodyClosure(DiagnosticDescriptor rule)
         new CapturedInterfaceWalker(
             localFunction,
             report,
+            classifier,
             visitMethodBody: VisitMethodBody)
             .Visit(localFunction.Body);
     }
@@ -61,7 +69,10 @@ internal sealed class RequirementBypassBodyClosure(DiagnosticDescriptor rule)
         IMethodReferenceOperation reference,
         Action<IOperation, ISymbol> report)
     {
-        new CapturedInterfaceWalker(reference, report)
+        new CapturedInterfaceWalker(
+            reference,
+            report,
+            classifier)
             .Visit(reference.Instance);
 
         if (reference.Method.MethodKind == MethodKind.Ordinary)
@@ -99,6 +110,7 @@ internal sealed class RequirementBypassBodyClosure(DiagnosticDescriptor rule)
                 new CapturedInterfaceWalker(
                     operation,
                     report,
+                    classifier,
                     methodBody.Method,
                     reported,
                     Analyze)

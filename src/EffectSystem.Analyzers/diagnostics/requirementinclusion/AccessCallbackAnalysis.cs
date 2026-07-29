@@ -1,3 +1,4 @@
+using EffectSystem.Analyzers.Facts.RequirementType;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
@@ -8,7 +9,10 @@ namespace EffectSystem.Analyzers.Diagnostics.RequirementInclusion;
 
 /// <summary>Access コールバック入口の解析</summary>
 /// <param name="rule">宣言していない依存関係の使用に対する診断規則</param>
-internal sealed class AccessCallbackAnalysis(DiagnosticDescriptor rule)
+/// <param name="classifier">compilation 固有の契約 classifier</param>
+internal sealed class AccessCallbackAnalysis(
+    DiagnosticDescriptor rule,
+    InterfaceContractClassifier classifier)
 {
     /// <summary>Access コールバック返却値にある要求能力昇格の検査</summary>
     /// <param name="context">anonymous function operation の解析文脈</param>
@@ -26,6 +30,7 @@ internal sealed class AccessCallbackAnalysis(DiagnosticDescriptor rule)
                 context.GetControlFlowGraph(),
                 requirements,
                 IsPureCore(NamespaceOf(context)),
+                classifier,
                 (operation, escalatedRequirements) =>
                     context.ReportDiagnostic(Diagnostic.Create(
                         rule,

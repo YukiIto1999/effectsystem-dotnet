@@ -1,4 +1,5 @@
 using EffectSystem.Testing.Attach;
+using EffectSystem.Testing.Policies;
 using System.Runtime.CompilerServices;
 using TUnit.Core;
 using TypeModeling.Testing.Attach;
@@ -38,9 +39,9 @@ public sealed partial class SelfAuditTests
         RequireNoViolations("Effect 使用 project の analyzer attachment", violations);
     }
 
-    /// <summary>EffectSystem solution 閉包と閉じた階層規約の適合</summary>
+    /// <summary>EffectSystem solution の閉じた階層規約と純粋方針 contract 閉包の適合</summary>
     [Test]
-    public async Task EffectSystem_solution_conforms_to_the_closed_hierarchy_rules()
+    public async Task EffectSystem_solution_conforms_to_the_closed_hierarchy_and_pure_policy_contract_closure()
     {
         var repoRoot = RepoRoot();
         var excludedProjects = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -61,6 +62,11 @@ public sealed partial class SelfAuditTests
         RequireNoViolations(
             "EffectSystem solution の閉じた階層",
             SolutionClosureConformance.ClosedHierarchyViolations(closure));
+        RequireNoViolations(
+            "EffectSystem 純粋方針 contract 閉包",
+            PurePolicyConformance.ContractViolations(
+                closure,
+                new Dictionary<string, string>(StringComparer.Ordinal)));
     }
 
     /// <summary>test source path を基準にした repository root の解決</summary>

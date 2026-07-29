@@ -58,6 +58,23 @@ internal static class AnalyzerScope
         return isPureCore;
     }
 
+    /// <summary>domain 層が所有する名前空間の識別</summary>
+    /// <param name="containingNamespace">判定対象の名前空間</param>
+    /// <returns>Domain segment を持ち外側の効果層でなければ true</returns>
+    internal static bool IsDomain(string containingNamespace)
+    {
+        var isDomain = false;
+        foreach (var segment in containingNamespace.Split('.'))
+        {
+            if (segment is "Application" or "Infrastructure" or "Composition")
+                return false;
+            if (segment == "Domain")
+                isDomain = true;
+        }
+
+        return isDomain;
+    }
+
     /// <summary>runtime 実行を禁じるライブラリ層の識別</summary>
     /// <param name="containingNamespace">判定対象の名前空間</param>
     /// <returns>実行禁止層に属する名前空間なら true</returns>

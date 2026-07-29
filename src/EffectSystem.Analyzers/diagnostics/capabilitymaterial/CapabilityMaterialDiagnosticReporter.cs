@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using EffectSystem.Analyzers.Facts.RequirementType;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using static EffectSystem.Analyzers.Facts.RequirementType.RequirementTypeFacts;
@@ -10,10 +11,12 @@ namespace EffectSystem.Analyzers.Diagnostics.CapabilityMaterial;
 /// <param name="rule">報告する診断規則</param>
 /// <param name="candidates">報告候補の一覧</param>
 /// <param name="callbacks">Effect 由来 callback method の索引</param>
+/// <param name="classifier">compilation 固有の契約 classifier</param>
 internal sealed class CapabilityMaterialDiagnosticReporter(
     DiagnosticDescriptor rule,
     ConcurrentQueue<CapabilityMaterialCandidate> candidates,
-    EffectDerivedCallbackIndex callbacks)
+    EffectDerivedCallbackIndex callbacks,
+    InterfaceContractClassifier classifier)
 {
     /// <summary>許可されていない宣言を抽出して診断を報告する</summary>
     /// <param name="context">compilation 終了時の解析文脈</param>
@@ -21,14 +24,14 @@ internal sealed class CapabilityMaterialDiagnosticReporter(
     {
         foreach (var candidate in candidates)
         {
-            if (IsDependencyInterface(candidate.Type) &&
+            if (IsCapabilityContract(candidate.Type, classifier) &&
                 candidate.Symbol is IParameterSymbol parameter &&
                 callbacks.IsEffectDerivedParameter(parameter))
             {
                 continue;
             }
 
-            if (IsDependencyInterface(candidate.Type) &&
+            if (IsCapabilityContract(candidate.Type, classifier) &&
                 candidate.Symbol is ILocalSymbol &&
                 candidate.Initializer is { } initializer &&
                 callbacks.IsEffectDerivedValue(

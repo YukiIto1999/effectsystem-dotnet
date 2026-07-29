@@ -3,13 +3,13 @@ using Microsoft.CodeAnalysis;
 
 namespace EffectSystem.Analyzers.Facts.RequirementType;
 
-/// <summary>要求能力型の静的包含 facts</summary>
+/// <summary>依存関係型が必要なインターフェースを提供するかを判定する</summary>
 internal static class RequirementInclusionFacts
 {
-    /// <summary>要求能力の静的包含判定</summary>
-    /// <param name="source">包含元の型</param>
-    /// <param name="target">包含対象の型</param>
-    /// <returns>静的に包含するなら true</returns>
+    /// <summary>依存関係型が、指定されたインターフェースを静的に提供するかを判定する</summary>
+    /// <param name="source">依存関係を提供する型</param>
+    /// <param name="target">提供される必要があるインターフェース</param>
+    /// <returns>型自身、ジェネリック制約、実装インターフェースのいずれかが一致する場合は <c>true</c></returns>
     internal static bool StaticallyIncludesRequirement(
         ITypeSymbol source,
         ITypeSymbol target) =>
@@ -18,11 +18,11 @@ internal static class RequirementInclusionFacts
             target,
             new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default));
 
-    /// <summary>要求能力の再帰的包含判定</summary>
-    /// <param name="source">包含元の型</param>
-    /// <param name="target">包含対象の型</param>
+    /// <summary>探索済みの型を除外しながら、必要な依存関係を静的に提供するか判定する</summary>
+    /// <param name="source">依存関係を提供する型</param>
+    /// <param name="target">提供される必要があるインターフェース</param>
     /// <param name="visited">探索済み型の集合</param>
-    /// <returns>静的に包含するなら true</returns>
+    /// <returns>型自身、ジェネリック制約、実装インターフェースのいずれかが一致する場合は <c>true</c></returns>
     internal static bool StaticallyIncludesRequirement(
         ITypeSymbol source,
         ITypeSymbol target,
@@ -54,10 +54,10 @@ internal static class RequirementInclusionFacts
                     target));
     }
 
-    /// <summary>未包含要求能力の判定</summary>
+    /// <summary>内側の処理だけが要求している依存関係があるかを判定する</summary>
     /// <param name="inner">内側の要求能力型</param>
     /// <param name="outer">外側の要求能力型</param>
-    /// <returns>未包含能力があれば true</returns>
+    /// <returns><paramref name="outer"/> が提供しない依存関係を <paramref name="inner"/> が要求する場合は <c>true</c></returns>
     internal static bool HasUnincludedRequirements(
         ITypeSymbol inner,
         ITypeSymbol outer)

@@ -98,7 +98,7 @@ internal static class DelegateDeclarationScanner
     /// <summary>delegate 宣言面を持つ構文 node の判定</summary>
     /// <param name="node">判定する構文 node</param>
     /// <returns>宣言 scanner の対象 node なら true</returns>
-    private static bool IsDeclarationNode(SyntaxNode node) =>
+    internal static bool IsDeclarationNode(SyntaxNode node) =>
         (node is VariableDeclaratorSyntax variable &&
             variable.Parent?.Parent is not EventFieldDeclarationSyntax) ||
         node is EventFieldDeclarationSyntax or
@@ -118,7 +118,9 @@ internal static class DelegateDeclarationScanner
     /// <param name="node">宣言 scanner の対象 node</param>
     /// <param name="model">node に対応する semantic model</param>
     /// <returns>event field の各変数を展開した宣言シンボル</returns>
-    private static IEnumerable<ISymbol> DeclaredSymbols(SyntaxNode node, SemanticModel model)
+    internal static IEnumerable<ISymbol> DeclaredSymbols(
+        SyntaxNode node,
+        SemanticModel model)
     {
         if (node is EventFieldDeclarationSyntax eventField)
         {

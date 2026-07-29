@@ -4,11 +4,12 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Diagnostics.PrimitiveEffectCall;
-/// <summary>純粋核における原始効果の直接使用検査</summary>
+/// <summary>時刻、乱数、入出力、外部通信などの副作用を、DomainおよびApplicationのコードから直接実行していないか検査する</summary>
+/// <remarks>対象となるメソッド、プロパティ、フィールド、イベント、コンストラクターの使用にEFFSYS001を報告する</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class PrimitiveEffectCallAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>原始効果の直接使用を報告する診断規則</summary>
+    /// <summary>副作用の直接実行を報告する診断規則</summary>
     private static readonly DiagnosticDescriptor Rule = new(
         id: "EFFSYS001",
         title: "純粋核で原始効果を直に呼んでいる",
@@ -18,11 +19,11 @@ public sealed class PrimitiveEffectCallAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
-    /// <summary>原始効果診断の記述子集合</summary>
+    /// <summary>このアナライザーが報告するEFFSYS001の診断情報を取得する</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
 
-    /// <summary>原始効果解析の登録</summary>
-    /// <param name="context">解析 action の登録先</param>
+    /// <summary>副作用を直接実行する操作に対する解析処理を登録する</summary>
+    /// <param name="context">解析処理を登録するコンテキスト</param>
     public override void Initialize(AnalysisContext context)
     {
         context.EnableConcurrentExecution();

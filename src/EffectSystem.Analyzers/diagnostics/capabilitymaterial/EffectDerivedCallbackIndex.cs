@@ -1,10 +1,11 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using EffectSystem.Analyzers.Facts;
+using EffectSystem.Analyzers.Facts.RequirementType;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
-using static EffectSystem.Analyzers.Facts.CapabilityMaterialFacts;
+using static EffectSystem.Analyzers.Facts.EffectCallbackProvenanceFacts;
 using static EffectSystem.Analyzers.Facts.EffectOperationFacts;
 using static EffectSystem.Analyzers.Facts.EffectTypeFacts;
 using static EffectSystem.Analyzers.Facts.MethodBodyIndex;
@@ -12,7 +13,9 @@ using static EffectSystem.Analyzers.Facts.MethodBodyIndex;
 namespace EffectSystem.Analyzers.Diagnostics.CapabilityMaterial;
 
 /// <summary>Effect 由来 callback method の索引</summary>
-internal sealed class EffectDerivedCallbackIndex
+/// <param name="classifier">compilation 固有の契約 classifier</param>
+internal sealed class EffectDerivedCallbackIndex(
+    InterfaceContractClassifier classifier)
 {
     /// <summary>Effect 由来 callback method の集合</summary>
     private readonly ConcurrentDictionary<IMethodSymbol, byte> _methods =
@@ -49,7 +52,7 @@ internal sealed class EffectDerivedCallbackIndex
     /// <param name="parameter">判定する parameter symbol</param>
     /// <returns>Effect 由来なら true</returns>
     internal bool IsEffectDerivedParameter(IParameterSymbol parameter) =>
-        CapabilityMaterialFacts.IsEffectDerivedParameter(
+        EffectDerivedMaterialFacts.IsEffectDerivedParameter(
             parameter,
             _methods);
 
@@ -64,10 +67,11 @@ internal sealed class EffectDerivedCallbackIndex
         ITypeSymbol declaredType,
         bool requireCompatibleSource,
         HashSet<ILocalSymbol> visited) =>
-        CapabilityMaterialFacts.IsEffectDerivedValue(
+        EffectDerivedMaterialFacts.IsEffectDerivedValue(
             operation,
             declaredType,
             requireCompatibleSource,
             visited,
-            _methods);
+            _methods,
+            classifier);
 }

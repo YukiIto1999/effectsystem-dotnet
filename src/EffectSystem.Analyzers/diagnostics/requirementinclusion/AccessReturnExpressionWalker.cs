@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using EffectSystem.Analyzers.Facts.RequirementType;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.FlowAnalysis;
 using Microsoft.CodeAnalysis.Operations;
@@ -13,11 +14,13 @@ namespace EffectSystem.Analyzers.Diagnostics.RequirementInclusion;
 /// <param name="controlFlowGraph">検査対象の制御フロー</param>
 /// <param name="requirements">効果が受け取る要求能力</param>
 /// <param name="suppressSourceAnchoredConversions">局所変換との重複抑止</param>
+/// <param name="classifier">compilation 固有の契約 classifier</param>
 /// <param name="report">要求能力の昇格を報告する処理</param>
 internal sealed class AccessReturnExpressionWalker(
     ControlFlowGraph controlFlowGraph,
     IParameterSymbol requirements,
     bool suppressSourceAnchoredConversions,
+    InterfaceContractClassifier classifier,
     Action<IOperation, string> report) : OperationWalker
 {
     /// <summary>同じ構文位置に対する重複診断の抑止集合</summary>
@@ -145,7 +148,7 @@ internal sealed class AccessReturnExpressionWalker(
     /// <summary>局所 operation 規則が直接検出する昇格かの判定</summary>
     /// <param name="operation">由来を調べる operation</param>
     /// <returns>局所規則で診断される昇格なら true</returns>
-    private static bool IsSourceAnchoredEscalation(IOperation operation)
+    private bool IsSourceAnchoredEscalation(IOperation operation)
     {
         switch (operation)
         {
@@ -156,7 +159,9 @@ internal sealed class AccessReturnExpressionWalker(
                 return CapabilityEscalationMatcher.IsCapabilityEscalation(
                     conversionSource.Type,
                     conversion.Type,
-                    conversionSource.RuntimeErased);
+                    conversionSource.RuntimeErased,
+                    compilation: null,
+                    classifier: classifier);
             case IIsPatternOperation isPattern:
                 var patternSource =
                     CapabilityEscalationMatcher.CapabilitySource(
@@ -164,7 +169,9 @@ internal sealed class AccessReturnExpressionWalker(
                 return CapabilityEscalationMatcher.FindEscalatedPatternTarget(
                     patternSource.Type,
                     patternSource.RuntimeErased,
-                    isPattern.Pattern) is not null;
+                    isPattern.Pattern,
+                    compilation: null,
+                    classifier: classifier) is not null;
             case IIsTypeOperation isType:
                 var typeSource =
                     CapabilityEscalationMatcher.CapabilitySource(
@@ -172,7 +179,9 @@ internal sealed class AccessReturnExpressionWalker(
                 return CapabilityEscalationMatcher.IsCapabilityEscalation(
                     typeSource.Type,
                     isType.TypeOperand,
-                    typeSource.RuntimeErased);
+                    typeSource.RuntimeErased,
+                    compilation: null,
+                    classifier: classifier);
             default:
                 return false;
         }

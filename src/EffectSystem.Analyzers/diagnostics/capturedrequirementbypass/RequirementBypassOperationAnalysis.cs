@@ -41,6 +41,7 @@ internal sealed class RequirementBypassOperationAnalysis(
                     rule,
                     operation.Syntax.GetLocation(),
                     symbol.Name)),
+            bodyClosure.Classifier,
             visitMethodBody: bodyClosure.VisitMethodBody);
         walker.Visit(function.Body);
     }

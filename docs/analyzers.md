@@ -74,7 +74,7 @@
 
 ### 対象外
 
-依存関係を`TRequirements`の制約に宣言して`EffectContext.Access`から読む処理は対象外です。既知の.NET collection interfaceも、型引数に依存関係を提供するinterfaceを含まない場合は対象外です。
+依存関係を`TRequirements`の制約に宣言して`EffectContext.Access`から読む処理は対象外です。同期的な値変換や比較だけを表すインターフェースも、依存関係のインターフェースとは区別します。
 
 ### 限界
 
@@ -187,11 +187,11 @@ Roslynが型を確定できる変換だけを扱う早期警告です。reflecti
 
 ### 対象外
 
-`TRequirements`から`Access`内で得た値と、Effectの合成に由来するcallback引数は対象外です。既知の.NET collection interfaceも、型引数に依存関係を提供するinterfaceを含まない場合は対象外です。
+`TRequirements`から`Access`内で得た値と、Effectの合成に由来するcallback引数は対象外です。`IOrderedEnumerable<T>`などの値を運ぶインターフェース、.NETの比較インターフェース、同期的な値変換だけを持つプロジェクト内のインターフェースも対象外です。
 
 ### 限界
 
-依存関係を提供するかどうかはinterfaceの定義元と型引数から判定します。既知の.NET collection interfaceと値を表すinterface以外は、member構成にかかわらず依存関係を提供するものとして扱います。
+インターフェースの分類はメンバーのシグネチャと定義元を使います。プロジェクト内で定義した同期的な値変換インターフェースについて、実装型と利用箇所が許可した範囲にあるかは`PurePolicyConformance`で別に検査します。
 
 ### 主要テスト
 

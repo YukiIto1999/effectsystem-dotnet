@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using EffectSystem.Analyzers.Facts.RequirementType;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
@@ -10,8 +11,10 @@ namespace EffectSystem.Analyzers.Diagnostics.CapabilityMaterial;
 
 /// <summary>依存関係を提供する値を受け取るパターンと宣言式を解析する</summary>
 /// <param name="candidates">宣言候補の追加先</param>
+/// <param name="classifier">compilation 固有の契約 classifier</param>
 internal sealed class CapabilityMaterialBindingAnalysis(
-    ConcurrentQueue<CapabilityMaterialCandidate> candidates)
+    ConcurrentQueue<CapabilityMaterialCandidate> candidates,
+    InterfaceContractClassifier classifier)
 {
     /// <summary>pattern 宣言候補の記録</summary>
     /// <param name="context">pattern operation の解析文脈</param>
@@ -21,8 +24,11 @@ internal sealed class CapabilityMaterialBindingAnalysis(
         var local = DeclaredPatternLocal(operation);
         if (local is null ||
             !IsPureCore(NamespaceOf(context)) ||
-            !IsCapabilityMaterialType(local.Type) ||
-            IsSanctionedCapabilityMaterial(local, local.Type))
+            !IsCapabilityMaterialType(local.Type, classifier) ||
+            IsSanctionedCapabilityMaterial(
+                local,
+                local.Type,
+                classifier))
         {
             return;
         }
@@ -48,8 +54,11 @@ internal sealed class CapabilityMaterialBindingAnalysis(
         collector.Visit(operation.Expression);
         foreach (var local in collector.Locals)
         {
-            if (!IsCapabilityMaterialType(local.Type) ||
-                IsSanctionedCapabilityMaterial(local, local.Type))
+            if (!IsCapabilityMaterialType(local.Type, classifier) ||
+                IsSanctionedCapabilityMaterial(
+                    local,
+                    local.Type,
+                    classifier))
             {
                 continue;
             }

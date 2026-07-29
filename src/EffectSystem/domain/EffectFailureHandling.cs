@@ -1,8 +1,13 @@
+using TypeModeling.Domain;
+
 namespace EffectSystem.Domain;
 
-/// <summary><c>Effect</c>の想定内の失敗を変換または処理する拡張メソッド</summary>
+/// <summary><c>Effect</c> の想定内の失敗を変換または処理する拡張メソッド</summary>
 public static class EffectFailureHandling
 {
+    private const string FailedNeverMessage =
+        "Never を失敗型に持つ Effect が Failed で終了した。";
+
     /// <summary>想定内の失敗だけを別の型へ変換する</summary>
     /// <typeparam name="TRequirements">実行に必要な依存関係を提供する型</typeparam>
     /// <typeparam name="TFailure">変換前の失敗の型</typeparam>
@@ -11,7 +16,7 @@ public static class EffectFailureHandling
     /// <param name="effect">失敗を変換する <c>Effect</c></param>
     /// <param name="selector">想定内の失敗を変換する関数。成功、例外、キャンセルの場合は呼び出さない</param>
     /// <returns>依存関係と成功値の型を保ち、失敗の型だけを変更した <c>Effect</c></returns>
-    /// <exception cref="InvalidOperationException"><paramref name="effect"/>に実行関数が設定されていない場合</exception>
+    /// <exception cref="InvalidOperationException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
     public static Effect<TRequirements, TFailureMapped, TValue> MapFailure<TRequirements, TFailure, TFailureMapped, TValue>(
         this Effect<TRequirements, TFailure, TValue> effect, Func<TFailure, TFailureMapped> selector)
         where TRequirements : IEffectRequirements
@@ -30,6 +35,49 @@ public static class EffectFailureHandling
                     new EffectExit<TFailureMapped, TValue>.Defected(defected.Exception),
                 EffectExit<TFailure, TValue>.Canceled =>
                     new EffectExit<TFailureMapped, TValue>.Canceled(),
+            };
+        });
+    }
+
+    /// <summary><see cref="Never"/> で表した到達不能な失敗を、呼び出し側の失敗型へ変更する</summary>
+    /// <remarks>
+    /// <paramref name="context"/> は変更後の失敗型を型推論するためだけに使い、実行時の依存関係には使わない。
+    /// <c>Failed&lt;Never&gt;</c> は「Never を失敗型に持つ Effect が Failed で終了した。」をメッセージに持つ
+    /// <see cref="InvalidOperationException"/> の <c>Defected</c> に分類する。
+    /// </remarks>
+    /// <typeparam name="TRequirements">実行に必要な依存関係を提供する型</typeparam>
+    /// <typeparam name="TContextRequirements"><paramref name="context"/> が表す依存関係の型</typeparam>
+    /// <typeparam name="TFailure">変更後の失敗の型</typeparam>
+    /// <typeparam name="TValue">成功値の型</typeparam>
+    /// <param name="effect">失敗型が <see cref="Never"/> の <c>Effect</c></param>
+    /// <param name="context">変更後の失敗型を型推論するための値</param>
+    /// <returns>依存関係の型を保ち、失敗の型だけを変更した <c>Effect</c></returns>
+    /// <exception cref="InvalidOperationException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
+    public static Effect<TRequirements, TFailure, TValue> WidenFailure<
+        TRequirements,
+        TContextRequirements,
+        TFailure,
+        TValue>(
+        this Effect<TRequirements, Never, TValue> effect,
+        EffectContext<TContextRequirements, TFailure> context)
+        where TRequirements : IEffectRequirements
+        where TContextRequirements : IEffectRequirements
+    {
+        var run = effect.RequireRun();
+        return new Effect<TRequirements, TFailure, TValue>(async (requirements, cancellationToken) =>
+        {
+            var exit = await run(requirements, cancellationToken).ConfigureAwait(false);
+            return exit switch
+            {
+                EffectExit<Never, TValue>.Succeeded succeeded =>
+                    new EffectExit<TFailure, TValue>.Succeeded(succeeded.Value),
+                EffectExit<Never, TValue>.Failed =>
+                    new EffectExit<TFailure, TValue>.Defected(
+                        new InvalidOperationException(FailedNeverMessage)),
+                EffectExit<Never, TValue>.Defected defected =>
+                    new EffectExit<TFailure, TValue>.Defected(defected.Exception),
+                EffectExit<Never, TValue>.Canceled =>
+                    new EffectExit<TFailure, TValue>.Canceled(),
             };
         });
     }

@@ -4,9 +4,11 @@
 ; EFFSYS001: Guid、Path、filesystem情報、static eventのうち、実行環境や外部状態に依存する操作の検出を追加
 ; EFFSYS003: 未宣言の依存関係へのcastと、BindやAccessを介した要求型の欠落を検出
 ; EFFSYS003/EFFSYS004: 同じcompilation内のmethod、property、delegateの参照先を追跡
+; EFFSYS003/EFFSYS004/EFFSYS010/EFFSYS012: 依存関係を提供するinterfaceと、列挙、比較、値変換に使うinterfaceの判定を共通化
 ; EFFSYS008: Effectがdefault値になる宣言と、同じcompilation内のgenericな初期化経路を検出
 ; EFFSYS009: 変換によってEffect型を失う、または復元する処理を検出
 ; EFFSYS010: 依存関係を提供するinterfaceと副作用を実行できるdelegateを保持する宣言を検出
+; EFFSYS010: IOrderedEnumerable<T>、.NETのcomparer、条件を満たす利用側定義の比較や値変換のinterfaceを許可
 ; EFFSYS011: EffectContextの低水準な生成APIと、実行delegateを受け取るEffect constructorの利用を検出
 ; EFFSYS012: field、property、event、primary constructorによる可変状態の保持を検出
 ; EFFSYS013: 副作用を実行できるdelegateの呼び出しと、別のmethodへの受け渡しを検出
