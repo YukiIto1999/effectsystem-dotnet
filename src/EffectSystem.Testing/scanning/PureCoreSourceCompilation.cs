@@ -41,7 +41,7 @@ internal sealed class PureCoreSourceCompilation
         }
 
         var compilation = CSharpCompilation.Create(
-            "EffectSystem.Testing.PureCoreSourceScan",
+            scan.AssemblyName,
             trees,
             References(scan),
             new CSharpCompilationOptions(

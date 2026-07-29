@@ -60,7 +60,7 @@ internal static class DelegateUseSiteScanner
     /// <summary>semantic lookup 対象となる参照式の列挙</summary>
     /// <param name="root">走査する構文木 root</param>
     /// <returns>nameof 内を除いた参照候補</returns>
-    private static IEnumerable<ExpressionSyntax> References(SyntaxNode root)
+    internal static IEnumerable<ExpressionSyntax> References(SyntaxNode root)
     {
         foreach (var expression in root.DescendantNodes().OfType<ExpressionSyntax>())
         {
@@ -126,7 +126,7 @@ internal static class DelegateUseSiteScanner
     /// <summary>method 参照が同じ invocation の callee かの判定</summary>
     /// <param name="expression">method symbol を参照する式</param>
     /// <returns>直接 invocation の callee 式なら true</returns>
-    private static bool IsDirectInvocationCallee(ExpressionSyntax expression) =>
+    internal static bool IsDirectInvocationCallee(ExpressionSyntax expression) =>
         expression.Parent is InvocationExpressionSyntax invocation &&
         invocation.Expression == expression;
 
@@ -141,7 +141,7 @@ internal static class DelegateUseSiteScanner
     /// <summary>参照候補を囲む namespace の構文上の取得</summary>
     /// <param name="node">namespace を取得する参照候補</param>
     /// <returns>入れ子 namespace を連結した完全名</returns>
-    private static string ContainingNamespace(SyntaxNode node) => string.Join(
+    internal static string ContainingNamespace(SyntaxNode node) => string.Join(
         ".",
         node.Ancestors()
             .OfType<BaseNamespaceDeclarationSyntax>()
@@ -151,7 +151,7 @@ internal static class DelegateUseSiteScanner
     /// <summary>reduced method を含む元宣言への正規化</summary>
     /// <param name="symbol">semantic lookup で解決したシンボル</param>
     /// <returns>許可キーを作る基準になる元の宣言</returns>
-    private static ISymbol ReferencedDeclaration(ISymbol symbol) => symbol switch
+    internal static ISymbol ReferencedDeclaration(ISymbol symbol) => symbol switch
     {
         IMethodSymbol { ReducedFrom: { } reduced } => reduced.OriginalDefinition,
         _ => symbol.OriginalDefinition,
