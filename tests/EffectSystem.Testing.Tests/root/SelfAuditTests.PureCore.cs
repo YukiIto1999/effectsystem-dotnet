@@ -1,6 +1,7 @@
 using EffectSystem.Domain;
 using EffectSystem.Testing.Callees;
 using EffectSystem.Testing.Delegates;
+using EffectSystem.Testing.Policies;
 using EffectSystem.Testing.Reflection;
 using EffectSystem.Testing.Scanning;
 using EffectSystem.Testing.Unsafe;
@@ -107,6 +108,25 @@ public sealed partial class SelfAuditTests
         RequireNoViolations("EffectSystem 純粋核の delegate use-site 台帳", useSiteViolations);
     }
 
+    /// <summary>EffectSystem 純粋核と純粋方針台帳の適合</summary>
+    [Test]
+    public void EffectSystem_pure_core_conforms_to_the_pure_policy_ledgers()
+    {
+        var scan = SourceScan();
+        var declarationLedger = new Dictionary<string, string>(StringComparer.Ordinal);
+        var useSiteLedger = new Dictionary<string, string>(StringComparer.Ordinal);
+        var declarationViolations = PurePolicyConformance.DeclarationViolations(
+            scan,
+            declarationLedger);
+        var useSiteViolations = PurePolicyConformance.UseSiteViolations(
+            scan,
+            useSiteLedger);
+
+        RequireNoViolations(
+            "EffectSystem 純粋核の純粋方針宣言・use-site 台帳",
+            declarationViolations.Concat(useSiteViolations).ToArray());
+    }
+
     /// <summary>EffectSystem 純粋核と reflection 終端規則の適合</summary>
     [Test]
     public void EffectSystem_pure_core_conforms_to_the_reflection_termination_rules()
@@ -132,6 +152,8 @@ public sealed partial class SelfAuditTests
         var repoRoot = RepoRoot();
         return new PureCoreSourceScan(
             repoRoot,
+            typeof(Effect<,,>).Assembly.GetName().Name ??
+                throw new InvalidOperationException("EffectSystem assembly 名がない"),
             [Path.Combine(repoRoot, "src", "EffectSystem")],
             ["bin", "obj", "infrastructure"],
             [typeof(ClosedUnionAttribute).Assembly.Location]);
