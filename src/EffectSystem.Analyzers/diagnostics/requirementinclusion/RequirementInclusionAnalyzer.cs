@@ -5,7 +5,8 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Diagnostics.RequirementInclusion;
-/// <summary>要求能力の不正な包含拡張検査</summary>
+/// <summary><c>Effect</c> が宣言していない依存関係を、型変換や合成によって追加していないか検査する</summary>
+/// <remarks>依存関係型の変換、型パターン、<c>Bind</c>、<c>Access</c> の経路を解析し、外側の <c>Effect</c> が必要な依存関係を宣言していない場合にEFFSYS003を報告する</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RequirementInclusionAnalyzer : DiagnosticAnalyzer
 {
@@ -20,11 +21,11 @@ public sealed class RequirementInclusionAnalyzer : DiagnosticAnalyzer
         helpLinkUri: "https://learn.microsoft.com/dotnet/csharp/programming-guide/generics/constraints-on-type-parameters",
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
-    /// <summary>要求能力包含診断の記述子集合</summary>
+    /// <summary>このアナライザーが報告するEFFSYS003の診断情報を取得する</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
 
-    /// <summary>要求能力包含解析の登録</summary>
-    /// <param name="context">解析 action の登録先</param>
+    /// <summary>型変換、型パターン、匿名関数、メソッド参照に対する解析処理を登録する</summary>
+    /// <param name="context">解析処理を登録するコンテキスト</param>
     public override void Initialize(AnalysisContext context)
     {
         context.EnableConcurrentExecution();

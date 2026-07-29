@@ -4,7 +4,8 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Diagnostics.UnconstructedEffect;
-/// <summary>未構築 Effect 値の生成検査</summary>
+/// <summary>実行関数が設定されていない <c>Effect</c> が作られるコードを検査する</summary>
+/// <remarks><c>default</c>、引数なしの値型作成、配列の既定要素、未初期化のフィールドやプロパティ、同じコンパイル内のジェネリックな初期化経路にEFFSYS008を報告する</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnconstructedEffectAnalyzer : DiagnosticAnalyzer
 {
@@ -18,11 +19,11 @@ public sealed class UnconstructedEffectAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
-    /// <summary>未構築 Effect 診断の記述子集合</summary>
+    /// <summary>このアナライザーが報告するEFFSYS008の診断情報を取得する</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
 
-    /// <summary>未構築 Effect 解析の登録</summary>
-    /// <param name="context">解析 action の登録先</param>
+    /// <summary>既定値の生成、配列作成、メンバー初期化、ジェネリックな値の流れに対する解析処理を登録する</summary>
+    /// <param name="context">解析処理を登録するコンテキスト</param>
     public override void Initialize(AnalysisContext context)
     {
         var directAnalysis = new DirectUnconstructedEffectAnalysis(Rule);

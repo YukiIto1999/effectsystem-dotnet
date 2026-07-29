@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 
 namespace EffectSystem.Testing.Policies;
 
-/// <summary>source symbol による純粋方針 contract と surface の判定</summary>
+/// <summary>ソースシンボルが、同期的な値変換インターフェースまたはその実装を表すか判定する</summary>
 internal sealed class SourcePurePolicyFacts
 {
     private readonly INamedTypeSymbol? effectRequirements;

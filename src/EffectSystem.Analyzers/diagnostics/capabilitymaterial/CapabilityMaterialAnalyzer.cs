@@ -7,11 +7,11 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Diagnostics.CapabilityMaterial;
 
-/// <summary>純粋核における能力 material 保持の検査</summary>
+/// <summary>依存関係を提供する値や副作用を実行できるデリゲートを、DomainおよびApplicationのコードが保持していないか検査する</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class CapabilityMaterialAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>能力 material 診断の記述子</summary>
+    /// <summary>依存関係を提供する値の保持を報告する診断規則</summary>
     private static readonly DiagnosticDescriptor Rule = new(
         id: "EFFSYS010",
         title: "純粋核が能力の実体を保持している",
@@ -21,11 +21,11 @@ public sealed class CapabilityMaterialAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
-    /// <summary>能力 material 診断の記述子集合</summary>
+    /// <summary>このアナライザーが報告するEFFSYS010の診断情報を取得する</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
 
-    /// <summary>能力 material 解析の登録</summary>
-    /// <param name="context">解析 action の登録先</param>
+    /// <summary>フィールド、プロパティ、パラメーター、ローカル変数、パターンに対する解析処理を登録する</summary>
+    /// <param name="context">解析処理を登録するコンテキスト</param>
     public override void Initialize(AnalysisContext context)
     {
         context.EnableConcurrentExecution();

@@ -3,12 +3,12 @@ namespace EffectSystem.Analyzers.Facts.RequirementType;
 /// <summary>interface が表す契約の種類</summary>
 internal enum InterfaceContractKind
 {
-    /// <summary>副作用または外部状態への到達能力</summary>
+    /// <summary>外部状態や実行環境への依存関係を提供する</summary>
     Capability,
 
-    /// <summary>値を運ぶ標準 data carrier</summary>
+    /// <summary>列挙や値の読み取りに使う</summary>
     DataCarrier,
 
-    /// <summary>同期値変換だけを表す純粋方針</summary>
+    /// <summary>同期的な比較や値変換だけを表す</summary>
     PurePolicy,
 }

@@ -18,19 +18,19 @@ internal static class RequirementTypeFacts
     internal static bool IsEffectRequirementsValueType(ITypeSymbol type) =>
         EffectRequirementTypeFacts.IsEffectRequirementsValueType(type);
 
-    /// <summary>能力 contract の判定</summary>
+    /// <summary>依存関係を提供するインターフェースを型が含むかを判定する</summary>
     /// <param name="type">判定する型</param>
     /// <param name="classifier">compilation 固有の契約 classifier</param>
-    /// <returns>能力 contract を含む型なら true</returns>
+    /// <returns>依存関係を提供するインターフェースを含む場合は <c>true</c></returns>
     internal static bool IsCapabilityContract(
         ITypeSymbol type,
         InterfaceContractClassifier classifier) =>
         classifier.IsCapabilityContract(type);
 
-    /// <summary>要求能力の静的包含判定</summary>
-    /// <param name="source">包含元の型</param>
-    /// <param name="target">包含対象の型</param>
-    /// <returns>静的に包含するなら true</returns>
+    /// <summary>依存関係型が、指定されたインターフェースを静的に提供するかを判定する</summary>
+    /// <param name="source">依存関係を提供する型</param>
+    /// <param name="target">提供される必要があるインターフェース</param>
+    /// <returns>型自身、ジェネリック制約、実装インターフェースのいずれかが一致する場合は <c>true</c></returns>
     internal static bool StaticallyIncludesRequirement(
         ITypeSymbol source,
         ITypeSymbol target) =>
@@ -38,11 +38,11 @@ internal static class RequirementTypeFacts
             source,
             target);
 
-    /// <summary>要求能力の再帰的包含判定</summary>
-    /// <param name="source">包含元の型</param>
-    /// <param name="target">包含対象の型</param>
+    /// <summary>探索済みの型を除外しながら、必要な依存関係を静的に提供するか判定する</summary>
+    /// <param name="source">依存関係を提供する型</param>
+    /// <param name="target">提供される必要があるインターフェース</param>
     /// <param name="visited">探索済み型の集合</param>
-    /// <returns>静的に包含するなら true</returns>
+    /// <returns>型自身、ジェネリック制約、実装インターフェースのいずれかが一致する場合は <c>true</c></returns>
     internal static bool StaticallyIncludesRequirement(
         ITypeSymbol source,
         ITypeSymbol target,
@@ -52,10 +52,10 @@ internal static class RequirementTypeFacts
             target,
             visited);
 
-    /// <summary>未包含要求能力の判定</summary>
+    /// <summary>内側の処理だけが要求している依存関係があるかを判定する</summary>
     /// <param name="inner">内側の要求能力型</param>
     /// <param name="outer">外側の要求能力型</param>
-    /// <returns>未包含能力があれば true</returns>
+    /// <returns><paramref name="outer"/> が提供しない依存関係を <paramref name="inner"/> が要求する場合は <c>true</c></returns>
     internal static bool HasUnincludedRequirements(
         ITypeSymbol inner,
         ITypeSymbol outer) =>

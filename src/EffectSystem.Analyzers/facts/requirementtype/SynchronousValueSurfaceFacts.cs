@@ -4,14 +4,14 @@ using static EffectSystem.Analyzers.Facts.EffectDelegateFacts;
 
 namespace EffectSystem.Analyzers.Facts.RequirementType;
 
-/// <summary>純粋方針が公開する同期値 surface の型判定</summary>
+/// <summary>比較や値変換用interfaceが公開する型を同期的に扱えるか判定する</summary>
 internal sealed class SynchronousValueSurfaceFacts(
     FrameworkInterfaceCatalog framework,
     INamedTypeSymbol? effectType)
 {
     /// <summary>型 surface が効果、非同期値、能力を含まないかの判定</summary>
     /// <param name="type">再帰的に検査する型</param>
-    /// <param name="isCapabilityContract">能力 contract の判定</param>
+    /// <param name="isCapabilityContract">依存関係を提供するインターフェースかを判定する関数</param>
     /// <returns>同期値 surface なら true</returns>
     internal bool IsSynchronousValue(
         ITypeSymbol type,

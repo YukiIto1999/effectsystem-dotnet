@@ -10,3 +10,4 @@
 | [0004](0004-symbol-identity-ledger-keys.md) | delegateの許可対象をシンボル識別子で管理する | 採用 | 2026-07-24 |
 | [0005](0005-stryker-solution-shadow.md) | Stryker実行中だけsolution fileを退避する | 採用 | 2026-07-24 |
 | [0006](0006-deferred-conventions-analyzer-and-ci.md) | XMLドキュメントの書式検査とCIの導入を保留する | 採用 | 2026-07-24 |
+| [0007](0007-never-failure-widening-and-interface-contract-classification.md) | Neverの失敗型を広げ、interfaceを用途で分類する | 採用 | 2026-07-29 |

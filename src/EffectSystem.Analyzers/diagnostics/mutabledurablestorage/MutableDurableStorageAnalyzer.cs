@@ -9,11 +9,12 @@ using static EffectSystem.Analyzers.Facts.AnalyzerScope;
 using static EffectSystem.Analyzers.Facts.StorageMutability.StorageMutabilityFacts;
 
 namespace EffectSystem.Analyzers.Diagnostics.MutableDurableStorage;
-/// <summary>純粋核における可変 durable storage の検査</summary>
+/// <summary>DomainおよびApplicationのコードが、フィールドやプロパティなどに可変状態を保持していないか検査する</summary>
+/// <remarks>再代入できるフィールド、書き換え可能なプロパティやイベント、書き込まれるプライマリコンストラクターパラメーターにEFFSYS012を報告する</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class MutableDurableStorageAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>可変 durable storage を報告する診断規則</summary>
+    /// <summary>フィールドやプロパティなどに保持された可変状態を報告する診断規則</summary>
     private static readonly DiagnosticDescriptor Rule = new(
         id: "EFFSYS012",
         title: "純粋核が可変な durable storage を保持している",
@@ -23,11 +24,11 @@ public sealed class MutableDurableStorageAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
-    /// <summary>可変 durable storage 診断の記述子集合</summary>
+    /// <summary>このアナライザーが報告するEFFSYS012の診断情報を取得する</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
 
-    /// <summary>可変 durable storage 解析の登録</summary>
-    /// <param name="context">解析 action の登録先</param>
+    /// <summary>フィールド、プロパティ、イベント、プライマリコンストラクターに対する解析処理を登録する</summary>
+    /// <param name="context">解析処理を登録するコンテキスト</param>
     public override void Initialize(AnalysisContext context)
     {
         context.EnableConcurrentExecution();
@@ -62,7 +63,7 @@ public sealed class MutableDurableStorageAnalyzer : DiagnosticAnalyzer
     }
 
 
-    /// <summary>純粋核にある durable storage 宣言の記録</summary>
+    /// <summary>DomainまたはApplicationにあるフィールド、プロパティ、イベントを記録する</summary>
     /// <param name="context">宣言 symbol の解析文脈</param>
     /// <param name="candidates">宣言候補の格納先</param>
     private static void RecordPureCoreDurableStorageCandidate(
@@ -73,7 +74,7 @@ public sealed class MutableDurableStorageAnalyzer : DiagnosticAnalyzer
             candidates.TryAdd(context.Symbol, 0);
     }
 
-    /// <summary>可変性が残る durable storage 候補の診断</summary>
+    /// <summary>記録した宣言から可変状態を保持するものを診断する</summary>
     /// <param name="context">compilation 終了時の解析文脈</param>
     /// <param name="candidates">検査対象の宣言候補</param>
     /// <param name="frozenJsonOptionsPublishers">凍結済み設定を公開する宣言集合</param>
@@ -107,7 +108,7 @@ public sealed class MutableDurableStorageAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    /// <summary>durable storage 宣言位置への診断追加</summary>
+    /// <summary>可変状態を保持する宣言位置へ診断を追加する</summary>
     /// <param name="context">診断を追加する解析文脈</param>
     /// <param name="symbol">違反した storage symbol</param>
     /// <param name="name">診断に表示する宣言名</param>

@@ -4,7 +4,7 @@ using static EffectSystem.Analyzers.Facts.AnalyzerScope;
 
 namespace EffectSystem.Analyzers.Facts.RequirementType;
 
-/// <summary>source が所有する純粋方針 contract の構造判定</summary>
+/// <summary>ソースコードで定義されたインターフェースが、同期的な値変換だけを公開するか判定する</summary>
 internal sealed class PurePolicyContractFacts(
     FrameworkInterfaceCatalog framework,
     INamedTypeSymbol? effectType)
@@ -14,7 +14,7 @@ internal sealed class PurePolicyContractFacts(
 
     /// <summary>internal Domain interface が同期値変換面だけを持つかの判定</summary>
     /// <param name="type">判定する interface</param>
-    /// <param name="isCapabilityContract">公開型に含む能力 contract の判定</param>
+    /// <param name="isCapabilityContract">公開型が依存関係を提供するインターフェースを含むか判定する関数</param>
     /// <returns>source-owned pure policy なら true</returns>
     internal bool IsPurePolicyContract(
         INamedTypeSymbol type,
@@ -24,7 +24,7 @@ internal sealed class PurePolicyContractFacts(
             isCapabilityContract,
             new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default));
 
-    /// <summary>継承循環を抑止した純粋方針面の再帰判定</summary>
+    /// <summary>継承の循環を避けながら比較・値変換用interfaceの条件を再帰的に判定する</summary>
     private bool IsPurePolicyContract(
         INamedTypeSymbol type,
         Func<ITypeSymbol, bool> isCapabilityContract,

@@ -67,6 +67,7 @@ using App.Domain;
 using EffectSystem.Domain;
 using EffectSystem.Testing.Callees;
 using EffectSystem.Testing.Delegates;
+using EffectSystem.Testing.Policies;
 using EffectSystem.Testing.Reflection;
 using EffectSystem.Testing.Scanning;
 using EffectSystem.Testing.Unsafe;
@@ -81,6 +82,14 @@ public sealed class EffectArchitectureTests
 
     private static readonly IReadOnlyDictionary<string, string>
         AllowedDelegateUseSites =
+            new Dictionary<string, string>(StringComparer.Ordinal);
+
+    private static readonly IReadOnlyDictionary<string, string>
+        AllowedPolicyDeclarations =
+            new Dictionary<string, string>(StringComparer.Ordinal);
+
+    private static readonly IReadOnlyDictionary<string, string>
+        AllowedPolicyUseSites =
             new Dictionary<string, string>(StringComparer.Ordinal);
 
     [Test]
@@ -104,6 +113,9 @@ public sealed class EffectArchitectureTests
         var repoRoot = RepoRoot();
         var scan = new PureCoreSourceScan(
             repoRoot,
+            typeof(DomainAssembly).Assembly.GetName().Name
+                ?? throw new InvalidOperationException(
+                    "App.Domainのassembly名がありません"),
             [Path.Combine(repoRoot, "src", "App.Domain")],
             ["bin", "obj"],
             [typeof(Effect<,,>).Assembly.Location]);
@@ -115,6 +127,12 @@ public sealed class EffectArchitectureTests
             .Concat(DelegateLedgerConformance.UseSiteViolations(
                 scan,
                 AllowedDelegateUseSites))
+            .Concat(PurePolicyConformance.DeclarationViolations(
+                scan,
+                AllowedPolicyDeclarations))
+            .Concat(PurePolicyConformance.UseSiteViolations(
+                scan,
+                AllowedPolicyUseSites))
             .Concat(ReflectionTerminationConformance.Violations(scan))
             .Concat(UnsafeTerminationConformance.Violations(scan))
             .ToArray();
@@ -129,7 +147,7 @@ public sealed class EffectArchitectureTests
             ?? throw new InvalidOperationException(
                 "テストファイルのディレクトリがありません");
         var repoRoot = Path.GetFullPath(
-            Path.Combine(testDirectory, "..", "..", ".."));
+            Path.Combine(testDirectory, "..", ".."));
 
         if (File.Exists(Path.Combine(
                 repoRoot,
@@ -170,16 +188,17 @@ var ledger = MetadataCalleeLedger.CompilerScaffolding.Add(
 
 namespace全体を許可すると、そのnamespaceへ後から追加されたAPIも検査を通ります。型またはメンバー単位で表せる場合は、より狭い項目を使ってください。
 
-`PureCoreSourceScan`には、リポジトリのルート、対象アセンブリ名、ソースディレクトリ、除外するパス部分、型解決に必要な参照アセンブリを渡します。
+`PureCoreSourceScan`には、リポジトリのルート、対象アセンブリ名、ソースディレクトリ、除外するパス部分、型解決に必要な参照アセンブリを渡します。アセンブリ名を省略する古いコンストラクターでは`PurePolicyConformance`を実行できません。
 
 許可リストに不要な項目が残ると、各検査は未使用項目として違反を返します。ポリシーと利用箇所の許可値には空でない理由が必要です。
 
 ## ソリューション全体を検査する
 
-閉じた型階層は、コンパイル単位を越えて検査します。次のファイルでは`repoRoot`と除外設定をすべて定義しています。
+閉じた型階層と、同期的な値変換や比較を担うインターフェースの実装範囲は、コンパイル単位を越えて検査します。次のファイルでは`repoRoot`、除外設定、許可設定をすべて定義しています。
 
 ```csharp
 using System.Runtime.CompilerServices;
+using EffectSystem.Testing.Policies;
 using TUnit.Core;
 using TypeModeling.Testing.Closure;
 
@@ -190,6 +209,10 @@ public sealed class SolutionArchitectureTests
 {
     private static readonly IReadOnlyDictionary<string, string>
         ExcludedProjects =
+            new Dictionary<string, string>(StringComparer.Ordinal);
+
+    private static readonly IReadOnlyDictionary<string, string>
+        AllowedPolicyContracts =
             new Dictionary<string, string>(StringComparer.Ordinal);
 
     [Test]
@@ -213,6 +236,9 @@ public sealed class SolutionArchitectureTests
             .Concat(
                 SolutionClosureConformance.ClosedHierarchyViolations(
                     closure))
+            .Concat(PurePolicyConformance.ContractViolations(
+                closure,
+                AllowedPolicyContracts))
             .ToArray();
 
         RequireNoViolations("ソリューション構造", violations);
@@ -225,7 +251,7 @@ public sealed class SolutionArchitectureTests
             ?? throw new InvalidOperationException(
                 "テストファイルのディレクトリがありません");
         var repoRoot = Path.GetFullPath(
-            Path.Combine(testDirectory, "..", "..", ".."));
+            Path.Combine(testDirectory, "..", ".."));
 
         if (File.Exists(Path.Combine(repoRoot, "App.slnx")))
             return repoRoot;
@@ -252,7 +278,7 @@ public sealed class SolutionArchitectureTests
 
 `InventoryViolations`は、リポジトリ内の`.csproj`がsolutionまたは理由付きの除外設定に含まれるかを検査します。隣接ディレクトリにあるEffectSystemとTypeModelingは対象リポジトリの外なので、`ExcludedProjects`へ追加する必要はありません。
 
-`ClosedHierarchyViolations`は、`ClosedUnion`とJSONの多相型に未登録の派生型がないかを検査します。
+`ClosedHierarchyViolations`は、`ClosedUnion`とJSONの多相型に未登録の派生型がないかを検査します。`ContractViolations`は、プロジェクト内で定義した同期的な値変換や比較用インターフェースの実装がsolution内の許可範囲に収まるかを検査します。
 
 ## Analyzerの参照を検査する
 
@@ -343,7 +369,7 @@ public sealed class AnalyzerAttachmentTests
             ?? throw new InvalidOperationException(
                 "テストファイルのディレクトリがありません");
         var repoRoot = Path.GetFullPath(
-            Path.Combine(testDirectory, "..", "..", ".."));
+            Path.Combine(testDirectory, "..", ".."));
 
         if (Directory.Exists(Path.Combine(
                 repoRoot,

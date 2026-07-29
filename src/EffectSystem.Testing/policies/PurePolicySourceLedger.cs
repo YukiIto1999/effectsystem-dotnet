@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 
 namespace EffectSystem.Testing.Policies;
 
-/// <summary>純粋方針 source fact と理由付き台帳の照合</summary>
+/// <summary>比較や値変換に関するソースコード上の宣言または参照を、理由付きの許可リストと照合する</summary>
 internal static class PurePolicySourceLedger
 {
     internal static IReadOnlyList<string> Violations(

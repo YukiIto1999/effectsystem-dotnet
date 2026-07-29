@@ -5,7 +5,8 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Diagnostics.CapturedRequirementBypass;
-/// <summary>閉包による要求能力迂回の検査</summary>
+/// <summary>クロージャーに捕捉した依存関係によって、<c>Effect</c> の依存関係型を省略していないか検査する</summary>
+/// <remarks>DomainおよびApplicationのコードで、インターフェース型の値を捕捉した <c>Effect</c> が <c>NoRequirements</c> を使う場合にEFFSYS004を報告する</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class CapturedRequirementBypassAnalyzer : DiagnosticAnalyzer
 {
@@ -19,11 +20,11 @@ public sealed class CapturedRequirementBypassAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
-    /// <summary>要求能力迂回診断の記述子集合</summary>
+    /// <summary>このアナライザーが報告するEFFSYS004の診断情報を取得する</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
 
-    /// <summary>要求能力迂回解析の登録</summary>
-    /// <param name="context">解析 action の登録先</param>
+    /// <summary>匿名関数、メソッド呼び出し、メソッド参照、デリゲート定義に対する解析処理を登録する</summary>
+    /// <param name="context">解析処理を登録するコンテキスト</param>
     public override void Initialize(AnalysisContext context)
     {
         context.EnableConcurrentExecution();

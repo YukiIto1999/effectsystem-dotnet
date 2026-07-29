@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis;
 
 namespace EffectSystem.Testing.Policies;
 
-/// <summary>正規 framework symbol から成る純粋方針 source catalog</summary>
+/// <summary>.NETで定義された列挙、比較、値変換用interfaceのシンボルを保持する</summary>
 internal sealed record SourcePolicyFrameworkCatalog(
     ImmutableHashSet<INamedTypeSymbol> DataCarriers,
     ImmutableHashSet<INamedTypeSymbol> PurePolicies,

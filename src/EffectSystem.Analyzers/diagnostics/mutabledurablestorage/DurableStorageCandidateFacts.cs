@@ -84,7 +84,7 @@ internal static class DurableStorageCandidateFacts
     /// <summary>解析対象となる source primary constructor 引数の識別</summary>
     /// <param name="parameter">宣言形を調べる constructor 引数</param>
     /// <param name="cancellationToken">構文取得の中断通知</param>
-    /// <returns>効果システム本体外の対象宣言なら true</returns>
+    /// <returns>EffectSystemアセンブリ以外にある検査対象の宣言なら <c>true</c></returns>
     private static bool IsAnalyzedPrimaryConstructorDefinition(
         IParameterSymbol parameter,
         CancellationToken cancellationToken) =>
@@ -93,7 +93,7 @@ internal static class DurableStorageCandidateFacts
             cancellationToken) &&
         !IsEffectSystemDefinitionSymbol(parameter);
 
-    /// <summary>能力 material 以外の capture 対象型の識別</summary>
+    /// <summary>依存関係を提供する値を除き、プライマリコンストラクターから保持される型を判定する</summary>
     /// <param name="type">分類する constructor 引数型</param>
     /// <param name="classifier">compilation 固有の契約 classifier</param>
     /// <returns>永続格納規則の対象型なら true</returns>
@@ -133,10 +133,10 @@ internal static class DurableStorageCandidateFacts
         };
     }
 
-    /// <summary>primary constructor 宣言本体だけを対象にする包含シンボルの識別</summary>
+    /// <summary>プライマリコンストラクターを宣言した型の本体に属するシンボルかを判定する</summary>
     /// <param name="parameter">所属の基準となる constructor 引数</param>
     /// <param name="containingSymbol">参照を含むシンボル</param>
-    /// <returns>診断対象の包含シンボルなら true</returns>
+    /// <returns>診断対象となる型の本体に属する場合は <c>true</c></returns>
     private static bool IsAnalyzedContainingSymbol(
         IParameterSymbol parameter,
         ISymbol containingSymbol) =>

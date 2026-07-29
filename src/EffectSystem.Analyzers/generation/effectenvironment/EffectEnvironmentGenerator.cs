@@ -3,12 +3,13 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace EffectSystem.Analyzers.Generation.EffectEnvironment;
 
-/// <summary>要求能力の property から環境の構築と実装を生成する companion</summary>
+/// <summary><c>EffectEnvironment</c> 属性を付けた型に、依存関係を受け取るコンストラクターとプロパティを生成する</summary>
+/// <remarks>対象型が実装する <c>IRequire*</c> インターフェースの読み取り専用プロパティを収集し、同名のプロパティとコンストラクター引数を生成する</remarks>
 [Generator]
 public sealed class EffectEnvironmentGenerator : IIncrementalGenerator
 {
-    /// <summary>効果環境を生成する増分処理の登録</summary>
-    /// <param name="context">増分処理を登録する文脈</param>
+    /// <summary><c>EffectEnvironment</c> 属性を持つ型を検索し、ソースを生成する増分処理を登録する</summary>
+    /// <param name="context">増分処理を登録するコンテキスト</param>
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var descriptions = context.SyntaxProvider.ForAttributeWithMetadataName(

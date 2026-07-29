@@ -3,14 +3,14 @@ using System.Reflection;
 
 namespace EffectSystem.Testing.Policies;
 
-/// <summary>reflection 型による source-owned 純粋方針 contract 判定</summary>
+/// <summary>リフレクションで取得した型が、同期的な値変換インターフェースかを判定する</summary>
 [SuppressMessage(
     "Security",
     "S3011",
     Justification = "型を実行せず internal contract の宣言面を閉包検査するため")]
 internal sealed class ReflectionPurePolicyFacts(IReadOnlySet<Assembly> sourceAssemblies)
 {
-    /// <summary>型が analyzer と同じ source-owned 純粋方針面を持つかの判定</summary>
+    /// <summary>利用側で定義された型がAnalyzerと同じ比較・値変換の条件を満たすかを判定する</summary>
     internal bool IsPurePolicy(Type type) =>
         IsPurePolicy(type, new Traversal());
 

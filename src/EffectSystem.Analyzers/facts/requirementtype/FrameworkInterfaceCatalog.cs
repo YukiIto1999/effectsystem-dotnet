@@ -3,18 +3,18 @@ using Microsoft.CodeAnalysis;
 
 namespace EffectSystem.Analyzers.Facts.RequirementType;
 
-/// <summary>正規 framework symbol から成る interface 契約 catalog</summary>
-/// <param name="DataCarriers">値を運ぶ interface の original definition</param>
-/// <param name="PurePolicies">純粋方針 interface の original definition</param>
-/// <param name="AsynchronousValues">非同期値型の original definition</param>
+/// <summary>.NETで定義された列挙、比較、値変換用interfaceのシンボルを保持する</summary>
+/// <param name="DataCarriers">列挙や値の読み取りに使うinterfaceのgeneric型定義</param>
+/// <param name="PurePolicies">比較や値変換に使うinterfaceのgeneric型定義</param>
+/// <param name="AsynchronousValues">非同期の結果を表す型のgeneric型定義</param>
 internal sealed record FrameworkInterfaceCatalog(
     ImmutableHashSet<INamedTypeSymbol> DataCarriers,
     ImmutableHashSet<INamedTypeSymbol> PurePolicies,
     ImmutableHashSet<INamedTypeSymbol> AsynchronousValues)
 {
-    /// <summary>compilation が参照する正規 symbol から catalog を構築する</summary>
+    /// <summary>コンパイルが参照する.NETのシンボルから一覧を作る</summary>
     /// <param name="compilation">型を解決する compilation</param>
-    /// <returns>解決できた型だけを含む catalog</returns>
+    /// <returns>解決できた型だけを含む一覧</returns>
     internal static FrameworkInterfaceCatalog Create(
         Compilation compilation) =>
         new(

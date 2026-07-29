@@ -4,7 +4,7 @@ using static EffectSystem.Analyzers.Facts.EffectTypeFacts;
 
 namespace EffectSystem.Analyzers.Facts.RequirementType;
 
-/// <summary>interface を能力、data carrier、純粋方針へ分類する compilation state</summary>
+/// <summary>interfaceを依存関係の提供、列挙や値の読み取り、比較や値変換の用途に分類する</summary>
 internal sealed class InterfaceContractClassifier
 {
     private readonly FrameworkInterfaceCatalog _framework;
@@ -29,9 +29,9 @@ internal sealed class InterfaceContractClassifier
         Compilation compilation) =>
         new(compilation);
 
-    /// <summary>型が能力 contract またはその制約を含むかの判定</summary>
+    /// <summary>型またはそのジェネリック制約が、依存関係を提供するインターフェースかを判定する</summary>
     /// <param name="type">判定する型</param>
-    /// <returns>能力 contract を含むなら true</returns>
+    /// <returns>依存関係を提供するインターフェースを含む場合は <c>true</c></returns>
     internal bool IsCapabilityContract(ITypeSymbol type) =>
         IsCapabilityContract(
             type,
@@ -45,7 +45,7 @@ internal sealed class InterfaceContractClassifier
             type,
             new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default));
 
-    /// <summary>循環を抑止した能力 contract の再帰判定</summary>
+    /// <summary>型の循環を避けながら、依存関係を提供するインターフェースかを判定する</summary>
     private bool IsCapabilityContract(
         ITypeSymbol type,
         HashSet<ITypeSymbol> visiting)
@@ -76,7 +76,7 @@ internal sealed class InterfaceContractClassifier
         }
     }
 
-    /// <summary>型構造を循環せず辿る能力 material の再帰判定</summary>
+    /// <summary>型の循環を避けながら、依存関係を提供する値を含むかを判定する</summary>
     private bool ContainsCapabilityMaterial(
         ITypeSymbol type,
         HashSet<ITypeSymbol> visiting)

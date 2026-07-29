@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 
 namespace EffectSystem.Testing.Policies;
 
-/// <summary>assembly identity を含む純粋方針台帳 key</summary>
+/// <summary>比較や値変換に関する宣言を、アセンブリ名を含むキーへ変換する</summary>
 internal static class PurePolicyLedgerKey
 {
     private static readonly SymbolDisplayFormat ParameterTypeFormat = new(

@@ -3,7 +3,7 @@ using EffectSystem.Testing.Delegates;
 
 namespace EffectSystem.Testing.Policies;
 
-/// <summary>純粋方針 source が公開する同期値 surface の型判定</summary>
+/// <summary>比較や値変換用interfaceが公開する型を同期的に扱えるか判定する</summary>
 internal sealed class SourceSynchronousValueFacts(
     SourcePolicyFrameworkCatalog framework,
     INamedTypeSymbol? effectType)

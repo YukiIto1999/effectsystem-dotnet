@@ -108,6 +108,25 @@ sealed class FixedClock(DateTimeOffset value) : IClock
 
 `Clock.Now`はEffectを作る時点では`IClock.Now`を呼びません。`EffectRuntime`がEffectを実行するときに、`ClockRequirements`から`IClock`を取得します。本番では`SystemClock`を、テストでは固定値を返す`IClock`実装を渡せます。
 
+## Neverを利用側の失敗型へ広げる
+
+予期される失敗がないEffectは、失敗型に`TypeModeling.Domain.Never`を使います。別のEffectと合成するときは`WidenFailure`で利用側の失敗型へ変換します。
+
+```csharp
+using EffectSystem.Domain;
+using TypeModeling.Domain;
+
+var sourceContext = new EffectContext<NoRequirements, Never>();
+Effect<NoRequirements, Never, int> source =
+    sourceContext.Succeed(42);
+
+var targetContext = new EffectContext<NoRequirements, string>();
+Effect<NoRequirements, string, int> widened =
+    source.WidenFailure(targetContext);
+```
+
+`WidenFailure`は要求型と実行タイミングを変えません。引数の`EffectContext`は変換後の失敗型をC#に推論させるために使います。
+
 ## Analyzerとarchitecture testを導入する
 
 Analyzerは`Domain`、`Application`、`Infrastructure`、`Composition`という名前空間の区分を使って検査範囲を決めます。Composition Rootは、依存関係を組み立ててアプリケーションを起動する箇所です。`EffectRuntime.Run`はComposition Rootに置いてください。

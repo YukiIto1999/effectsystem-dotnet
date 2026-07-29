@@ -5,7 +5,7 @@ using TypeModeling.Testing.Closure;
 
 namespace EffectSystem.Testing.Policies;
 
-/// <summary>solution 閉包の純粋方針 contract と implementer の走査</summary>
+/// <summary>読み込んだソリューションから、同期的な値変換インターフェースとその実装を検索する</summary>
 internal static class PurePolicyContractScanner
 {
     private static readonly HashSet<string> EmptyNamespaces = [];

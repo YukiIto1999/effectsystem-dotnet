@@ -6,7 +6,8 @@ public static class EffectTimeout
     /// <summary>指定時間の経過後に <c>CancellationToken</c> でキャンセルを通知し、タイムアウトによるキャンセルを想定内の失敗へ変換する</summary>
     /// <remarks>
     /// 処理が <c>CancellationToken</c> に応答するまで完了を待つため、指定時間に処理を強制停止するものではない。
-    /// 呼び出し元からのキャンセルと、処理が自ら返したキャンセルはタイムアウトとして扱わない。
+    /// <c>Canceled</c>が返された時点で時間制限用トークンだけがキャンセル要求済みの場合に、タイムアウトとして扱う。
+    /// 呼び出し元のトークンもキャンセル要求済みの場合は<c>Canceled</c>のまま返す。
     /// </remarks>
     /// <typeparam name="TRequirements">実行に必要な依存関係を提供する型</typeparam>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
