@@ -25,10 +25,12 @@
       dotnet "$test_assembly" --no-ansi --disable-logo --no-progress
     done
 
-    # Stryker の MTP preview runner は solution 検出時に test-projects の固定を無視して全テストを掃く。
-    # 道具側の欠陥境界として stryker 段だけ solution を退避する。
-    mv EffectSystem.slnx EffectSystem.slnx.stryker-shadow
-    trap 'mv EffectSystem.slnx.stryker-shadow EffectSystem.slnx' EXIT
-    DOTNET_PROCESSOR_COUNT=1 dotnet stryker --skip-version-check
+    # mutation testing は隣接 checkout の mutation-dotnet をゲートに使う
+    dotnet build ../mutation-dotnet/Mutation.slnx --nologo --verbosity quiet
+    dotnet ../mutation-dotnet/src/Mutation.Cli/bin/Debug/net10.0/Mutation.Cli.dll run \
+      --project src/EffectSystem/EffectSystem.csproj \
+      --test-project tests/EffectSystem.Tests/EffectSystem.Tests.csproj \
+      --output .mutation-output --with-baseline --break-at 60 \
+      --ignore-methods ConfigureAwait
   '';
 }
