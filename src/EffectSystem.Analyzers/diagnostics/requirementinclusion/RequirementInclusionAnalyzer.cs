@@ -5,8 +5,8 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Diagnostics.RequirementInclusion;
-/// <summary><c>Effect</c> が宣言していない依存関係を、型変換や合成によって追加していないか検査する</summary>
-/// <remarks>依存関係型の変換、型パターン、<c>Bind</c>、<c>Access</c> の経路を解析し、外側の <c>Effect</c> が必要な依存関係を宣言していない場合にEFFSYS003を報告する</remarks>
+/// <summary><c>Effect</c> が宣言していない依存関係を、型変換や合成によって追加していないかの検査</summary>
+/// <remarks>依存関係型の変換、型パターン、<c>Bind</c>、<c>Access</c> の経路を解析し、外側の <c>Effect</c> が必要な依存関係を宣言していない場合の EFFSYS003 の報告</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RequirementInclusionAnalyzer : DiagnosticAnalyzer
 {
@@ -21,10 +21,10 @@ public sealed class RequirementInclusionAnalyzer : DiagnosticAnalyzer
         helpLinkUri: "https://learn.microsoft.com/dotnet/csharp/programming-guide/generics/constraints-on-type-parameters",
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
-    /// <summary>このアナライザーが報告するEFFSYS003の診断情報を取得する</summary>
+    /// <summary>このアナライザーが報告する EFFSYS003 の診断情報の取得</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
 
-    /// <summary>型変換、型パターン、匿名関数、メソッド参照に対する解析処理を登録する</summary>
+    /// <summary>型変換、型パターン、匿名関数、メソッド参照に対する解析処理の登録</summary>
     /// <param name="context">解析処理を登録するコンテキスト</param>
     public override void Initialize(AnalysisContext context)
     {

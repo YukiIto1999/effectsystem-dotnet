@@ -2,18 +2,18 @@ using System.Reflection.PortableExecutable;
 
 namespace EffectSystem.Testing.Callees;
 
-/// <summary>コンパイル済みアセンブリの呼び出し先を、明示した許可リストと照合する</summary>
+/// <summary>コンパイル済みアセンブリの呼び出し先の、明示した許可リストとの照合</summary>
 public static class MetadataCalleeConformance
 {
-    /// <summary>指定されたPEファイルのメソッド本体を読み、許可されていない外部メンバー呼び出しを列挙する</summary>
+    /// <summary>指定された PE ファイルのメソッド本体を読み、許可されていない外部メンバー呼び出しの列挙</summary>
     /// <remarks>
-    /// Domain、Application、追加指定した名前空間にある型のILだけを検査する。
+    /// Domain、Application、追加指定した名前空間にある型の IL だけが検査対象。
     /// 参照先アセンブリのメソッド本体や実行時にリフレクションで選ばれる呼び出し先は追跡しない。
-    /// 読み取れないPE、未対応のメンバートークン命令、検査対象外のアセンブリ名も違反として返す。
+    /// 読み取れない PE、未対応のメンバートークン命令、検査対象外のアセンブリ名も違反として返却。
     /// </remarks>
-    /// <param name="scan">検査するPEファイル、アセンブリ名、名前空間を指定する設定</param>
+    /// <param name="scan">検査する PE ファイル、アセンブリ名、名前空間を指定する設定</param>
     /// <param name="ledger">外部の名前空間、型、メンバーに対する許可リスト</param>
-    /// <returns>呼び出し元と呼び出し先を含む違反。重複を除き、序数順で返す</returns>
+    /// <returns>呼び出し元と呼び出し先を含む違反。重複を除いた序数順</returns>
     public static IReadOnlyList<string> Violations(
         MetadataCalleeScan scan,
         MetadataCalleeLedger ledger)
@@ -53,14 +53,14 @@ public static class MetadataCalleeConformance
         }
     }
 
-    /// <summary>メンバートークンを持つIL命令が、検査規則にすべて分類されているか確認する</summary>
-    /// <returns>未分類または誤分類のIL命令。重複を除き、序数順で返す</returns>
+    /// <summary>メンバートークンを持つ IL 命令が、検査規則にすべて分類されているかの確認</summary>
+    /// <returns>未分類または誤分類の IL 命令。重複を除いた序数順</returns>
     public static IReadOnlyList<string> WalkerCompletenessViolations() =>
         MetadataMemberTokenOpcodePolicy.CompletenessViolations();
 
-    /// <summary>許可リストの区分が重複せず、メンバーキーが対応する型へ属しているか確認する</summary>
+    /// <summary>許可リストの区分が重複せず、メンバーキーが対応する型へ属しているかの確認</summary>
     /// <param name="ledger">区分間の重複とメンバーキーを検査する許可リスト</param>
-    /// <returns>許可区分の重複、不正なメンバーキー、未登録の型に属するキー。重複を除き、序数順で返す</returns>
+    /// <returns>許可区分の重複、不正なメンバーキー、未登録の型に属するキー。重複を除いた序数順</returns>
     public static IReadOnlyList<string> LedgerConsistencyViolations(
         MetadataCalleeLedger ledger)
     {

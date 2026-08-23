@@ -23,7 +23,7 @@ public sealed class AdapterContract
         await Assert.That(actual.Offset).IsEqualTo(TimeSpan.Zero);
     }
 
-    /// <summary>SequentialId として再構築できる非空の UUID 第7版</summary>
+    /// <summary>SequentialId として再構築できる非空の UUID 第 7 版</summary>
     [Test]
     public async Task Version7IdMint_returns_a_version_7_value_accepted_by_SequentialId_Create()
     {

@@ -3,11 +3,11 @@ namespace EffectSystem.Domain;
 /// <summary><c>Effect</c> にタイムアウトを設定する拡張メソッド</summary>
 public static class EffectTimeout
 {
-    /// <summary>指定時間の経過後に <c>CancellationToken</c> でキャンセルを通知し、タイムアウトによるキャンセルを想定内の失敗へ変換する</summary>
+    /// <summary>指定時間の経過後に <c>CancellationToken</c> でキャンセルを通知し、タイムアウトによるキャンセルの想定内の失敗への変換</summary>
     /// <remarks>
-    /// 処理が <c>CancellationToken</c> に応答するまで完了を待つため、指定時間に処理を強制停止するものではない。
-    /// <c>Canceled</c>が返された時点で時間制限用トークンだけがキャンセル要求済みの場合に、タイムアウトとして扱う。
-    /// 呼び出し元のトークンもキャンセル要求済みの場合は<c>Canceled</c>のまま返す。
+    /// 指定時間に処理を強制停止するものではなく、処理が <c>CancellationToken</c> に応答するまで完了を待つ形。
+    /// <c>Canceled</c> が返された時点で時間制限用トークンだけがキャンセル要求済みの場合に、タイムアウトとしての扱い。
+    /// 呼び出し元のトークンもキャンセル要求済みの場合は <c>Canceled</c> のままの返却。
     /// </remarks>
     /// <typeparam name="TRequirements">実行に必要な依存関係を提供する型</typeparam>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>

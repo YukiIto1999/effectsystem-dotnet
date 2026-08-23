@@ -5,7 +5,7 @@ using static EffectSystem.Analyzers.Facts.EffectTypeFacts;
 
 namespace EffectSystem.Analyzers.Diagnostics.PrimitiveEffectCall;
 
-/// <summary>時刻、乱数、新しい識別子など、呼び出すたびに結果が変わる操作を判定する</summary>
+/// <summary>時刻、乱数、新しい識別子など、呼び出すたびに結果が変わる操作の判定</summary>
 internal static class NondeterministicEffectClassifier
 {
     /// <summary>乱数状態を消費するメソッド名集合</summary>

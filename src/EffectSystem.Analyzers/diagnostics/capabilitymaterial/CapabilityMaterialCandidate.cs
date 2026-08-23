@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 
 namespace EffectSystem.Analyzers.Diagnostics.CapabilityMaterial;
 
-/// <summary>DomainまたはApplicationに宣言された、依存関係を提供する値の候補</summary>
+/// <summary>Domain または Application に宣言された、依存関係を提供する値の候補</summary>
 /// <param name="Symbol">宣言された symbol</param>
 /// <param name="Type">宣言された値の型</param>
 /// <param name="Location">宣言名の位置</param>

@@ -6,7 +6,7 @@ using static EffectSystem.Analyzers.Facts.EffectTypeFacts;
 
 namespace EffectSystem.Analyzers.Diagnostics.PrimitiveEffectCall;
 
-/// <summary>ファイルやストリームへ入出力するメソッドとプロパティを判定する</summary>
+/// <summary>ファイルやストリームへ入出力するメソッドとプロパティの判定</summary>
 internal static class FileSystemStreamEffectClassifier
 {
     /// <summary>ファイルシステムを操作する File メソッド名集合</summary>

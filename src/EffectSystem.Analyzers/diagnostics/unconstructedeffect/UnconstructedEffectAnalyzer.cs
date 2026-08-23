@@ -4,8 +4,8 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Diagnostics.UnconstructedEffect;
-/// <summary>実行関数が設定されていない <c>Effect</c> が作られるコードを検査する</summary>
-/// <remarks><c>default</c>、引数なしの値型作成、配列の既定要素、未初期化のフィールドやプロパティ、同じコンパイル内のジェネリックな初期化経路にEFFSYS008を報告する</remarks>
+/// <summary>実行関数が設定されていない <c>Effect</c> が作られるコードの検査</summary>
+/// <remarks><c>default</c>、引数なしの値型作成、配列の既定要素、未初期化のフィールドやプロパティ、同じコンパイル内のジェネリックな初期化経路への EFFSYS008 の報告</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnconstructedEffectAnalyzer : DiagnosticAnalyzer
 {
@@ -19,10 +19,10 @@ public sealed class UnconstructedEffectAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
-    /// <summary>このアナライザーが報告するEFFSYS008の診断情報を取得する</summary>
+    /// <summary>このアナライザーが報告する EFFSYS008 の診断情報の取得</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
 
-    /// <summary>既定値の生成、配列作成、メンバー初期化、ジェネリックな値の流れに対する解析処理を登録する</summary>
+    /// <summary>既定値の生成、配列作成、メンバー初期化、ジェネリックな値の流れに対する解析処理の登録</summary>
     /// <param name="context">解析処理を登録するコンテキスト</param>
     public override void Initialize(AnalysisContext context)
     {

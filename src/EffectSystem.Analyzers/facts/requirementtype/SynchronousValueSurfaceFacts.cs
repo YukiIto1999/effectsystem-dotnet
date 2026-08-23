@@ -4,7 +4,7 @@ using static EffectSystem.Analyzers.Facts.EffectDelegateFacts;
 
 namespace EffectSystem.Analyzers.Facts.RequirementType;
 
-/// <summary>比較や値変換用interfaceが公開する型を同期的に扱えるか判定する</summary>
+/// <summary>比較や値変換用 interface が公開する型を同期的に扱えるかの判定</summary>
 internal sealed class SynchronousValueSurfaceFacts(
     FrameworkInterfaceCatalog framework,
     INamedTypeSymbol? effectType)
@@ -21,7 +21,7 @@ internal sealed class SynchronousValueSurfaceFacts(
             isCapabilityContract,
             new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default));
 
-    /// <summary>循環する delegate と generic 型を有限に検査する</summary>
+    /// <summary>循環する delegate と generic 型の有限な検査</summary>
     private bool IsSynchronousValue(
         ITypeSymbol type,
         Func<ITypeSymbol, bool> isCapabilityContract,

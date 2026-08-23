@@ -3,29 +3,29 @@ using TypeModeling.Domain;
 namespace EffectSystem.Domain;
 
 /// <summary><c>Effect</c> の実行結果を表す基底型</summary>
-/// <remarks>実行結果は成功、想定内の失敗、予期しない例外、キャンセルのいずれかになる</remarks>
+/// <remarks>実行結果は成功、想定内の失敗、予期しない例外、キャンセルのいずれか</remarks>
 /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
 /// <typeparam name="TValue">成功したときに返す値の型</typeparam>
 [ClosedUnion]
 public abstract record EffectExit<TFailure, TValue>
 {
-    /// <summary>定義済みの実行結果以外を派生させない</summary>
+    /// <summary>定義済みの実行結果以外を派生させない基底の構築</summary>
     private EffectExit()
     {
     }
 
-    /// <summary>処理が成功したことを表す</summary>
+    /// <summary>処理が成功したことを表す結果</summary>
     /// <param name="Value">処理が返した成功値</param>
     public sealed record Succeeded(TValue Value) : EffectExit<TFailure, TValue>;
 
-    /// <summary>処理が想定内の失敗で終了したことを表す</summary>
+    /// <summary>処理が想定内の失敗で終了したことを表す結果</summary>
     /// <param name="Failure">処理が返した失敗</param>
     public sealed record Failed(TFailure Failure) : EffectExit<TFailure, TValue>;
 
-    /// <summary>処理が予期しない例外で終了したことを表す</summary>
+    /// <summary>処理が予期しない例外で終了したことを表す結果</summary>
     /// <param name="Exception">予期しない失敗を表す例外</param>
     public sealed record Defected(Exception Exception) : EffectExit<TFailure, TValue>;
 
-    /// <summary>処理が取り消されたことを表す</summary>
+    /// <summary>処理が取り消されたことを表す結果</summary>
     public sealed record Canceled : EffectExit<TFailure, TValue>;
 }

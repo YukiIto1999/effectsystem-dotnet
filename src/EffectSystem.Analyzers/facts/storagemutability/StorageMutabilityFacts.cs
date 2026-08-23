@@ -44,7 +44,7 @@ internal static class StorageMutabilityFacts
             property,
             cancellationToken);
 
-    /// <summary>フィールドへ値を保持するプロパティ宣言かを判定する</summary>
+    /// <summary>フィールドへ値を保持するプロパティ宣言かの判定</summary>
     /// <param name="property">検査する property</param>
     /// <param name="cancellationToken">構文取得の中断通知</param>
     /// <returns>永続格納を持つ property なら true</returns>

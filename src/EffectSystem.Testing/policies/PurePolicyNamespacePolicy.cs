@@ -1,6 +1,6 @@
 namespace EffectSystem.Testing.Policies;
 
-/// <summary>同期的な値変換インターフェースを定義できる名前空間かを判定する</summary>
+/// <summary>同期的な値変換インターフェースを定義できる名前空間かの判定</summary>
 internal static class PurePolicyNamespacePolicy
 {
     /// <summary>Domain segment を持ち外側の効果層を持たないかの判定</summary>

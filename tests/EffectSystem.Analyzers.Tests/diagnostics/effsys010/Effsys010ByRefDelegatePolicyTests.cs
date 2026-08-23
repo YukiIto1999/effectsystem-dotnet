@@ -63,7 +63,7 @@ public sealed class Effsys010ByRefDelegatePolicyTests
         }
         """;
 
-    /// <summary>delegate の参照 surface を拒否し、値 surface を維持する</summary>
+    /// <summary>delegate の参照 surface の拒否と値 surface の維持</summary>
     [Test]
     public async Task Effsys010_rejects_by_ref_delegate_surfaces()
     {

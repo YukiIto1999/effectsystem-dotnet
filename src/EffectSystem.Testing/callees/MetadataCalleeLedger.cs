@@ -2,11 +2,11 @@ using System.Collections.Frozen;
 
 namespace EffectSystem.Testing.Callees;
 
-/// <summary>コンパイル済みアセンブリから呼び出してよい外部の名前空間、型、メンバーを指定する</summary>
+/// <summary>コンパイル済みアセンブリから呼び出してよい外部の名前空間、型、メンバーの指定</summary>
 public sealed record MetadataCalleeLedger
 {
-    /// <summary>外部メンバー呼び出しの許可リストを作る</summary>
-    /// <param name="namespaces">すべての型とメンバーを許可する名前空間。完全一致で照合する</param>
+    /// <summary>外部メンバー呼び出しの許可リストの構築</summary>
+    /// <param name="namespaces">すべての型とメンバーを許可する名前空間。完全一致で照合</param>
     /// <param name="uniformTypes">すべてのメンバーを許可する型のメタデータ名</param>
     /// <param name="mixedTypes">一部のメンバーだけを許可する型のメタデータ名</param>
     /// <param name="mixedTypeMembers"><paramref name="mixedTypes"/> のうち許可するメンバーを <c>型::member</c> 形式で表したキー</param>
@@ -22,9 +22,9 @@ public sealed record MetadataCalleeLedger
         MixedTypeMembers = (mixedTypeMembers ?? []).ToFrozenSet(StringComparer.Ordinal);
     }
 
-    /// <summary>C#コンパイラーが生成するコードから参照される、決定的なメンバーの既定許可リスト</summary>
+    /// <summary>C# コンパイラーが生成するコードから参照される、決定的なメンバーの既定許可リスト</summary>
     /// <remarks>
-    /// <c>System.Runtime.CompilerServices</c> namespace の一括許可は恒久的に禁止する
+    /// <c>System.Runtime.CompilerServices</c> namespace の一括許可は恒久的に禁止
     /// <c>TaskAwaiter</c> と <c>Task</c> は raw Task await を既定拒否するため掲載しない
     /// <c>Action</c> は副作用を実行できるデリゲートとして別の検査が扱うため掲載しない
     /// </remarks>
@@ -171,7 +171,7 @@ public sealed record MetadataCalleeLedger
     /// <value><c>型::member</c> 形式で照合するキーの集合</value>
     public IReadOnlySet<string> MixedTypeMembers { get; }
 
-    /// <summary>現在の許可リストへ指定された項目を追加した新しい値を返す</summary>
+    /// <summary>現在の許可リストへ指定された項目を追加した新しい値の生成</summary>
     /// <param name="namespaces">すべての型とメンバーを許可する名前空間</param>
     /// <param name="uniformTypes">すべてのメンバーを許可する型</param>
     /// <param name="mixedTypes">一部のメンバーだけを許可する型</param>
@@ -188,7 +188,7 @@ public sealed record MetadataCalleeLedger
             Union(MixedTypes, mixedTypes),
             Union(MixedTypeMembers, mixedTypeMembers));
 
-    /// <summary>既存の許可項目と追加項目をまとめて列挙する</summary>
+    /// <summary>既存の許可項目と追加項目をまとめた列挙</summary>
     /// <param name="basis">既存の許可項目</param>
     /// <param name="additions">追加する許可項目</param>
     /// <returns>既存値と追加値を含む列挙</returns>

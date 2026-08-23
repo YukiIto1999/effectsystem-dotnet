@@ -10,7 +10,7 @@ using static EffectSystem.Analyzers.Facts.RequirementType.RequirementTypeFacts;
 
 namespace EffectSystem.Analyzers.Facts;
 
-/// <summary><c>Effect</c> のコールバックから取得された依存関係の値を判定する</summary>
+/// <summary><c>Effect</c> のコールバックから取得された依存関係の値の判定</summary>
 internal static class EffectDerivedMaterialFacts
 {
     /// <summary>Effect callback 由来として記録済みの引数の識別</summary>
@@ -23,7 +23,7 @@ internal static class EffectDerivedMaterialFacts
         } method &&
         callbackMethods.ContainsKey(MethodBodyKey(method));
 
-    /// <summary>宣言された型から依存関係を提供する値へ到達できるかを判定する</summary>
+    /// <summary>宣言された型から依存関係を提供する値へ到達できるかの判定</summary>
     internal static bool StaticallyProvidesMaterial(
         ITypeSymbol source,
         ITypeSymbol materialType) =>
@@ -32,7 +32,7 @@ internal static class EffectDerivedMaterialFacts
             materialType,
             new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default));
 
-    /// <summary>型の循環を避けながら、依存関係を提供する値への到達経路を探す</summary>
+    /// <summary>型の循環を避けながら、依存関係を提供する値への到達経路の探索</summary>
     private static bool StaticallyProvidesMaterial(
         ITypeSymbol source,
         ITypeSymbol materialType,

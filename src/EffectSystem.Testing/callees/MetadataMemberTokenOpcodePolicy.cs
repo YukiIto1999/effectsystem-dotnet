@@ -4,7 +4,7 @@ using System.Reflection.Metadata;
 
 namespace EffectSystem.Testing.Callees;
 
-/// <summary>メンバートークンを持つIL命令を、検査方法ごとに分類する</summary>
+/// <summary>メンバートークンを持つ IL 命令の、検査方法ごとの分類</summary>
 internal static class MetadataMemberTokenOpcodePolicy
 {
     /// <summary>walker が処理する member token opcode</summary>
@@ -27,7 +27,7 @@ internal static class MetadataMemberTokenOpcodePolicy
             ILOpCode.Jmp,
         }.ToFrozenSet();
 
-    /// <summary>静的な許可リストと照合できないIL命令</summary>
+    /// <summary>静的な許可リストと照合できない IL 命令</summary>
     private static readonly FrozenSet<ILOpCode> UnconditionalRed =
         new HashSet<ILOpCode>
         {
@@ -41,7 +41,7 @@ internal static class MetadataMemberTokenOpcodePolicy
     internal static bool Handles(ILOpCode opCode) =>
         HandledMemberTokens.Contains(opCode);
 
-    /// <summary>IL命令が静的な許可リストと照合できないか判定する</summary>
+    /// <summary>IL 命令が静的な許可リストと照合できないかの判定</summary>
     /// <param name="opCode">判定する IL opcode</param>
     /// <returns>無条件拒否するなら true</returns>
     internal static bool IsUnconditionalRed(ILOpCode opCode) =>

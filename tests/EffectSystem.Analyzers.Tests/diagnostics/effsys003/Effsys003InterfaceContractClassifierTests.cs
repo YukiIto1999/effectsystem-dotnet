@@ -8,7 +8,7 @@ namespace EffectSystem.Analyzers.Tests.Diagnostics.Effsys003;
 /// <summary>能力復元における interface contract の分類診断</summary>
 public sealed class Effsys003InterfaceContractClassifierTests
 {
-    /// <summary>object からの能力復元だけを報告する</summary>
+    /// <summary>object からの能力復元だけの報告</summary>
     [Test]
     public async Task Effsys003_reports_only_capability_contract_recovery()
     {

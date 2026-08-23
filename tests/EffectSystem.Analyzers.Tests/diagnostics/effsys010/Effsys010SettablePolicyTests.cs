@@ -8,7 +8,7 @@ namespace EffectSystem.Analyzers.Tests.Diagnostics.Effsys010;
 /// <summary>書き換え可能 property を持つ方針 contract の分類診断</summary>
 public sealed class Effsys010SettablePolicyTests
 {
-    /// <summary>直接または継承した setter を能力として報告する</summary>
+    /// <summary>直接または継承した setter の能力としての報告</summary>
     [Test]
     public async Task Effsys010_rejects_direct_and_inherited_setters()
     {

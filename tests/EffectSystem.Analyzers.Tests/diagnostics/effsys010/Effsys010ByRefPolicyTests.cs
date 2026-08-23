@@ -71,7 +71,7 @@ public sealed class Effsys010ByRefPolicyTests
         }
         """;
 
-    /// <summary>by-ref surface を拒否し、by-value surface を維持する</summary>
+    /// <summary>by-ref surface の拒否と by-value surface の維持</summary>
     [Test]
     public async Task Effsys010_rejects_by_ref_policy_surfaces()
     {

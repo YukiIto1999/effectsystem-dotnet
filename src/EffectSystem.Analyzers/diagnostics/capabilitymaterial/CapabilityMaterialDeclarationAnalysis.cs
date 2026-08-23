@@ -10,7 +10,7 @@ using static EffectSystem.Analyzers.Facts.StorageMutability.StorageMutabilityFac
 
 namespace EffectSystem.Analyzers.Diagnostics.CapabilityMaterial;
 
-/// <summary>依存関係を提供する値のフィールド、プロパティ、パラメーター、ローカル変数を解析する</summary>
+/// <summary>依存関係を提供する値のフィールド、プロパティ、パラメーター、ローカル変数の解析</summary>
 /// <param name="candidates">宣言候補の追加先</param>
 /// <param name="classifier">compilation 固有の契約 classifier</param>
 internal sealed class CapabilityMaterialDeclarationAnalysis(

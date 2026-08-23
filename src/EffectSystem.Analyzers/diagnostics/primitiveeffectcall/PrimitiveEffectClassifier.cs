@@ -3,10 +3,10 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Diagnostics.PrimitiveEffectCall;
 
-/// <summary>操作が直接実行する副作用を分類する</summary>
+/// <summary>操作が直接実行する副作用の分類</summary>
 internal static class PrimitiveEffectClassifier
 {
-    /// <summary>メソッド呼び出しが直接実行する副作用を分類する</summary>
+    /// <summary>メソッド呼び出しが直接実行する副作用の分類</summary>
     /// <param name="method">呼び出されたメソッド</param>
     /// <param name="receiverType">呼出し receiver の静的型</param>
     /// <param name="description">診断に表示する操作名の格納先</param>
@@ -35,7 +35,7 @@ internal static class PrimitiveEffectClassifier
         return false;
     }
 
-    /// <summary>プロパティ参照が直接実行する副作用を分類する</summary>
+    /// <summary>プロパティ参照が直接実行する副作用の分類</summary>
     /// <param name="property">参照されたプロパティ</param>
     /// <param name="description">診断に表示する操作名の格納先</param>
     /// <returns>検査対象の副作用を実行する場合は <c>true</c></returns>

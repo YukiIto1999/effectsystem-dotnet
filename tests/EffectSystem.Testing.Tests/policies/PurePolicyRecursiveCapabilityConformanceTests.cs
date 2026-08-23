@@ -8,7 +8,7 @@ namespace EffectSystem.Testing.Tests.Policies;
 /// <summary>方針 surface の能力型再帰に対する分類整合</summary>
 public sealed class PurePolicyRecursiveCapabilityConformanceTests
 {
-    /// <summary>ゼロ引数の同期能力を引数に取る方針を source と reflection で拒否する</summary>
+    /// <summary>ゼロ引数の同期能力を引数に取る方針の、source と reflection での拒否</summary>
     [Test]
     public async Task Source_and_reflection_reject_zero_argument_capability_parameters()
     {

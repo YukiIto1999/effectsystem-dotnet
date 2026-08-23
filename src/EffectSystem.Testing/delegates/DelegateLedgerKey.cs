@@ -2,10 +2,10 @@ using Microsoft.CodeAnalysis;
 
 namespace EffectSystem.Testing.Delegates;
 
-/// <summary>デリゲートの宣言シンボルを許可キーへ変換する</summary>
+/// <summary>デリゲートの宣言シンボルの許可キーへの変換</summary>
 internal static class DelegateLedgerKey
 {
-    /// <summary>宣言シンボルから許可キーを作る</summary>
+    /// <summary>宣言シンボルからの許可キーの生成</summary>
     /// <param name="symbol">key 化する宣言 symbol</param>
     /// <returns><c>Kind::ContainingType::Member`Arity(ParameterCount)[::Name]</c> 形式の key</returns>
     internal static string Create(ISymbol symbol)
@@ -25,7 +25,7 @@ internal static class DelegateLedgerKey
         return $"{symbol.Kind}::{container}::{memberName}{declarationName}";
     }
 
-    /// <summary>宣言を含む型の完全なメタデータ名を作る</summary>
+    /// <summary>宣言を含む型の完全なメタデータ名の生成</summary>
     /// <param name="type">完全名を作る型</param>
     /// <returns>CLR canonical 形式の metadata 完全名</returns>
     private static string MetadataFullName(INamedTypeSymbol type)

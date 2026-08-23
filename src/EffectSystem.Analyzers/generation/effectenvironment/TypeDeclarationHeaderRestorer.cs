@@ -18,7 +18,7 @@ internal static class TypeDeclarationHeaderRestorer
             EffectEnvironmentNames.EscapeIdentifier(type.Name) +
             TypeParameters(type));
 
-    /// <summary>宣言アクセシビリティをC#構文へ変換する処理</summary>
+    /// <summary>宣言アクセシビリティを C# 構文へ変換する処理</summary>
     /// <param name="accessibility">型シンボルの宣言アクセシビリティ</param>
     /// <returns>型宣言へ書き込むアクセシビリティ</returns>
     private static string AccessibilityText(Accessibility accessibility) =>
@@ -55,7 +55,7 @@ internal static class TypeDeclarationHeaderRestorer
         return string.Join(" ", modifiers);
     }
 
-    /// <summary>型シンボルに対応するC#型キーワードの選択</summary>
+    /// <summary>型シンボルに対応する C# 型キーワードの選択</summary>
     /// <param name="type">キーワードを選ぶ型シンボル</param>
     /// <returns>record の形態を保った型キーワード</returns>
     private static string TypeKeyword(INamedTypeSymbol type)

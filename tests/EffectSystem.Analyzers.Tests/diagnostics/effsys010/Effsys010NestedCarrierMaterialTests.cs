@@ -8,7 +8,7 @@ namespace EffectSystem.Analyzers.Tests.Diagnostics.Effsys010;
 /// <summary>data carrier に入れ子になった能力 material の分類診断</summary>
 public sealed class Effsys010NestedCarrierMaterialTests
 {
-    /// <summary>型構造を再帰し、opaque な class の内部は検査しない</summary>
+    /// <summary>型構造を再帰し、opaque な class の内部は検査しないこと</summary>
     [Test]
     public async Task Effsys010_finds_capabilities_nested_in_carrier_types()
     {

@@ -6,7 +6,7 @@ namespace EffectSystem.Testing.Scanning;
 /// <summary>純粋核 source の semantic compilation</summary>
 internal sealed class PureCoreSourceCompilation
 {
-    /// <summary>検査対象のソースコードに適用するC#構文設定</summary>
+    /// <summary>検査対象のソースコードに適用する C# 構文設定</summary>
     private static readonly CSharpParseOptions ParseOptions =
         new(LanguageVersion.Preview);
 

@@ -6,7 +6,7 @@ namespace EffectSystem.Analyzers.Facts.RequirementType;
 /// <summary>正規 EffectSystem assembly から要求能力 marker を解決する処理</summary>
 internal static class EffectRequirementsMarkerResolver
 {
-    /// <summary>consumer では参照 symbol、本体では source symbol を返す</summary>
+    /// <summary>consumer では参照 symbol、本体では source symbol の返却</summary>
     /// <param name="compilation">marker を利用する compilation</param>
     /// <returns>正規 assembly に属する marker、または null</returns>
     internal static INamedTypeSymbol? Resolve(Compilation compilation)

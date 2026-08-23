@@ -9,7 +9,7 @@ namespace EffectSystem.Analyzers.Diagnostics.RequirementInclusion;
 /// <summary>能力実体宣言を含むパターンの照合器</summary>
 internal static class CapabilityPatternMaterialMatcher
 {
-    /// <summary>パターンが依存関係を提供する値の宣言を含むかを判定する</summary>
+    /// <summary>パターンが依存関係を提供する値の宣言を含むかの判定</summary>
     /// <param name="operation">検査する pattern operation</param>
     /// <param name="classifier">compilation 固有の契約 classifier</param>
     /// <returns>依存関係を提供する値を新しく宣言する場合は <c>true</c></returns>
