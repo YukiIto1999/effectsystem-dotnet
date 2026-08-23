@@ -3,16 +3,16 @@ using Microsoft.CodeAnalysis;
 
 namespace EffectSystem.Analyzers.Facts.RequirementType;
 
-/// <summary>.NETで定義された列挙、比較、値変換用interfaceのシンボルを保持する</summary>
-/// <param name="DataCarriers">列挙や値の読み取りに使うinterfaceのgeneric型定義</param>
-/// <param name="PurePolicies">比較や値変換に使うinterfaceのgeneric型定義</param>
-/// <param name="AsynchronousValues">非同期の結果を表す型のgeneric型定義</param>
+/// <summary>.NET で定義された列挙、比較、値変換用 interface のシンボルの保持</summary>
+/// <param name="DataCarriers">列挙や値の読み取りに使う interface の generic 型定義</param>
+/// <param name="PurePolicies">比較や値変換に使う interface の generic 型定義</param>
+/// <param name="AsynchronousValues">非同期の結果を表す型の generic 型定義</param>
 internal sealed record FrameworkInterfaceCatalog(
     ImmutableHashSet<INamedTypeSymbol> DataCarriers,
     ImmutableHashSet<INamedTypeSymbol> PurePolicies,
     ImmutableHashSet<INamedTypeSymbol> AsynchronousValues)
 {
-    /// <summary>コンパイルが参照する.NETのシンボルから一覧を作る</summary>
+    /// <summary>コンパイルが参照する .NET のシンボルからの一覧の作成</summary>
     /// <param name="compilation">型を解決する compilation</param>
     /// <returns>解決できた型だけを含む一覧</returns>
     internal static FrameworkInterfaceCatalog Create(

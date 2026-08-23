@@ -6,8 +6,8 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Diagnostics;
 
-/// <summary>副作用を実行できるデリゲートの使用を、DomainおよびApplicationのコードで検査する</summary>
-/// <remarks>戻り値が <c>void</c>、<c>Task</c>、<c>ValueTask</c> などのデリゲートを呼び出した場合、またはメソッドやコンストラクターへ渡した場合にEFFSYS013を報告する</remarks>
+/// <summary>副作用を実行できるデリゲートの使用の、Domain および Application のコードでの検査</summary>
+/// <remarks>戻り値が <c>void</c>、<c>Task</c>、<c>ValueTask</c> などのデリゲートを呼び出した場合、またはメソッドやコンストラクターへ渡した場合の EFFSYS013 の報告</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EffectShapedDelegateInvocationAnalyzer : DiagnosticAnalyzer
 {
@@ -20,11 +20,11 @@ public sealed class EffectShapedDelegateInvocationAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
 
-    /// <summary>このアナライザーが報告するEFFSYS013の診断情報を取得する</summary>
+    /// <summary>このアナライザーが報告する EFFSYS013 の診断情報の取得</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
         ImmutableArray.Create(Rule);
 
-    /// <summary>メソッド呼び出しとオブジェクト作成に対する解析処理を登録する</summary>
+    /// <summary>メソッド呼び出しとオブジェクト作成に対する解析処理の登録</summary>
     /// <param name="context">解析処理を登録するコンテキスト</param>
     public override void Initialize(AnalysisContext context)
     {
@@ -42,7 +42,7 @@ public sealed class EffectShapedDelegateInvocationAnalyzer : DiagnosticAnalyzer
         });
     }
 
-    /// <summary>デリゲートの呼び出しと引数への受け渡しを検査する</summary>
+    /// <summary>デリゲートの呼び出しと引数への受け渡しの検査</summary>
     /// <param name="context">呼出し operation の解析文脈</param>
     /// <param name="excludePureCoreEffectInvocations">診断対象外 project なら true</param>
     private static void AnalyzeInvocation(
@@ -73,7 +73,7 @@ public sealed class EffectShapedDelegateInvocationAnalyzer : DiagnosticAnalyzer
         ReportArguments(context, creation.Arguments, excludePureCoreEffectInvocations);
     }
 
-    /// <summary>副作用を実行できるデリゲートの直接呼び出しを報告する</summary>
+    /// <summary>副作用を実行できるデリゲートの直接呼び出しの報告</summary>
     /// <param name="context">診断を追加する解析文脈</param>
     /// <param name="method">呼出し対象の delegate メソッド</param>
     /// <param name="location">診断位置</param>
@@ -98,7 +98,7 @@ public sealed class EffectShapedDelegateInvocationAnalyzer : DiagnosticAnalyzer
             method.ContainingType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
     }
 
-    /// <summary>副作用を実行できるデリゲートを別のメソッドへ渡した位置を報告する</summary>
+    /// <summary>副作用を実行できるデリゲートを別のメソッドへ渡した位置の報告</summary>
     /// <param name="context">診断を追加する解析文脈</param>
     /// <param name="arguments">転送先へ渡された引数列</param>
     /// <param name="excludePureCoreEffectInvocations">診断対象外 project なら true</param>

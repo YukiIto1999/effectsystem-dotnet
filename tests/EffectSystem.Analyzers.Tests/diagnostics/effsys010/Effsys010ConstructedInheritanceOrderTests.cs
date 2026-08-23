@@ -8,7 +8,7 @@ namespace EffectSystem.Analyzers.Tests.Diagnostics.Effsys010;
 /// <summary>同じ generic base を異なる構築型で継承する方針の分類診断</summary>
 public sealed class Effsys010ConstructedInheritanceOrderTests
 {
-    /// <summary>安全型と能力型の継承順にかかわらず能力を報告する</summary>
+    /// <summary>安全型と能力型の継承順にかかわらず能力を報告すること</summary>
     [Test]
     public async Task Effsys010_checks_each_constructed_base_independently()
     {

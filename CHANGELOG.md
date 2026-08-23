@@ -1,21 +1,29 @@
-# 変更履歴
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/),
+and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
 ### Added
 
-- `WidenFailure` を追加した。失敗しない `Effect<..., Never, TValue>` を、利用側が扱う失敗型を持つ `Effect` として合成できる
-- `PurePolicyConformance` を追加した。利用側が定義した比較や値変換の interface について、実装箇所と利用箇所が許可された範囲に収まっているか検査できる
+- `WidenFailure`, which composes a never-failing `Effect<..., Never, TValue>` into an `Effect` with the consumer's failure type.
+- `PurePolicyConformance`, which checks that consumer-defined comparison and value-conversion interfaces are implemented and used only within the allowed scope.
 
 ### Changed
 
-- EFFSYS003、EFFSYS004、EFFSYS010、EFFSYS012 は、列挙、比較、同期的な値変換に使う interface を依存関係として報告しなくなった
-- EFFSYS010 は `IOrderedEnumerable<T>` と .NET の `IComparer<T>` 実装を拒否しなくなった
+- EFFSYS003, EFFSYS004, EFFSYS010, and EFFSYS012 no longer report interfaces used for enumeration, comparison, or synchronous value conversion as dependencies.
+- EFFSYS010 no longer rejects `IOrderedEnumerable<T>` or .NET `IComparer<T>` implementations.
+- The mutation-testing gate in `devenv shell verify` now runs [mutation-dotnet](../mutation-dotnet) instead of Stryker.NET.
 
-## 0.1.0
+## [0.1.0] - 2026-07-24
 
-tcs-ocr-beta から独立した最初のリリース。
+First release after becoming independent from tcs-ocr-beta.
 
-- 依存関係、失敗、成功値を型引数で表す `Effect` と実行APIを追加した
-- `Effect` の利用規則を検査する Roslyn Analyzer を追加した
-- Analyzerだけでは確認できないプロジェクト構造を検査する Testing API を追加した
+### Added
+
+- `Effect` and the execution API, expressing dependencies, failures, and success values as type parameters.
+- Roslyn analyzers that check the usage rules of `Effect`.
+- The Testing API that checks project structure the analyzers alone cannot confirm.

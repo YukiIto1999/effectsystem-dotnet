@@ -60,7 +60,7 @@ public sealed class Effsys010NestedConstructedPolicyTests
         }
         """;
 
-    /// <summary>outer の型引数と original constraint に含む能力を報告する</summary>
+    /// <summary>outer の型引数と original constraint に含む能力の報告</summary>
     [Test]
     public async Task Effsys010_checks_constructed_containing_type_surface()
     {
@@ -80,7 +80,7 @@ public sealed class Effsys010NestedConstructedPolicyTests
             "containingCapability,nestedConstraint,substitutedMember");
     }
 
-    /// <summary>member 型の constructed outer に隠れた能力を報告する</summary>
+    /// <summary>member 型の constructed outer に隠れた能力の報告</summary>
     [Test]
     public async Task Effsys010_checks_constructed_containing_types_in_policy_members()
     {
@@ -119,7 +119,7 @@ public sealed class Effsys010NestedConstructedPolicyTests
             CancellationToken.None)).IsEqualTo("policy");
     }
 
-    /// <summary>型を収容するだけの non-generic outer interface を許可する</summary>
+    /// <summary>型を収容するだけの non-generic outer interface の許可</summary>
     [Test]
     public async Task Effsys010_allows_non_generic_containing_interfaces_in_policy_members()
     {

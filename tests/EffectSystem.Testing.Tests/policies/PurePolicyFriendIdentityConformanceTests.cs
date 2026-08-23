@@ -10,7 +10,7 @@ namespace EffectSystem.Testing.Tests.Policies;
 /// <summary>friend assembly の完全 identity 閉包</summary>
 public sealed class PurePolicyFriendIdentityConformanceTests
 {
-    /// <summary>署名 owner は friend の完全公開鍵を候補 assembly と照合する</summary>
+    /// <summary>署名 owner は friend の完全公開鍵を候補 assembly と照合すること</summary>
     [Test]
     public async Task Signed_friend_requires_the_exact_full_public_key()
     {
@@ -34,7 +34,7 @@ public sealed class PurePolicyFriendIdentityConformanceTests
             Identity("Probe.Friend", key))).IsFalse();
     }
 
-    /// <summary>unsigned friend は候補の署名を問わず単純名で照合する</summary>
+    /// <summary>unsigned friend は候補の署名を問わず単純名で照合すること</summary>
     [Test]
     public async Task Unsigned_friend_uses_simple_name_and_rejects_qualified_identities()
     {
@@ -69,7 +69,7 @@ public sealed class PurePolicyFriendIdentityConformanceTests
             new AssemblyName("Probe.Friend"))).IsFalse();
     }
 
-    /// <summary>unsigned owner の単純名 IVT は signed project を閉包内とみなす</summary>
+    /// <summary>unsigned owner の単純名 IVT は signed project を閉包内とみなすこと</summary>
     [Test]
     public async Task Contract_violations_accept_signed_project_for_unsigned_friend_reference()
     {
@@ -96,7 +96,7 @@ public sealed class PurePolicyFriendIdentityConformanceTests
         await Assert.That(violations).IsEmpty();
     }
 
-    /// <summary>同じ単純名でも公開鍵が異なる friend project を拒否する</summary>
+    /// <summary>同じ単純名でも公開鍵が異なる friend project の拒否</summary>
     [Test]
     public async Task Contract_violations_reject_friend_with_mismatched_full_public_key()
     {

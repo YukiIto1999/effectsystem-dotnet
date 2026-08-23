@@ -3,7 +3,7 @@ using System.Collections.Immutable;
 
 namespace EffectSystem.Analyzers.Diagnostics.PrimitiveEffectCall;
 
-/// <summary>環境変数や現在の作業ディレクトリなど、プロセスの共有状態へアクセスする操作を判定する</summary>
+/// <summary>環境変数や現在の作業ディレクトリなど、プロセスの共有状態へアクセスする操作の判定</summary>
 internal static class AmbientStateEffectClassifier
 {
     /// <summary>Environment の周辺状態操作を識別するメソッド名集合</summary>

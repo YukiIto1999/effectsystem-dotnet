@@ -2,7 +2,7 @@ using EffectSystem.Testing.Scanning;
 
 namespace EffectSystem.Testing.Delegates;
 
-/// <summary>副作用を許可しない名前空間にあるデリゲートの宣言と、検査対象ソース外のデリゲート参照を許可リストと照合する</summary>
+/// <summary>副作用を許可しない名前空間にあるデリゲートの宣言と、検査対象ソース外のデリゲート参照の、許可リストとの照合</summary>
 public static class DelegateLedgerConformance
 {
     /// <summary>宣言の許可リスト違反に付けるメッセージ</summary>
@@ -13,14 +13,14 @@ public static class DelegateLedgerConformance
     private const string UseSiteMessage =
         "純粋核が参照する宣言面走査外の値返し delegate seam を use-site 台帳と一致させること。";
 
-    /// <summary><c>Effect</c> を返さないデリゲート型を含む宣言を、許可リストと照合する</summary>
+    /// <summary><c>Effect</c> を返さないデリゲート型を含む宣言の、許可リストとの照合</summary>
     /// <remarks>
-    /// Domain、Application、追加指定した名前空間のフィールド、ローカル変数、イベント、メソッド、デリゲート、パラメーター、プロパティ、パターンなどを検査する。
+    /// Domain、Application、追加指定した名前空間のフィールド、ローカル変数、イベント、メソッド、デリゲート、パラメーター、プロパティ、パターンなどが検査対象。
     /// デリゲートの呼び出し内容と参照先アセンブリのメソッド本体は検査しない。
     /// </remarks>
     /// <param name="scan">ソースファイル、参照アセンブリ、検査対象の名前空間を指定する設定</param>
     /// <param name="allowedDeclarationKeys"><c>Kind::ContainingType::Member`Arity(ParameterCount)[::Name]</c> 形式で許可する宣言キー</param>
-    /// <returns>許可リストにない宣言と、ソース内で使われていない許可キー。重複を除き、序数順で返す</returns>
+    /// <returns>許可リストにない宣言と、ソース内で使われていない許可キー。重複を除いた序数順</returns>
     public static IReadOnlyList<string> DeclarationViolations(
         PureCoreSourceScan scan,
         IEnumerable<string> allowedDeclarationKeys)
@@ -41,15 +41,15 @@ public static class DelegateLedgerConformance
         return Stable(violations);
     }
 
-    /// <summary>検査対象ソースの外で宣言された、同期的に値を返すデリゲートの参照を許可リストと照合する</summary>
+    /// <summary>検査対象ソースの外で宣言された、同期的に値を返すデリゲートの参照の、許可リストとの照合</summary>
     /// <remarks>
     /// <c>void</c>、<c>Task</c>、<c>ValueTask</c>、<c>Effect</c> を返すデリゲートは対象外。
     /// Domain、Application、追加指定した名前空間の参照箇所だけを検査し、<c>nameof</c> 内の参照、直接呼び出すメソッド名、参照先のメソッド本体は検査しない。
-    /// 許可理由の文字列は検証せず、辞書のキーだけを照合に使う。
+    /// 許可理由の文字列は検証せず、辞書のキーだけを照合に使用。
     /// </remarks>
     /// <param name="scan">ソースファイル、参照アセンブリ、検査対象の名前空間を指定する設定</param>
     /// <param name="allowedUseSiteJustifications"><c>Kind::ContainingType::Member`Arity(ParameterCount)[::Name]</c> 形式の参照先キーと許可理由</param>
-    /// <returns>許可リストにない参照と、ソース内で使われていない許可キー。重複を除き、序数順で返す</returns>
+    /// <returns>許可リストにない参照と、ソース内で使われていない許可キー。重複を除いた序数順</returns>
     public static IReadOnlyList<string> UseSiteViolations(
         PureCoreSourceScan scan,
         IReadOnlyDictionary<string, string> allowedUseSiteJustifications)

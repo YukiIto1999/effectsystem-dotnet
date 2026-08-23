@@ -5,8 +5,8 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Diagnostics.CapturedRequirementBypass;
-/// <summary>クロージャーに捕捉した依存関係によって、<c>Effect</c> の依存関係型を省略していないか検査する</summary>
-/// <remarks>DomainおよびApplicationのコードで、インターフェース型の値を捕捉した <c>Effect</c> が <c>NoRequirements</c> を使う場合にEFFSYS004を報告する</remarks>
+/// <summary>クロージャーに捕捉した依存関係によって、<c>Effect</c> の依存関係型を省略していないかの検査</summary>
+/// <remarks>Domain および Application のコードで、インターフェース型の値を捕捉した <c>Effect</c> が <c>NoRequirements</c> を使う場合の EFFSYS004 の報告</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class CapturedRequirementBypassAnalyzer : DiagnosticAnalyzer
 {
@@ -20,10 +20,10 @@ public sealed class CapturedRequirementBypassAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
-    /// <summary>このアナライザーが報告するEFFSYS004の診断情報を取得する</summary>
+    /// <summary>このアナライザーが報告する EFFSYS004 の診断情報の取得</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
 
-    /// <summary>匿名関数、メソッド呼び出し、メソッド参照、デリゲート定義に対する解析処理を登録する</summary>
+    /// <summary>匿名関数、メソッド呼び出し、メソッド参照、デリゲート定義に対する解析処理の登録</summary>
     /// <param name="context">解析処理を登録するコンテキスト</param>
     public override void Initialize(AnalysisContext context)
     {

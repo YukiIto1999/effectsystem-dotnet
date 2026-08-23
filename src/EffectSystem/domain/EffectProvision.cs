@@ -3,7 +3,7 @@ namespace EffectSystem.Domain;
 /// <summary><c>Effect</c> に実行時の依存関係を設定する拡張メソッド</summary>
 public static class EffectProvision
 {
-    /// <summary>必要な依存関係を設定し、追加の依存関係を要求しない <c>Effect</c> を返す</summary>
+    /// <summary>必要な依存関係を設定し、追加の依存関係を要求しない <c>Effect</c> の返却</summary>
     /// <typeparam name="TRequirements">実行に必要な依存関係を提供する型</typeparam>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <typeparam name="TValue">成功の値の型</typeparam>

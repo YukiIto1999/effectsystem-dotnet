@@ -6,13 +6,13 @@ using static EffectSystem.Analyzers.Facts.StorageMutability.StorageMutabilityFac
 
 namespace EffectSystem.Analyzers.Diagnostics.PrimitiveEffectCall;
 
-/// <summary>副作用を直接実行する操作を分類し、診断する</summary>
+/// <summary>副作用を直接実行する操作の分類と診断</summary>
 /// <param name="rule">副作用の直接実行に対する診断規則</param>
 /// <param name="mutableGlobals">可変グローバル解析の compilation 状態</param>
 internal sealed class PrimitiveEffectOperationAnalyzer(
     DiagnosticDescriptor rule, MutableGlobalCompilationState mutableGlobals)
 {
-    /// <summary>副作用を直接実行するメソッド呼び出しかを検査する</summary>
+    /// <summary>副作用を直接実行するメソッド呼び出しかの検査</summary>
     /// <param name="context">invocation operation の解析文脈</param>
     internal void AnalyzeInvocation(OperationAnalysisContext context)
     {
@@ -23,7 +23,7 @@ internal sealed class PrimitiveEffectOperationAnalyzer(
             Report(context, invocation.Syntax.GetLocation(), description);
     }
 
-    /// <summary>副作用を直接実行するメソッドの参照かを検査する</summary>
+    /// <summary>副作用を直接実行するメソッドの参照かの検査</summary>
     /// <param name="context">method reference operation の解析文脈</param>
     internal void AnalyzeMethodReference(OperationAnalysisContext context)
     {
@@ -34,7 +34,7 @@ internal sealed class PrimitiveEffectOperationAnalyzer(
             Report(context, reference.Syntax.GetLocation(), description);
     }
 
-    /// <summary>副作用を伴うプロパティ参照かを検査する</summary>
+    /// <summary>副作用を伴うプロパティ参照かの検査</summary>
     /// <param name="context">property reference operation の解析文脈</param>
     internal void AnalyzePropertyReference(OperationAnalysisContext context)
     {
@@ -113,7 +113,7 @@ internal sealed class PrimitiveEffectOperationAnalyzer(
         Report(context, creation.Syntax.GetLocation(), "new " + creation.Type!.ToDisplayString() + "()");
     }
 
-    /// <summary>副作用を直接実行する操作の位置へ診断を追加する</summary>
+    /// <summary>副作用を直接実行する操作の位置への診断の追加</summary>
     /// <param name="context">診断を追加する解析文脈</param>
     /// <param name="location">副作用を直接実行する操作の位置</param>
     /// <param name="description">診断に表示する操作名</param>

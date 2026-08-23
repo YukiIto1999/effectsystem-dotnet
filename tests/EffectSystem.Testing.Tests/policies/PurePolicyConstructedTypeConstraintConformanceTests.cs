@@ -10,7 +10,7 @@ public sealed class PurePolicyConstructedTypeConstraintConformanceTests
 {
     private const string Assembly = "EffectSystem.Testing.PurePolicySourceProbe";
 
-    /// <summary>具象型引数で隠れた能力 constraint を拒否する</summary>
+    /// <summary>具象型引数で隠れた能力 constraint の拒否</summary>
     [Test]
     public async Task Declaration_violations_reject_member_type_constraints()
     {

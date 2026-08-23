@@ -13,7 +13,7 @@ namespace EffectSystem.Testing.Tests.Scanning;
 /// <summary>source 走査指定の公開 API 互換性</summary>
 public sealed class PureCoreSourceScanCompatibilityTests
 {
-    /// <summary>旧 scan を delegate、reflection、unsafe の既存適合判定で利用できる</summary>
+    /// <summary>旧 scan を delegate、reflection、unsafe の既存適合判定で利用できること</summary>
     [Test]
     public async Task Legacy_constructor_remains_usable_by_existing_conformance()
     {
@@ -38,7 +38,7 @@ public sealed class PureCoreSourceScanCompatibilityTests
             .IsEqualTo("EffectSystem.Testing.PureCoreSourceScan");
     }
 
-    /// <summary>旧 scan の仮 assembly 名を純粋方針 identity として受理しない</summary>
+    /// <summary>旧 scan の仮 assembly 名を純粋方針 identity として受理しないこと</summary>
     [Test]
     public async Task Pure_policy_conformance_requires_explicit_assembly_identity()
     {

@@ -8,7 +8,7 @@ namespace EffectSystem.Analyzers.Tests.Diagnostics.Effsys010;
 /// <summary>要求能力 marker の assembly 帰属に関する分類診断</summary>
 public sealed class Effsys010RequirementsMarkerSpoofingTests
 {
-    /// <summary>consumer source が偽装した marker の能力 member を報告する</summary>
+    /// <summary>consumer source が偽装した marker の能力 member の報告</summary>
     [Test]
     public async Task Effsys010_rejects_source_owned_requirements_marker_spoof()
     {
@@ -44,7 +44,7 @@ public sealed class Effsys010RequirementsMarkerSpoofingTests
             CancellationToken.None)).IsEqualTo("spoofedMarker");
     }
 
-    /// <summary>consumer が参照する正規 marker 自体は能力として報告しない</summary>
+    /// <summary>consumer が参照する正規 marker 自体は能力として報告しないこと</summary>
     [Test]
     public async Task Effsys010_accepts_referenced_requirements_marker()
     {
@@ -67,7 +67,7 @@ public sealed class Effsys010RequirementsMarkerSpoofingTests
             diagnostic => diagnostic.Id == "EFFSYS010")).IsEqualTo(0);
     }
 
-    /// <summary>EffectSystem 本体を解析するときだけ本体 source marker を受理する</summary>
+    /// <summary>EffectSystem 本体を解析するときだけの本体 source marker の受理</summary>
     [Test]
     public async Task Effsys010_accepts_definition_source_requirements_marker()
     {

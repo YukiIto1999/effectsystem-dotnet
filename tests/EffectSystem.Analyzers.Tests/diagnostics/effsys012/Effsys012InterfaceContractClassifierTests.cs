@@ -8,7 +8,7 @@ namespace EffectSystem.Analyzers.Tests.Diagnostics.Effsys012;
 /// <summary>durable storage における interface contract の分類診断</summary>
 public sealed class Effsys012InterfaceContractClassifierTests
 {
-    /// <summary>純粋方針を可変 durable storage の検査対象へ残す</summary>
+    /// <summary>純粋方針を可変 durable storage の検査対象へ残すこと</summary>
     [Test]
     public async Task Effsys012_checks_mutable_pure_policy_storage()
     {

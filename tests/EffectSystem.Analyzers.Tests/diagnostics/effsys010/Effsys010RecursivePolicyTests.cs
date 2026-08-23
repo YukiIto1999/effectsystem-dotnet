@@ -8,7 +8,7 @@ namespace EffectSystem.Analyzers.Tests.Diagnostics.Effsys010;
 /// <summary>再帰する値 delegate 面を持つ純粋方針の分類診断</summary>
 public sealed class Effsys010RecursivePolicyTests
 {
-    /// <summary>循環する同期値 delegate 面を有限に判定する</summary>
+    /// <summary>循環する同期値 delegate 面の有限な判定</summary>
     [Test]
     public async Task Effsys010_allows_recursive_value_delegate_policy()
     {

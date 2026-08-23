@@ -18,7 +18,7 @@ public sealed class PurePolicySourceConformanceTests
         "value:global::Probe.Domain.IScorePolicy," +
         "value:global::System.Collections.Generic.IComparer<global::System.Int32>)";
 
-    /// <summary>source-owned policy と framework comparer の全宣言を台帳化する</summary>
+    /// <summary>source-owned policy と framework comparer の全宣言の台帳化</summary>
     [Test]
     public async Task Declaration_violations_inventory_policy_and_comparer_seams()
     {
@@ -33,7 +33,7 @@ public sealed class PurePolicySourceConformanceTests
         await Assert.That(violations).IsEmpty();
     }
 
-    /// <summary>同じ宣言の台帳 key を source の相対 path から独立させる</summary>
+    /// <summary>同じ宣言の台帳 key の、source の相対 path からの独立</summary>
     [Test]
     public async Task Declaration_ledger_keys_are_independent_of_relative_source_paths()
     {
@@ -57,7 +57,7 @@ public sealed class PurePolicySourceConformanceTests
         await Assert.That(firstViolations.Concat(secondViolations)).IsEmpty();
     }
 
-    /// <summary>宣言面走査外の policy と comparer 参照を台帳化する</summary>
+    /// <summary>宣言面走査外の policy と comparer 参照の台帳化</summary>
     [Test]
     public async Task Use_site_violations_inventory_external_policy_and_comparer_surfaces()
     {
@@ -77,7 +77,7 @@ public sealed class PurePolicySourceConformanceTests
         await Assert.That(violations).IsEmpty();
     }
 
-    /// <summary>宣言台帳と use-site 台帳の空理由と stale key を拒否する</summary>
+    /// <summary>宣言台帳と use-site 台帳の空理由と stale key の拒否</summary>
     [Test]
     public async Task Source_violations_reject_empty_justifications_and_stale_keys()
     {
@@ -100,7 +100,7 @@ public sealed class PurePolicySourceConformanceTests
             violation.Contains("根拠なし", StringComparison.Ordinal))).IsEqualTo(2);
     }
 
-    /// <summary>自身を値引数に取る方針を有限に分類する</summary>
+    /// <summary>自身を値引数に取る方針の有限な分類</summary>
     [Test]
     public async Task Declaration_violations_classify_recursive_policy_surfaces_finitely()
     {
@@ -123,7 +123,7 @@ public sealed class PurePolicySourceConformanceTests
         await Assert.That(violations).IsEmpty();
     }
 
-    /// <summary>構築済み outer の型引数にある方針を宣言面で検出する</summary>
+    /// <summary>構築済み outer の型引数にある方針の宣言面での検出</summary>
     [Test]
     public async Task Declaration_violations_traverse_constructed_containing_types()
     {
@@ -139,7 +139,7 @@ public sealed class PurePolicySourceConformanceTests
             violation.Contains("台帳外", StringComparison.Ordinal))).IsEqualTo(2);
     }
 
-    /// <summary>構築済み outer の型引数にある方針を走査外参照で検出する</summary>
+    /// <summary>構築済み outer の型引数にある方針の走査外参照での検出</summary>
     [Test]
     public async Task Use_site_violations_traverse_constructed_containing_types()
     {
@@ -155,7 +155,7 @@ public sealed class PurePolicySourceConformanceTests
             violation.Contains("台帳外", StringComparison.Ordinal))).IsEqualTo(1);
     }
 
-    /// <summary>member 型の constructed outer に能力を隠す方針を拒否する</summary>
+    /// <summary>member 型の constructed outer に能力を隠す方針の拒否</summary>
     [Test]
     public async Task Declaration_violations_reject_capabilities_in_member_containing_types()
     {
@@ -177,7 +177,7 @@ public sealed class PurePolicySourceConformanceTests
             violation.Contains("未使用台帳", StringComparison.Ordinal))).IsEqualTo(1);
     }
 
-    /// <summary>non-generic outer interface を持つ member 型を方針面として許可する</summary>
+    /// <summary>non-generic outer interface を持つ member 型の方針面としての許可</summary>
     [Test]
     public async Task Declaration_violations_allow_non_generic_containing_interfaces()
     {

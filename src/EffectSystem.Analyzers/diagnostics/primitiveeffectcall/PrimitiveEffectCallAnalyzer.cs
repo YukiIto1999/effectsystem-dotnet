@@ -4,8 +4,8 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Diagnostics.PrimitiveEffectCall;
-/// <summary>時刻、乱数、入出力、外部通信などの副作用を、DomainおよびApplicationのコードから直接実行していないか検査する</summary>
-/// <remarks>対象となるメソッド、プロパティ、フィールド、イベント、コンストラクターの使用にEFFSYS001を報告する</remarks>
+/// <summary>時刻、乱数、入出力、外部通信などの副作用を、Domain および Application のコードから直接実行していないかの検査</summary>
+/// <remarks>対象となるメソッド、プロパティ、フィールド、イベント、コンストラクターの使用への EFFSYS001 の報告</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class PrimitiveEffectCallAnalyzer : DiagnosticAnalyzer
 {
@@ -19,10 +19,10 @@ public sealed class PrimitiveEffectCallAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
-    /// <summary>このアナライザーが報告するEFFSYS001の診断情報を取得する</summary>
+    /// <summary>このアナライザーが報告する EFFSYS001 の診断情報の取得</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
 
-    /// <summary>副作用を直接実行する操作に対する解析処理を登録する</summary>
+    /// <summary>副作用を直接実行する操作に対する解析処理の登録</summary>
     /// <param name="context">解析処理を登録するコンテキスト</param>
     public override void Initialize(AnalysisContext context)
     {

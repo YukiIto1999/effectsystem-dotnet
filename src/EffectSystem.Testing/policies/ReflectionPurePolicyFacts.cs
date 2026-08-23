@@ -3,14 +3,14 @@ using System.Reflection;
 
 namespace EffectSystem.Testing.Policies;
 
-/// <summary>リフレクションで取得した型が、同期的な値変換インターフェースかを判定する</summary>
+/// <summary>リフレクションで取得した型が、同期的な値変換インターフェースかの判定</summary>
 [SuppressMessage(
     "Security",
     "S3011",
     Justification = "型を実行せず internal contract の宣言面を閉包検査するため")]
 internal sealed class ReflectionPurePolicyFacts(IReadOnlySet<Assembly> sourceAssemblies)
 {
-    /// <summary>利用側で定義された型がAnalyzerと同じ比較・値変換の条件を満たすかを判定する</summary>
+    /// <summary>利用側で定義された型が Analyzer と同じ比較・値変換の条件を満たすかの判定</summary>
     internal bool IsPurePolicy(Type type) =>
         IsPurePolicy(type, new Traversal());
 

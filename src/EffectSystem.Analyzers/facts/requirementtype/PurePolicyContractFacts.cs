@@ -4,7 +4,7 @@ using static EffectSystem.Analyzers.Facts.AnalyzerScope;
 
 namespace EffectSystem.Analyzers.Facts.RequirementType;
 
-/// <summary>ソースコードで定義されたインターフェースが、同期的な値変換だけを公開するか判定する</summary>
+/// <summary>ソースコードで定義されたインターフェースが、同期的な値変換だけを公開するかの判定</summary>
 internal sealed class PurePolicyContractFacts(
     FrameworkInterfaceCatalog framework,
     INamedTypeSymbol? effectType)
@@ -24,7 +24,7 @@ internal sealed class PurePolicyContractFacts(
             isCapabilityContract,
             new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default));
 
-    /// <summary>継承の循環を避けながら比較・値変換用interfaceの条件を再帰的に判定する</summary>
+    /// <summary>継承の循環を避けながら比較・値変換用 interface の条件の再帰的な判定</summary>
     private bool IsPurePolicyContract(
         INamedTypeSymbol type,
         Func<ITypeSymbol, bool> isCapabilityContract,

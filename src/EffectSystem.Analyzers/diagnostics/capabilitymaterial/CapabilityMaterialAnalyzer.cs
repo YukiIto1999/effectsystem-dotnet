@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Diagnostics.CapabilityMaterial;
 
-/// <summary>依存関係を提供する値や副作用を実行できるデリゲートを、DomainおよびApplicationのコードが保持していないか検査する</summary>
+/// <summary>依存関係を提供する値や副作用を実行できるデリゲートを、Domain および Application のコードが保持していないかの検査</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class CapabilityMaterialAnalyzer : DiagnosticAnalyzer
 {
@@ -21,10 +21,10 @@ public sealed class CapabilityMaterialAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
-    /// <summary>このアナライザーが報告するEFFSYS010の診断情報を取得する</summary>
+    /// <summary>このアナライザーが報告する EFFSYS010 の診断情報の取得</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
 
-    /// <summary>フィールド、プロパティ、パラメーター、ローカル変数、パターンに対する解析処理を登録する</summary>
+    /// <summary>フィールド、プロパティ、パラメーター、ローカル変数、パターンに対する解析処理の登録</summary>
     /// <param name="context">解析処理を登録するコンテキスト</param>
     public override void Initialize(AnalysisContext context)
     {

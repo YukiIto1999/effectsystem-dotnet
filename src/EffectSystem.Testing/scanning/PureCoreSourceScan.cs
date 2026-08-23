@@ -3,9 +3,9 @@ using System.Collections.ObjectModel;
 
 namespace EffectSystem.Testing.Scanning;
 
-/// <summary>ソースコード検査で使うファイル範囲、アセンブリ名、参照アセンブリ、対象名前空間を指定する</summary>
+/// <summary>ソースコード検査で使うファイル範囲、アセンブリ名、参照アセンブリ、対象名前空間の指定</summary>
 /// <remarks>
-/// ソースルート以下の <c>*.cs</c> を再帰的に読み、除外するパス要素を含むファイルを省く。
+/// ソースルート以下の <c>*.cs</c> を再帰的に読み、除外するパス要素を含むファイルは対象外。
 /// 参照アセンブリはシンボル解決にだけ使い、そのメソッド本体は検査しない。
 /// </remarks>
 public sealed record PureCoreSourceScan
@@ -24,14 +24,14 @@ public sealed record PureCoreSourceScan
         global using System.Threading.Tasks;
         """;
 
-    /// <summary>アセンブリ名を指定せずにソースコードの検査範囲を作る</summary>
+    /// <summary>アセンブリ名を指定せずにソースコードの検査範囲を構築</summary>
     /// <remarks>宣言キーに実際のアセンブリ名が必要なポリシー検査では使用できない</remarks>
     /// <param name="repoRoot">相対パスの基準と、違反表示の基準にするリポジトリのルートディレクトリ</param>
-    /// <param name="sourceRoots">C#ファイルを再帰的に検索するディレクトリ。相対パスは <paramref name="repoRoot"/> を基準に解決する</param>
-    /// <param name="excludedPathSegments">一致するパス要素を1つでも含むファイルを検査から除外する名前</param>
-    /// <param name="referenceAssemblyPaths">Roslynのシンボル解決へ追加するアセンブリファイル</param>
-    /// <param name="additionalPureNamespaces">Domain、Applicationに加えて検査する名前空間。子名前空間も対象にする</param>
-    /// <param name="globalUsings">検査用コンパイルへ追加するglobal using。既定値はMicrosoft.NET.Sdkの暗黙のusing</param>
+    /// <param name="sourceRoots">C# ファイルを再帰的に検索するディレクトリ。相対パスは <paramref name="repoRoot"/> を基準に解決</param>
+    /// <param name="excludedPathSegments">一致するパス要素を 1 つでも含むファイルを検査から除外する名前</param>
+    /// <param name="referenceAssemblyPaths">Roslyn のシンボル解決へ追加するアセンブリファイル</param>
+    /// <param name="additionalPureNamespaces">Domain、Application に加えて検査する名前空間。子名前空間も対象</param>
+    /// <param name="globalUsings">検査用コンパイルへ追加する global using。既定値は Microsoft.NET.Sdk の暗黙の using</param>
     public PureCoreSourceScan(
         string repoRoot,
         IEnumerable<string> sourceRoots,
@@ -51,14 +51,14 @@ public sealed record PureCoreSourceScan
     {
     }
 
-    /// <summary>アセンブリ名を含むソースコードの検査範囲を作る</summary>
+    /// <summary>アセンブリ名を含むソースコードの検査範囲を構築</summary>
     /// <param name="repoRoot">相対パスの基準と、違反表示の基準にするリポジトリのルートディレクトリ</param>
     /// <param name="assemblyName">宣言キーと検査用コンパイルに使うアセンブリの単純名</param>
-    /// <param name="sourceRoots">C#ファイルを再帰的に検索するディレクトリ。相対パスは <paramref name="repoRoot"/> を基準に解決する</param>
-    /// <param name="excludedPathSegments">一致するパス要素を1つでも含むファイルを検査から除外する名前</param>
-    /// <param name="referenceAssemblyPaths">Roslynのシンボル解決へ追加するアセンブリファイル</param>
-    /// <param name="additionalPureNamespaces">Domain、Applicationに加えて検査する名前空間。子名前空間も対象にする</param>
-    /// <param name="globalUsings">検査用コンパイルへ追加するglobal using。既定値はMicrosoft.NET.Sdkの暗黙のusing</param>
+    /// <param name="sourceRoots">C# ファイルを再帰的に検索するディレクトリ。相対パスは <paramref name="repoRoot"/> を基準に解決</param>
+    /// <param name="excludedPathSegments">一致するパス要素を 1 つでも含むファイルを検査から除外する名前</param>
+    /// <param name="referenceAssemblyPaths">Roslyn のシンボル解決へ追加するアセンブリファイル</param>
+    /// <param name="additionalPureNamespaces">Domain、Application に加えて検査する名前空間。子名前空間も対象</param>
+    /// <param name="globalUsings">検査用コンパイルへ追加する global using。既定値は Microsoft.NET.Sdk の暗黙の using</param>
     public PureCoreSourceScan(
         string repoRoot,
         string assemblyName,
@@ -112,13 +112,13 @@ public sealed record PureCoreSourceScan
     public string RepoRoot { get; }
 
     /// <summary>検査対象プロジェクトのアセンブリ単純名</summary>
-    /// <value>Roslynコンパイルと宣言キーに使う名前</value>
+    /// <value>Roslyn コンパイルと宣言キーに使う名前</value>
     public string AssemblyName { get; }
 
     /// <summary>呼び出し側が実 assembly identity を明示したか</summary>
     internal bool HasExplicitAssemblyIdentity { get; }
 
-    /// <summary>C#ファイルを再帰的に検索するディレクトリ</summary>
+    /// <summary>C# ファイルを再帰的に検索するディレクトリ</summary>
     /// <value>指定順を保った読み取り専用の一覧</value>
     public IReadOnlyList<string> SourceRoots { get; }
 
@@ -126,15 +126,15 @@ public sealed record PureCoreSourceScan
     /// <value>序数比較する読み取り専用の集合</value>
     public IReadOnlySet<string> ExcludedPathSegments { get; }
 
-    /// <summary>Roslynのシンボル解決へ追加するアセンブリファイル</summary>
+    /// <summary>Roslyn のシンボル解決へ追加するアセンブリファイル</summary>
     /// <value>指定順を保った読み取り専用の一覧</value>
     public IReadOnlyList<string> ReferenceAssemblyPaths { get; }
 
-    /// <summary>Domain、Applicationに加えて検査する名前空間</summary>
+    /// <summary>Domain、Application に加えて検査する名前空間</summary>
     /// <value>完全一致した名前空間とその子名前空間に適用する接頭辞の集合</value>
     public IReadOnlySet<string> AdditionalPureNamespaces { get; }
 
-    /// <summary>検査用コンパイルへ追加するglobal using</summary>
-    /// <value>1つの追加構文木として解析するC#コード</value>
+    /// <summary>検査用コンパイルへ追加する global using</summary>
+    /// <value>1 つの追加構文木として解析する C# コード</value>
     public string GlobalUsings { get; }
 }

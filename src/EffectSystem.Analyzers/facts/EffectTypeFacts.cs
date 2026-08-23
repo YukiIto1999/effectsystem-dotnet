@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis;
 namespace EffectSystem.Analyzers.Facts;
 
 /// <summary>Effect 型と効果実行 delegate のシンボル判定</summary>
-/// <remarks>型情報を失う変換、直接実行、低水準な作成API、副作用を実行できるデリゲートを判定する</remarks>
+/// <remarks>型情報を失う変換、直接実行、低水準な作成 API、副作用を実行できるデリゲートの判定</remarks>
 internal static class EffectTypeFacts
 {
     /// <summary>内部実行点の所有元を識別する assembly 名</summary>

@@ -9,8 +9,8 @@ using static EffectSystem.Analyzers.Facts.AnalyzerScope;
 using static EffectSystem.Analyzers.Facts.StorageMutability.StorageMutabilityFacts;
 
 namespace EffectSystem.Analyzers.Diagnostics.MutableDurableStorage;
-/// <summary>DomainおよびApplicationのコードが、フィールドやプロパティなどに可変状態を保持していないか検査する</summary>
-/// <remarks>再代入できるフィールド、書き換え可能なプロパティやイベント、書き込まれるプライマリコンストラクターパラメーターにEFFSYS012を報告する</remarks>
+/// <summary>Domain および Application のコードが、フィールドやプロパティなどに可変状態を保持していないかの検査</summary>
+/// <remarks>再代入できるフィールド、書き換え可能なプロパティやイベント、書き込まれるプライマリコンストラクターパラメーターへの EFFSYS012 の報告</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class MutableDurableStorageAnalyzer : DiagnosticAnalyzer
 {
@@ -24,10 +24,10 @@ public sealed class MutableDurableStorageAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
-    /// <summary>このアナライザーが報告するEFFSYS012の診断情報を取得する</summary>
+    /// <summary>このアナライザーが報告する EFFSYS012 の診断情報の取得</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
 
-    /// <summary>フィールド、プロパティ、イベント、プライマリコンストラクターに対する解析処理を登録する</summary>
+    /// <summary>フィールド、プロパティ、イベント、プライマリコンストラクターに対する解析処理の登録</summary>
     /// <param name="context">解析処理を登録するコンテキスト</param>
     public override void Initialize(AnalysisContext context)
     {
@@ -63,7 +63,7 @@ public sealed class MutableDurableStorageAnalyzer : DiagnosticAnalyzer
     }
 
 
-    /// <summary>DomainまたはApplicationにあるフィールド、プロパティ、イベントを記録する</summary>
+    /// <summary>Domain または Application にあるフィールド、プロパティ、イベントの記録</summary>
     /// <param name="context">宣言 symbol の解析文脈</param>
     /// <param name="candidates">宣言候補の格納先</param>
     private static void RecordPureCoreDurableStorageCandidate(
@@ -74,7 +74,7 @@ public sealed class MutableDurableStorageAnalyzer : DiagnosticAnalyzer
             candidates.TryAdd(context.Symbol, 0);
     }
 
-    /// <summary>記録した宣言から可変状態を保持するものを診断する</summary>
+    /// <summary>記録した宣言から可変状態を保持するものの診断</summary>
     /// <param name="context">compilation 終了時の解析文脈</param>
     /// <param name="candidates">検査対象の宣言候補</param>
     /// <param name="frozenJsonOptionsPublishers">凍結済み設定を公開する宣言集合</param>
@@ -108,7 +108,7 @@ public sealed class MutableDurableStorageAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    /// <summary>可変状態を保持する宣言位置へ診断を追加する</summary>
+    /// <summary>可変状態を保持する宣言位置への診断の追加</summary>
     /// <param name="context">診断を追加する解析文脈</param>
     /// <param name="symbol">違反した storage symbol</param>
     /// <param name="name">診断に表示する宣言名</param>

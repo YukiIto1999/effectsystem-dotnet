@@ -38,7 +38,7 @@ internal static class DelegateDeclarationScanner
             .ToArray();
     }
 
-    /// <summary>宣言シンボルから許可リストとの照合対象を作る</summary>
+    /// <summary>宣言シンボルからの、許可リストとの照合対象の生成</summary>
     /// <param name="symbol">照合対象へ変換する宣言シンボル</param>
     /// <param name="node">宣言シンボルに対応する構文 node</param>
     /// <param name="tree">宣言シンボルを含む構文木</param>

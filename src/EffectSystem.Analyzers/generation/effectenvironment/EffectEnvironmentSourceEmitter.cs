@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace EffectSystem.Analyzers.Generation.EffectEnvironment;
 
-/// <summary>効果環境モデルからのUTF8ソース出力</summary>
+/// <summary>効果環境モデルからの UTF8 ソース出力</summary>
 internal static class EffectEnvironmentSourceEmitter
 {
     /// <summary>効果環境記述をコンパイル出力へ反映する処理</summary>

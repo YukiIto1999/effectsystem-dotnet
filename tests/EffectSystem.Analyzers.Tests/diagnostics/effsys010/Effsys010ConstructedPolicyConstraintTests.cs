@@ -8,7 +8,7 @@ namespace EffectSystem.Analyzers.Tests.Diagnostics.Effsys010;
 /// <summary>構築済み純粋方針に残る original constraint の分類診断</summary>
 public sealed class Effsys010ConstructedPolicyConstraintTests
 {
-    /// <summary>具象型引数で隠れた能力 constraint を報告する</summary>
+    /// <summary>具象型引数で隠れた能力 constraint の報告</summary>
     [Test]
     public async Task Effsys010_checks_original_constraints_of_constructed_policy()
     {
@@ -49,7 +49,7 @@ public sealed class Effsys010ConstructedPolicyConstraintTests
             CancellationToken.None)).IsEqualTo("constrainedPolicy");
     }
 
-    /// <summary>member 型の具象引数で隠れた能力 constraint を報告する</summary>
+    /// <summary>member 型の具象引数で隠れた能力 constraint の報告</summary>
     [Test]
     public async Task Effsys010_checks_original_constraints_of_constructed_member_types()
     {

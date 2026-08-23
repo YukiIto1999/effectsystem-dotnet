@@ -3,7 +3,7 @@ using TypeModeling.Testing.Closure;
 
 namespace EffectSystem.Testing.Policies;
 
-/// <summary>同期的な比較や値変換を表すインターフェースについて、実装範囲と明示した許可リストを検査する</summary>
+/// <summary>同期的な比較や値変換を表すインターフェースについての、実装範囲と明示した許可リストの検査</summary>
 public static class PurePolicyConformance
 {
     private const string DeclarationMessage =
@@ -16,14 +16,14 @@ public static class PurePolicyConformance
         "純粋方針台帳には実 assembly identity が必要なため、" +
         "assemblyName を受け取る PureCoreSourceScan constructor を使うこと。";
 
-    /// <summary>読み込んだソリューション内の値変換インターフェース、派生インターフェース、実装型、friend assemblyを検査する</summary>
+    /// <summary>読み込んだソリューション内の値変換インターフェース、派生インターフェース、実装型、friend assembly の検査</summary>
     /// <remarks>
-    /// 対象は内部のDomainインターフェースで、同期的な値の入出力だけを公開し、値変換メソッドを持つもの。
-    /// インターフェースと実装の宣言範囲を検査し、各メソッドの実装内容やILの呼び出し先は検査しない。
+    /// 対象は内部の Domain インターフェースで、同期的な値の入出力だけを公開し、値変換メソッドを持つもの。
+    /// インターフェースと実装の宣言範囲を検査し、各メソッドの実装内容や IL の呼び出し先は検査しない。
     /// </remarks>
-    /// <param name="closure">検査対象プロジェクトと推移的なProjectReferenceを読み込んだソリューション</param>
+    /// <param name="closure">検査対象プロジェクトと推移的な ProjectReference を読み込んだソリューション</param>
     /// <param name="allowedContractJustifications"><c>Assembly::MetadataTypeName</c> 形式のインターフェースキーと、その許可理由</param>
-    /// <returns>許可リストにないインターフェース、ソリューション外のfriend assemblyや実装、対象名前空間外の実装、空の理由、未使用のキー。重複を除き、序数順で返す</returns>
+    /// <returns>許可リストにないインターフェース、ソリューション外の friend assembly や実装、対象名前空間外の実装、空の理由、未使用のキー。重複を除いた序数順</returns>
     public static IReadOnlyList<string> ContractViolations(
         LoadedSolutionClosure closure,
         IReadOnlyDictionary<string, string> allowedContractJustifications)
@@ -62,11 +62,11 @@ public static class PurePolicyConformance
             .ToArray();
     }
 
-    /// <summary>ソースコード内で、比較や値変換を行う型を保持する宣言を許可リストと照合する</summary>
-    /// <remarks>Domain、Application、追加指定した名前空間の宣言を検査する。参照先アセンブリの宣言とメソッド本体は検査しない</remarks>
+    /// <summary>ソースコード内で、比較や値変換を行う型を保持する宣言の、許可リストとの照合</summary>
+    /// <remarks>Domain、Application、追加指定した名前空間の宣言が検査対象。参照先アセンブリの宣言とメソッド本体は検査しない</remarks>
     /// <param name="scan">ソースファイル、実際のアセンブリ名、参照アセンブリ、検査対象の名前空間を指定する設定</param>
     /// <param name="allowedDeclarationJustifications">アセンブリ名を含む宣言キーと、その許可理由</param>
-    /// <returns>許可リストにない宣言、衝突したキー、空の理由、未使用のキー。重複を除き、序数順で返す</returns>
+    /// <returns>許可リストにない宣言、衝突したキー、空の理由、未使用のキー。重複を除いた序数順</returns>
     public static IReadOnlyList<string> DeclarationViolations(
         PureCoreSourceScan scan,
         IReadOnlyDictionary<string, string> allowedDeclarationJustifications)
@@ -83,11 +83,11 @@ public static class PurePolicyConformance
             DeclarationMessage);
     }
 
-    /// <summary>検査対象ソースの外で宣言された比較や値変換の型を参照する箇所を、許可リストと照合する</summary>
-    /// <remarks>Domain、Application、追加指定した名前空間の参照箇所を検査する。参照先アセンブリのメソッド本体は検査しない</remarks>
+    /// <summary>検査対象ソースの外で宣言された比較や値変換の型を参照する箇所の、許可リストとの照合</summary>
+    /// <remarks>Domain、Application、追加指定した名前空間の参照箇所が検査対象。参照先アセンブリのメソッド本体は検査しない</remarks>
     /// <param name="scan">ソースファイル、実際のアセンブリ名、参照アセンブリ、検査対象の名前空間を指定する設定</param>
     /// <param name="allowedUseSiteJustifications">アセンブリ名を含む参照先キーと、その許可理由</param>
-    /// <returns>許可リストにない参照、衝突したキー、空の理由、未使用のキー。重複を除き、序数順で返す</returns>
+    /// <returns>許可リストにない参照、衝突したキー、空の理由、未使用のキー。重複を除いた序数順</returns>
     public static IReadOnlyList<string> UseSiteViolations(
         PureCoreSourceScan scan,
         IReadOnlyDictionary<string, string> allowedUseSiteJustifications)

@@ -1,6 +1,6 @@
 namespace EffectSystem.Testing.Callees;
 
-/// <summary>外部メンバーの呼び出しが許可リストに含まれるかを判定する</summary>
+/// <summary>外部メンバーの呼び出しが許可リストに含まれるかの判定</summary>
 internal static class MetadataCalleeAllowance
 {
     /// <summary>metadata callee の許可判定</summary>

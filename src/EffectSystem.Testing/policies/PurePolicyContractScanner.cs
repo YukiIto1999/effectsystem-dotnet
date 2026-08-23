@@ -5,7 +5,7 @@ using TypeModeling.Testing.Closure;
 
 namespace EffectSystem.Testing.Policies;
 
-/// <summary>読み込んだソリューションから、同期的な値変換インターフェースとその実装を検索する</summary>
+/// <summary>読み込んだソリューションからの、同期的な値変換インターフェースとその実装の検索</summary>
 internal static class PurePolicyContractScanner
 {
     private static readonly HashSet<string> EmptyNamespaces = [];

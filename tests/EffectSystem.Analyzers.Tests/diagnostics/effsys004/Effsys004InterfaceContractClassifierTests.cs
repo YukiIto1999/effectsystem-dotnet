@@ -8,7 +8,7 @@ namespace EffectSystem.Analyzers.Tests.Diagnostics.Effsys004;
 /// <summary>閉包捕捉における interface contract の分類診断</summary>
 public sealed class Effsys004InterfaceContractClassifierTests
 {
-    /// <summary>能力 contract の捕捉だけを報告する</summary>
+    /// <summary>能力 contract の捕捉だけの報告</summary>
     [Test]
     public async Task Effsys004_reports_only_captured_capability_contracts()
     {

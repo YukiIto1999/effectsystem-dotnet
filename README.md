@@ -1,18 +1,27 @@
+[English](README.md) | [日本語](README.ja.md)
+
 # EffectSystem
 
-EffectSystemは、処理に必要な依存関係、予期される失敗、成功時の値を型で表すC#ライブラリです。処理は`EffectRuntime`へ渡すまで実行されません。
+EffectSystem is a C# library that expresses the dependencies a computation needs, its expected failures, and its success value in types. Nothing runs until the effect is handed to `EffectRuntime`.
 
-`Effect<TRequirements, TFailure, TValue>`を組み立ててからアプリケーションの起動箇所で実行するため、依存関係と失敗の扱いをメソッドの型から確認できます。Roslyn Analyzerは、時刻やI/Oの直接利用、依存関係の迂回、実行箇所など、型だけでは表せない規則をビルド時に検査します。
+## Problem
 
-## 動作環境と配布状況
+In plain C#, a method signature does not show which dependencies it reaches, which failures the caller must handle, or when the work actually runs. Time and I/O sneak in anywhere, failure handling scatters into conventions, and tests depend on hidden state.
 
-ランタイムとTesting APIは.NET 10を対象にしています。Analyzerは`netstandard2.0`を対象にしています。
+## What it provides
 
-現在のリリースは`v0.1.0`です。NuGetなどのパッケージレジストリには公開していません。利用するリポジトリと同じワークスペースにリリースタグをチェックアウトし、`ProjectReference`で参照してください。
+- `Effect<TRequirements, TFailure, TValue>` — a description of work whose dependencies, expected failures, and success value are all type parameters. It is assembled first and executed at the application's entry point, so dependencies and failure handling are visible from the method type.
+- `EffectRuntime` — the executor. Failure, unexpected exception, and cancellation are separate exit states of `EffectExit`, so `TFailure` never has to mix in exceptions or cancellation.
+- Roslyn analyzers — build-time checks for rules that types alone cannot express: direct use of time or I/O, dependency bypasses, and execution sites.
+- `EffectSystem.Testing` — architecture tests for what analyzers cannot see: compiled references, the solution-wide type hierarchy, and missing analyzer attachments.
 
-## ProjectReferenceで参照する
+## Requirements and distribution
 
-アプリケーションのプロジェクトからランタイムと二つのAnalyzerを参照します。次の相対パスは、利用するプロジェクトの配置に合わせて変更してください。
+The runtime and the Testing API target .NET 10; the analyzers target `netstandard2.0`. The current release is `v0.1.0`. The library is not published to a package registry: check out the release tag into the same workspace as the consuming repository and reference it with `ProjectReference`.
+
+## Installation
+
+Reference the runtime and both analyzers from the consuming project, adjusting the relative paths to your layout:
 
 ```xml
 <ItemGroup>
@@ -26,11 +35,11 @@ EffectSystemは、処理に必要な依存関係、予期される失敗、成�
 </ItemGroup>
 ```
 
-`EffectSystem.Analyzers`はEffectの利用規則を検査します。`TypeModeling.Analyzers`は`EffectExit`などの閉じた型階層に対する網羅的な`switch`を検査します。`Effect`を使うすべてのプロジェクトに両方を指定してください。
+`EffectSystem.Analyzers` checks the usage rules of `Effect`. `TypeModeling.Analyzers` checks exhaustive `switch` over closed hierarchies such as `EffectExit`. Attach both to every project that uses `Effect`.
 
-## 最小例
+## Minimal example
 
-次のプログラムは、成功するEffectを作り、成功値を`Map`で変換してから実行します。`EffectExit`の四つの結果を、`default`や破棄パターンを使わずに処理しています。
+The program below builds a succeeding effect, transforms the success value with `Map`, and then runs it, handling all four results of `EffectExit` without `default` or discard patterns:
 
 ```csharp
 using EffectSystem.Domain;
@@ -46,35 +55,33 @@ EffectExit<string, int> exit =
 var message = exit switch
 {
     EffectExit<string, int>.Succeeded succeeded =>
-        $"成功: {succeeded.Value}",
+        $"success: {succeeded.Value}",
     EffectExit<string, int>.Failed failed =>
-        $"予期される失敗: {failed.Failure}",
+        $"expected failure: {failed.Failure}",
     EffectExit<string, int>.Defected defected =>
-        $"予期しない例外: {defected.Exception.Message}",
+        $"unexpected exception: {defected.Exception.Message}",
     EffectExit<string, int>.Canceled =>
-        "キャンセル",
+        "canceled",
 };
 
 Console.WriteLine(message);
 ```
 
-`Succeed`と`Map`は処理の記述を返すだけです。処理が実行されるのは`runtime.Run`の呼び出し時です。
+`Succeed` and `Map` only return a description; the work runs when `runtime.Run` is called.
 
-## Effectの型引数
+## Type parameters of Effect
 
-`Effect<TRequirements, TFailure, TValue>`の型引数には、次の情報を指定します。
-
-| 型引数 | 表すもの |
+| Type parameter | Meaning |
 | --- | --- |
-| `TRequirements` | 実行時に必要な依存関係。`IEffectRequirements`を継承した型で表す |
-| `TFailure` | 呼び出し側が処理する、予期される失敗の型 |
-| `TValue` | 成功時に返す値の型 |
+| `TRequirements` | Dependencies needed at run time, expressed as a type implementing `IEffectRequirements` |
+| `TFailure` | Expected failures the caller handles |
+| `TValue` | The value returned on success |
 
-依存関係がない処理には`NoRequirements`を使います。失敗、予期しない例外、キャンセルは別の終了状態です。`TFailure`に例外やキャンセルを混ぜる必要はありません。
+Use `NoRequirements` for work with no dependencies. Failure, unexpected exception, and cancellation are separate exit states, so `TFailure` never needs to include them.
 
-## 依存関係を実行時に渡す
+## Passing requirements at run time
 
-依存関係ごとに`IEffectRequirements`を継承するインターフェースを定義し、Effectを返すメソッドの制約に指定します。次の例では、既存の`IClock`と`IRequireClock`を使って現在時刻を要求しています。
+Define an interface extending `IEffectRequirements` for each dependency and constrain the effect-returning method with it. The example requests the current time through existing `IClock` and `IRequireClock`:
 
 ```csharp
 using EffectSystem.Application;
@@ -106,11 +113,11 @@ sealed class FixedClock(DateTimeOffset value) : IClock
 }
 ```
 
-`Clock.Now`はEffectを作る時点では`IClock.Now`を呼びません。`EffectRuntime`がEffectを実行するときに、`ClockRequirements`から`IClock`を取得します。本番では`SystemClock`を、テストでは固定値を返す`IClock`実装を渡せます。
+`Clock.Now` does not call `IClock.Now` when the effect is built. `EffectRuntime` obtains `IClock` from `ClockRequirements` when it runs the effect, so production passes `SystemClock` and tests pass a fixed-value `IClock`.
 
-## Neverを利用側の失敗型へ広げる
+## Widening Never to a consumer failure type
 
-予期される失敗がないEffectは、失敗型に`TypeModeling.Domain.Never`を使います。別のEffectと合成するときは`WidenFailure`で利用側の失敗型へ変換します。
+An effect with no expected failure uses `TypeModeling.Domain.Never` as its failure type. To compose it with another effect, convert it with `WidenFailure`:
 
 ```csharp
 using EffectSystem.Domain;
@@ -125,23 +132,18 @@ Effect<NoRequirements, string, int> widened =
     source.WidenFailure(targetContext);
 ```
 
-`WidenFailure`は要求型と実行タイミングを変えません。引数の`EffectContext`は変換後の失敗型をC#に推論させるために使います。
+`WidenFailure` changes neither the requirement type nor the execution timing. The `EffectContext` argument only lets C# infer the widened failure type.
 
-## Analyzerとarchitecture testを導入する
+## Analyzers and architecture tests
 
-Analyzerは`Domain`、`Application`、`Infrastructure`、`Composition`という名前空間の区分を使って検査範囲を決めます。Composition Rootは、依存関係を組み立ててアプリケーションを起動する箇所です。`EffectRuntime.Run`はComposition Rootに置いてください。
+The analyzers scope their checks by the `Domain`, `Application`, `Infrastructure`, and `Composition` namespace segments. The composition root is where dependencies are assembled and the application starts; place `EffectRuntime.Run` there.
 
-Analyzerだけでは、参照先ライブラリの実装、ソリューション全体の型階層、Analyzer参照の欠落をすべて確認できません。architecture test用プロジェクトから`EffectSystem.Testing`を参照し、コンパイル済みコード、ソースコード、ソリューション構造を検査します。許可項目は空から始め、検査結果を確認した項目だけを理由とともに追加します。
+Analyzers alone cannot verify referenced-library implementations, the solution-wide type hierarchy, or missing analyzer attachments. Reference `EffectSystem.Testing` from an architecture-test project to check compiled code, source code, and solution structure. Start the allow lists empty and add only reviewed items, each with a reason.
 
-導入例と各検査の役割は[architecture test](./docs/architecture-tests.md)に、各診断の検出範囲は[Analyzerの診断一覧](./docs/analyzers.md)に記載しています。
+## Development
 
-## 詳細文書
+`devenv shell verify` runs the build, all tests, and mutation testing of the runtime with [mutation-dotnet](../mutation-dotnet) as the gate. The analyzers and structure checks are applied to this repository itself. Branch, commit, and release conventions are described in [CONTRIBUTING.md](./CONTRIBUTING.md), and released changes in [CHANGELOG.md](./CHANGELOG.md).
 
-- [文書案内](./docs/README.md)
-- [EffectSystemの仕様](./docs/spec.md)
-- [Analyzerの診断一覧](./docs/analyzers.md)
-- [architecture testの導入](./docs/architecture-tests.md)
-- [検証方法](./docs/verification.md)
-- [設計判断](./docs/decisions/README.md)
-- [変更履歴](./CHANGELOG.md)
-- [コントリビューション](./CONTRIBUTING.md)
+## License
+
+MIT

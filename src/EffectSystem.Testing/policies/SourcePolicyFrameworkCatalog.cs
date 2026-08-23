@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis;
 
 namespace EffectSystem.Testing.Policies;
 
-/// <summary>.NETで定義された列挙、比較、値変換用interfaceのシンボルを保持する</summary>
+/// <summary>.NET で定義された列挙、比較、値変換用 interface のシンボルの保持</summary>
 internal sealed record SourcePolicyFrameworkCatalog(
     ImmutableHashSet<INamedTypeSymbol> DataCarriers,
     ImmutableHashSet<INamedTypeSymbol> PurePolicies,

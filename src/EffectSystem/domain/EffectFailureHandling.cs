@@ -8,13 +8,13 @@ public static class EffectFailureHandling
     private const string FailedNeverMessage =
         "Never を失敗型に持つ Effect が Failed で終了した。";
 
-    /// <summary>想定内の失敗だけを別の型へ変換する</summary>
+    /// <summary>想定内の失敗だけの別の型への変換</summary>
     /// <typeparam name="TRequirements">実行に必要な依存関係を提供する型</typeparam>
     /// <typeparam name="TFailure">変換前の失敗の型</typeparam>
     /// <typeparam name="TFailureMapped">変換後の失敗の型</typeparam>
     /// <typeparam name="TValue">成功値の型</typeparam>
     /// <param name="effect">失敗を変換する <c>Effect</c></param>
-    /// <param name="selector">想定内の失敗を変換する関数。成功、例外、キャンセルの場合は呼び出さない</param>
+    /// <param name="selector">想定内の失敗を変換する関数。成功、例外、キャンセルの場合は呼び出しなし</param>
     /// <returns>依存関係と成功値の型を保ち、失敗の型だけを変更した <c>Effect</c></returns>
     /// <exception cref="InvalidOperationException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
     public static Effect<TRequirements, TFailureMapped, TValue> MapFailure<TRequirements, TFailure, TFailureMapped, TValue>(
@@ -39,11 +39,11 @@ public static class EffectFailureHandling
         });
     }
 
-    /// <summary><see cref="Never"/> で表した到達不能な失敗を、呼び出し側の失敗型へ変更する</summary>
+    /// <summary><see cref="Never"/> で表した到達不能な失敗の、呼び出し側の失敗型への変更</summary>
     /// <remarks>
-    /// <paramref name="context"/> は変更後の失敗型を型推論するためだけに使い、実行時の依存関係には使わない。
+    /// <paramref name="context"/> は変更後の失敗型を型推論するためだけに使い、実行時の依存関係への使用はなし。
     /// <c>Failed&lt;Never&gt;</c> は「Never を失敗型に持つ Effect が Failed で終了した。」をメッセージに持つ
-    /// <see cref="InvalidOperationException"/> の <c>Defected</c> に分類する。
+    /// <see cref="InvalidOperationException"/> の <c>Defected</c> に分類。
     /// </remarks>
     /// <typeparam name="TRequirements">実行に必要な依存関係を提供する型</typeparam>
     /// <typeparam name="TContextRequirements"><paramref name="context"/> が表す依存関係の型</typeparam>
@@ -82,7 +82,7 @@ public static class EffectFailureHandling
         });
     }
 
-    /// <summary>想定内の失敗が返された場合だけ、別の <c>Effect</c> を実行する</summary>
+    /// <summary>想定内の失敗が返された場合だけの、別の <c>Effect</c> の実行</summary>
     /// <typeparam name="TRequirements">実行に必要な依存関係を提供する型</typeparam>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <typeparam name="TValue">成功の値の型</typeparam>

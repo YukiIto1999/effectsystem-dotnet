@@ -9,7 +9,7 @@ using static EffectSystem.Analyzers.Facts.EffectDelegateFacts;
 
 namespace EffectSystem.Analyzers.Diagnostics.CapabilityMaterial;
 
-/// <summary>依存関係を提供する値を受け取るパターンと宣言式を解析する</summary>
+/// <summary>依存関係を提供する値を受け取るパターンと宣言式の解析</summary>
 /// <param name="candidates">宣言候補の追加先</param>
 /// <param name="classifier">compilation 固有の契約 classifier</param>
 internal sealed class CapabilityMaterialBindingAnalysis(

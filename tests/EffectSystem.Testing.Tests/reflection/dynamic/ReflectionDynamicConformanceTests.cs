@@ -24,7 +24,7 @@ public sealed class ReflectionTerminationConformanceTests
         await Assert.That(apis[0]).IsEqualTo("CSharp.dynamic invocation");
     }
 
-    /// <summary>dynamic runtime binding の8 operation 発火</summary>
+    /// <summary>dynamic runtime binding の 8 operation 発火</summary>
     [Test]
     public async Task Dynamic_runtime_binding_operations_are_rejected()
     {

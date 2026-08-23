@@ -17,7 +17,7 @@ public sealed class PurePolicyDelegateSurfaceConformanceTests
         "Probe.Domain.IOutParameterPolicy",
     ];
 
-    /// <summary>source と reflection の双方で by-reference delegate を拒否する</summary>
+    /// <summary>source と reflection の双方での by-reference delegate の拒否</summary>
     [Test]
     public async Task Source_and_reflection_reject_all_by_reference_delegate_surfaces()
     {

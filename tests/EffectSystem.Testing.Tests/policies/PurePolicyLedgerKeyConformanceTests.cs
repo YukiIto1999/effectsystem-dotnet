@@ -11,7 +11,7 @@ public sealed class PurePolicyLedgerKeyConformanceTests
 {
     private const string Assembly = "Probe.Policy.Overloads";
 
-    /// <summary>引数型、ref-kind、indexer 引数を別の宣言 key にする</summary>
+    /// <summary>引数型、ref-kind、indexer 引数を別の宣言 key にすること</summary>
     [Test]
     public async Task Declaration_keys_include_canonical_parameter_signatures()
     {
@@ -26,7 +26,7 @@ public sealed class PurePolicyLedgerKeyConformanceTests
             .IsEqualTo(5);
     }
 
-    /// <summary>走査外 overload をそれぞれ独立した use-site 台帳項目にする</summary>
+    /// <summary>走査外 overload をそれぞれ独立した use-site 台帳項目にすること</summary>
     [Test]
     public async Task Use_site_keys_include_canonical_parameter_signatures()
     {
@@ -41,7 +41,7 @@ public sealed class PurePolicyLedgerKeyConformanceTests
         await Assert.That(violations).IsEmpty();
     }
 
-    /// <summary>overload key を source path から独立させ、assembly identity で区別する</summary>
+    /// <summary>overload key の source path からの独立と、assembly identity での区別</summary>
     [Test]
     public async Task Overload_keys_are_path_independent_and_assembly_scoped()
     {
@@ -69,7 +69,7 @@ public sealed class PurePolicyLedgerKeyConformanceTests
             otherKeys.Select(WithoutAssembly));
     }
 
-    /// <summary>変換演算子を戻り値型で区別する</summary>
+    /// <summary>変換演算子の戻り値型での区別</summary>
     [Test]
     public async Task Conversion_keys_include_canonical_return_types()
     {
@@ -92,7 +92,7 @@ public sealed class PurePolicyLedgerKeyConformanceTests
         ]);
     }
 
-    /// <summary>異なる symbol の同一 key を許可台帳一件で認可しない</summary>
+    /// <summary>異なる symbol の同一 key を許可台帳一件で認可しないこと</summary>
     [Test]
     public async Task Source_ledger_rejects_symbol_key_collisions()
     {

@@ -3,7 +3,7 @@ namespace EffectSystem.Domain;
 /// <summary>複数の <c>Effect</c> を順番に実行するための拡張メソッド</summary>
 public static class EffectSequencing
 {
-    /// <summary>最初の処理が成功した場合だけ次の <c>Effect</c> を実行する</summary>
+    /// <summary>最初の処理が成功した場合だけの次の <c>Effect</c> の実行</summary>
     /// <typeparam name="TRequirements">実行に必要な依存関係を提供する型</typeparam>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <typeparam name="TValue">前段の成功値の型</typeparam>
@@ -29,7 +29,7 @@ public static class EffectSequencing
         });
     }
 
-    /// <summary>LINQクエリ式から <see cref="Bind{TRequirements, TFailure, TValue, TResult}"/> を使うための連結</summary>
+    /// <summary>LINQ クエリ式から <see cref="Bind{TRequirements, TFailure, TValue, TResult}"/> を使うための連結</summary>
     /// <typeparam name="TRequirements">実行に必要な依存関係を提供する型</typeparam>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <typeparam name="TValue">前段の成功値の型</typeparam>
@@ -38,7 +38,7 @@ public static class EffectSequencing
     /// <param name="effect">最初に実行する <c>Effect</c></param>
     /// <param name="bind">最初の成功値から次に実行する <c>Effect</c> を作る関数</param>
     /// <param name="project">元の値と中間の値から最終の値を作る関数</param>
-    /// <returns>2つの処理を順番に実行し、両方の成功値から最終値を作る <c>Effect</c></returns>
+    /// <returns>2 つの処理を順番に実行し、両方の成功値から最終値を作る <c>Effect</c></returns>
     public static Effect<TRequirements, TFailure, TResult> SelectMany<TRequirements, TFailure, TValue, TIntermediate, TResult>(
         this Effect<TRequirements, TFailure, TValue> effect,
         Func<TValue, Effect<TRequirements, TFailure, TIntermediate>> bind,
@@ -46,7 +46,7 @@ public static class EffectSequencing
         where TRequirements : IEffectRequirements =>
         effect.Bind(value => bind(value).Map(intermediate => project(value, intermediate)));
 
-    /// <summary>2つの <c>Effect</c> を順番に実行し、両方の成功値を組にする</summary>
+    /// <summary>2 つの <c>Effect</c> を順番に実行し、両方の成功値の組への集約</summary>
     /// <typeparam name="TRequirements">実行に必要な依存関係を提供する型</typeparam>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <typeparam name="TValue">先に実行する効果の成功値の型</typeparam>

@@ -10,7 +10,7 @@ namespace EffectSystem.Testing.Tests.Policies;
 /// <summary>純粋方針の契約閉包と台帳の適合判定</summary>
 public sealed class PurePolicyConformanceTests
 {
-    /// <summary>継承と generic を含む全 implementer を solution 閉包で閉じる</summary>
+    /// <summary>継承と generic を含む全 implementer を solution 閉包で閉じること</summary>
     [Test]
     public async Task Contract_violations_accept_closed_friend_implementers_and_assembly_qualified_keys()
     {
@@ -23,7 +23,7 @@ public sealed class PurePolicyConformanceTests
         await Assert.That(violations).IsEmpty();
     }
 
-    /// <summary>契約閉包と既存 metadata callee 検査を同じ設営義務で合成する</summary>
+    /// <summary>契約閉包と既存 metadata callee 検査の同じ設営義務での合成</summary>
     [Test]
     public async Task Contract_closure_composes_with_existing_metadata_callee_conformance()
     {
@@ -38,7 +38,7 @@ public sealed class PurePolicyConformanceTests
         await Assert.That(contractViolations.Concat(metadataViolations)).IsEmpty();
     }
 
-    /// <summary>friend 宣言が指す閉包外 metadata assembly を拒否する</summary>
+    /// <summary>friend 宣言が指す閉包外 metadata assembly の拒否</summary>
     [Test]
     public async Task Contract_violations_reject_metadata_friends_outside_the_solution_closure()
     {
@@ -57,7 +57,7 @@ public sealed class PurePolicyConformanceTests
             violation.Contains("閉包外", StringComparison.Ordinal))).IsTrue();
     }
 
-    /// <summary>純粋 namespace 外にある abstract または具象 implementer を拒否する</summary>
+    /// <summary>純粋 namespace 外にある abstract または具象 implementer の拒否</summary>
     [Test]
     public async Task Contract_violations_reject_implementers_outside_pure_namespaces()
     {
@@ -78,7 +78,7 @@ public sealed class PurePolicyConformanceTests
             violation.Contains("純粋 namespace 外", StringComparison.Ordinal))).IsTrue();
     }
 
-    /// <summary>Application と Infrastructure の非方針派生 interface を拒否する</summary>
+    /// <summary>Application と Infrastructure の非方針派生 interface の拒否</summary>
     [Test]
     public async Task Contract_violations_reject_derived_interfaces_that_are_not_pure_contracts()
     {
@@ -102,7 +102,7 @@ public sealed class PurePolicyConformanceTests
             violation.Contains("純粋方針 contract でない", StringComparison.Ordinal))).IsTrue();
     }
 
-    /// <summary>Domain 派生 contract が宣言する推移 friend も閉包へ含める</summary>
+    /// <summary>Domain 派生 contract が宣言する推移 friend も閉包へ含めること</summary>
     [Test]
     public async Task Contract_violations_follow_friends_of_derived_domain_contracts()
     {
@@ -120,7 +120,7 @@ public sealed class PurePolicyConformanceTests
             violation.Contains("閉包外", StringComparison.Ordinal))).IsTrue();
     }
 
-    /// <summary>空の review 根拠を拒否する</summary>
+    /// <summary>空の review 根拠の拒否</summary>
     [Test]
     public async Task Contract_violations_reject_empty_justifications()
     {
@@ -135,7 +135,7 @@ public sealed class PurePolicyConformanceTests
             violation.Contains("根拠なし", StringComparison.Ordinal))).IsTrue();
     }
 
-    /// <summary>構造または所有条件を満たさない型を方針として自己申告できない</summary>
+    /// <summary>構造または所有条件を満たさない型を方針として自己申告できないこと</summary>
     [Test]
     public async Task Contract_violations_reject_overbroad_self_declared_claims()
     {
@@ -159,7 +159,7 @@ public sealed class PurePolicyConformanceTests
             violation.Contains("過剰台帳", StringComparison.Ordinal))).IsEqualTo(5);
     }
 
-    /// <summary>契約が存在しない台帳 key を拒否する</summary>
+    /// <summary>契約が存在しない台帳 key の拒否</summary>
     [Test]
     public async Task Contract_violations_reject_stale_ledger_keys()
     {

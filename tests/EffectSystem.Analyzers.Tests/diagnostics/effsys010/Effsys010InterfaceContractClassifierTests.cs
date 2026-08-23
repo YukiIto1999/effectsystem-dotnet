@@ -158,7 +158,7 @@ public sealed class Effsys010InterfaceContractClassifierTests
         }
         """;
 
-    /// <summary>純粋な carrier と方針を許可し、能力 contract だけを報告する</summary>
+    /// <summary>純粋な carrier と方針の許可と、能力 contract だけの報告</summary>
     [Test]
     public async Task Effsys010_classifies_interfaces_by_contract()
     {

@@ -9,7 +9,7 @@ namespace EffectSystem.Testing.Tests.Policies;
 /// <summary>純粋方針台帳 key の assembly identity 境界</summary>
 public sealed class PurePolicyAssemblyIdentityConformanceTests
 {
-    /// <summary>同じ metadata 宣言を異なる assembly identity で区別する</summary>
+    /// <summary>同じ metadata 宣言の異なる assembly identity での区別</summary>
     [Test]
     public async Task Declaration_keys_distinguish_assembly_identities()
     {

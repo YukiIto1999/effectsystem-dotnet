@@ -23,7 +23,7 @@ namespace EffectSystem.Analyzers.Facts;
 internal static class MethodBodyIndex
 {
 
-    /// <summary>指定された操作が属する記録済みの制御フローを検索する</summary>
+    /// <summary>指定された操作が属する記録済みの制御フローの検索</summary>
     /// <param name="operation">所属先を調べる操作</param>
     /// <param name="methodBodies">検索対象のメソッド本体索引</param>
     /// <returns>指定された操作が属する制御フロー。記録されていない場合は <c>null</c></returns>

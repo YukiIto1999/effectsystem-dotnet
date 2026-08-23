@@ -8,7 +8,7 @@ namespace EffectSystem.Analyzers.Tests.Diagnostics.Effsys010;
 /// <summary>framework 完全修飾名を偽装した source interface の分類診断</summary>
 public sealed class Effsys010FrameworkInterfaceSpoofingTests
 {
-    /// <summary>source 所有の IComparer を正規の純粋方針として扱わない</summary>
+    /// <summary>source 所有の IComparer を正規の純粋方針として扱わないこと</summary>
     [Test]
     public async Task Effsys010_rejects_source_owned_framework_comparer()
     {
@@ -36,7 +36,7 @@ public sealed class Effsys010FrameworkInterfaceSpoofingTests
         await AssertSingleDiagnosticSource(diagnostics, "sourceComparer");
     }
 
-    /// <summary>source 所有の IOrderedEnumerable を正規 carrier として扱わない</summary>
+    /// <summary>source 所有の IOrderedEnumerable を正規 carrier として扱わないこと</summary>
     [Test]
     public async Task Effsys010_rejects_source_owned_ordered_enumerable()
     {

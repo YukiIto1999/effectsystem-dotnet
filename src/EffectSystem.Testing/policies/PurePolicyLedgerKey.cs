@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 
 namespace EffectSystem.Testing.Policies;
 
-/// <summary>比較や値変換に関する宣言を、アセンブリ名を含むキーへ変換する</summary>
+/// <summary>比較や値変換に関する宣言の、アセンブリ名を含むキーへの変換</summary>
 internal static class PurePolicyLedgerKey
 {
     private static readonly SymbolDisplayFormat ParameterTypeFormat = new(

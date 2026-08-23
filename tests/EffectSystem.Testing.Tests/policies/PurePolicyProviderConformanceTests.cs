@@ -10,7 +10,7 @@ public sealed class PurePolicyProviderConformanceTests
 {
     private const string Assembly = "EffectSystem.Testing.PurePolicyProviderProbe";
 
-    /// <summary>具象 comparer の型宣言と局所束縛を宣言台帳へ載せる</summary>
+    /// <summary>具象 comparer の型宣言と局所束縛を宣言台帳へ載せること</summary>
     [Test]
     public async Task Declaration_violations_inventory_concrete_comparer_providers()
     {
@@ -32,7 +32,7 @@ public sealed class PurePolicyProviderConformanceTests
                 StringComparison.Ordinal))).IsTrue();
     }
 
-    /// <summary>BCL factory と純粋核外 constructor を利用面台帳へ載せる</summary>
+    /// <summary>BCL factory と純粋核外 constructor を利用面台帳へ載せること</summary>
     [Test]
     public async Task Use_site_violations_inventory_concrete_comparer_providers()
     {
@@ -54,7 +54,7 @@ public sealed class PurePolicyProviderConformanceTests
                 StringComparison.Ordinal))).IsTrue();
     }
 
-    /// <summary>comparable 値を comparer provider として数えない</summary>
+    /// <summary>comparable 値を comparer provider として数えないこと</summary>
     [Test]
     public async Task Source_violations_allow_comparable_values()
     {
@@ -72,7 +72,7 @@ public sealed class PurePolicyProviderConformanceTests
         await Assert.That(violations).IsEmpty();
     }
 
-    /// <summary>source spoof を正規 comparer provider として数えない</summary>
+    /// <summary>source spoof を正規 comparer provider として数えないこと</summary>
     [Test]
     public async Task Source_violations_reject_framework_comparer_spoofing()
     {

@@ -22,7 +22,7 @@ internal static class EffectEnvironmentNames
                 .IncludeNullableReferenceTypeModifier |
             SymbolDisplayMiscellaneousOptions.UseSpecialTypes);
 
-    /// <summary>C#予約語と重なる識別子のエスケープ</summary>
+    /// <summary>C# 予約語と重なる識別子のエスケープ</summary>
     /// <param name="name">ソースへ書き込む識別子</param>
     /// <returns>必要に応じて逐語識別子にした名前</returns>
     internal static string EscapeIdentifier(string name) =>

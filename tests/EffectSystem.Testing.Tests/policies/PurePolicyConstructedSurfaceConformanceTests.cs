@@ -8,7 +8,7 @@ namespace EffectSystem.Testing.Tests.Policies;
 /// <summary>constructed 純粋方針 surface の契約適合判定</summary>
 public sealed class PurePolicyConstructedSurfaceConformanceTests
 {
-    /// <summary>能力型を閉じ込めた継承と nested generic 方針を拒否する</summary>
+    /// <summary>能力型を閉じ込めた継承と nested generic 方針の拒否</summary>
     [Test]
     public async Task Contract_violations_reject_constructed_capability_surfaces()
     {

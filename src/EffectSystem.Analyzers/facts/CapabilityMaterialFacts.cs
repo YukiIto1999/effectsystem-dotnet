@@ -6,7 +6,7 @@ using static EffectSystem.Analyzers.Facts.RequirementType.RequirementTypeFacts;
 
 namespace EffectSystem.Analyzers.Facts;
 
-/// <summary>依存関係を提供する値を保持する宣言かを判定する</summary>
+/// <summary>依存関係を提供する値を保持する宣言かの判定</summary>
 internal static class CapabilityMaterialFacts
 {
     /// <summary>能力宣言として検査する pattern local の抽出</summary>
@@ -26,7 +26,7 @@ internal static class CapabilityMaterialFacts
             _ => null,
         };
 
-    /// <summary>依存関係を提供する値を保持してもよい宣言かを判定する</summary>
+    /// <summary>依存関係を提供する値を保持してもよい宣言かの判定</summary>
     /// <param name="symbol">能力を保持する宣言シンボル</param>
     /// <param name="materialType">宣言に現れる、依存関係を提供する値の型</param>
     /// <param name="classifier">compilation 固有の契約 classifier</param>
@@ -43,7 +43,7 @@ internal static class CapabilityMaterialFacts
             IsSanctionedCapabilityMaterialContainer(symbol);
     }
 
-    /// <summary>依存関係を提供する値の保持を許可する型かを判定する</summary>
+    /// <summary>依存関係を提供する値の保持を許可する型かの判定</summary>
     /// <param name="symbol">保持場所を表す宣言シンボル</param>
     /// <returns>許可された宣言コンテナなら true</returns>
     internal static bool IsSanctionedCapabilityMaterialContainer(

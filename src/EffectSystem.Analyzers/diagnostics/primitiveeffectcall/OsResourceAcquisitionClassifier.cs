@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis;
 
 namespace EffectSystem.Analyzers.Diagnostics.PrimitiveEffectCall;
 
-/// <summary>OSリソース取得構造の分類器</summary>
+/// <summary>OS リソース取得構造の分類器</summary>
 internal static class OsResourceAcquisitionClassifier
 {
     // 個別型の列挙ではなく、コンストラクターまたは戻り値の型がStream、TextReader、TextWriter、

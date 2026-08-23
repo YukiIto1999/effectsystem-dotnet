@@ -20,7 +20,7 @@ internal sealed record MetadataCallee(
     internal string Display => DecodeFailure ??
         $"{DeclaringType.Canonical} [{OpCode}] <- {Origin}: {Member}";
 
-    /// <summary>呼び出し先を静的に特定できなかった結果を作る</summary>
+    /// <summary>呼び出し先を静的に特定できなかった結果の生成</summary>
     /// <param name="origin">失敗した method または artifact</param>
     /// <param name="detail">安定化した失敗理由</param>
     /// <returns>常に違反として扱う callee</returns>

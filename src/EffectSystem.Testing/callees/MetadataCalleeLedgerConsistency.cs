@@ -1,9 +1,9 @@
 namespace EffectSystem.Testing.Callees;
 
-/// <summary>外部メンバーの許可区分に矛盾がないか検査する</summary>
+/// <summary>外部メンバーの許可区分に矛盾がないかの検査</summary>
 internal static class MetadataCalleeLedgerConsistency
 {
-    /// <summary>許可区分の重複とメンバーキーの不整合を列挙する</summary>
+    /// <summary>許可区分の重複とメンバーキーの不整合の列挙</summary>
     /// <param name="ledger">検査する外部メンバーの許可リスト</param>
     /// <returns>重複を除き、序数順に並べた違反</returns>
     internal static IReadOnlyList<string> Violations(
@@ -65,7 +65,7 @@ internal static class MetadataCalleeLedgerConsistency
         return true;
     }
 
-    /// <summary>型が、すべてのメンバーを許可した名前空間に属するか判定する</summary>
+    /// <summary>型が、すべてのメンバーを許可した名前空間に属するかの判定</summary>
     /// <param name="canonicalType">判定する canonical type</param>
     /// <param name="namespaces">許可 namespace の集合</param>
     /// <returns>型の名前空間が許可されている場合は <c>true</c></returns>

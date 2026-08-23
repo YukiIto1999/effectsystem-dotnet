@@ -7,8 +7,8 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Diagnostics;
 
-/// <summary><c>Effect</c> が許可された実行箇所以外で実行されていないかを検査する</summary>
-/// <remarks>Domain、Application、Infrastructureの各名前空間から <c>EffectRuntime.Run</c> または内部の <c>Effect.Run</c> を直接呼び出した場合にEFFSYS002を報告する</remarks>
+/// <summary><c>Effect</c> が許可された実行箇所以外で実行されていないかの検査</summary>
+/// <remarks>Domain、Application、Infrastructure の各名前空間から <c>EffectRuntime.Run</c> または内部の <c>Effect.Run</c> を直接呼び出した場合の EFFSYS002 の報告</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RuntimeBoundaryAnalyzer : DiagnosticAnalyzer
 {
@@ -24,11 +24,11 @@ public sealed class RuntimeBoundaryAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
 
-    /// <summary>このアナライザーが報告するEFFSYS002の診断情報を取得する</summary>
+    /// <summary>このアナライザーが報告する EFFSYS002 の診断情報の取得</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
         ImmutableArray.Create(Rule);
 
-    /// <summary>メソッド呼び出しに対する解析処理を登録する</summary>
+    /// <summary>メソッド呼び出しに対する解析処理の登録</summary>
     /// <param name="context">解析処理を登録するコンテキスト</param>
     public override void Initialize(AnalysisContext context)
     {

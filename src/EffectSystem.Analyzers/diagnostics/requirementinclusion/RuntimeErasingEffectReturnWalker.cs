@@ -136,7 +136,7 @@ internal sealed class RuntimeErasingEffectReturnWalker(
         AnalyzeReturnedValue(conversion.Operand, visited);
     }
 
-    /// <summary>実行時型への変換を経由して追加された依存関係型を検索する</summary>
+    /// <summary>実行時型への変換を経由して追加された依存関係型の検索</summary>
     /// <param name="operation">由来を調べる operation</param>
     /// <param name="visited">循環を防ぐ訪問済み local 集合</param>
     /// <param name="crossedRuntimeType">runtime 型を通過済みなら true</param>
