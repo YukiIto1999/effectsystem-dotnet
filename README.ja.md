@@ -10,10 +10,10 @@ EffectSystem は、処理に必要な依存関係、予期される失敗、成�
 
 ## 提供するもの
 
-- `Effect<TRequirements, TFailure, TValue>` — 依存関係・予期される失敗・成功値をすべて型引数に持つ処理の記述。組み立ててからアプリケーションの起動箇所で実行するため、依存と失敗の扱いをメソッドの型から確認できる
-- `EffectRuntime` — 実行機。失敗・予期しない例外・キャンセルは `EffectExit` の別の終了状態で、`TFailure` に例外やキャンセルを混ぜる必要がない
-- Roslyn Analyzer — 時刻や I/O の直接利用、依存関係の迂回、実行箇所など、型だけでは表せない規則の build 時検査
-- `EffectSystem.Testing` — Analyzer に見えないもの(コンパイル済み参照、ソリューション全体の型階層、Analyzer 参照の欠落)の architecture test
+- `Effect<TRequirements, TFailure, TValue>` は、依存関係・予期される失敗・成功値をすべて型引数に持つ処理の記述。組み立ててからアプリケーションの起動箇所で実行するため、依存と失敗の扱いをメソッドの型から確認できる
+- `EffectRuntime` は実行機。失敗・予期しない例外・キャンセルは `EffectExit` の別の終了状態で、`TFailure` に例外やキャンセルを混ぜる必要がない
+- Roslyn Analyzer は、時刻や I/O の直接利用、依存関係の迂回、実行箇所など、型だけでは表せない規則を build 時に検査する
+- `EffectSystem.Testing` は、コンパイル済み参照、ソリューション全体の型階層、Analyzer 参照の欠落という Analyzer に見えない範囲を architecture test で検査する
 
 ## 動作要件と配布
 
@@ -142,7 +142,7 @@ Analyzer だけでは、参照先ライブラリの実装、ソリューショ�
 
 ## 開発
 
-`devenv shell verify` が build、全テスト、ランタイムの mutation testing([mutation-dotnet](../mutation-dotnet) をゲートに使用)を一括実行する。Analyzer と構造検査は本リポジトリ自身へも適用する。枝と commit と release の規約は [CONTRIBUTING.md](./CONTRIBUTING.md) に、版の記録は [CHANGELOG.md](./CHANGELOG.md) に置く。
+`devenv shell verify` が build、全テスト、ランタイムの mutation testing を一括実行する。mutation のゲートには [mutation-dotnet](../mutation-dotnet) を使う。Analyzer と構造検査は本リポジトリ自身へも適用する。枝と commit と release の規約は [CONTRIBUTING.md](./CONTRIBUTING.md) に、版の記録は [CHANGELOG.md](./CHANGELOG.md) に置く。
 
 ## ライセンス
 
