@@ -1,10 +1,10 @@
 inputs:
   nixpkgs:
     url: github:NixOS/nixpkgs/nixpkgs-unstable
-  # mutation-dotnet v0.3.0 と、その build が兄弟 directory として参照する typemodeling-dotnet v0.1.1。
+  # mutation-dotnet v0.3.1 と、その build が兄弟 directory として参照する typemodeling-dotnet v0.1.1。
   # release タグが指す commit ID で固定する
   mutation-dotnet:
-    url: github:YukiIto1999/mutation-dotnet/ea3904b2d3e598791f53ae8d621d55a1c9eac20a
+    url: github:YukiIto1999/mutation-dotnet/3604edb159c72ef7d14c12922cc48d984cee409b
     flake: false
   typemodeling-dotnet:
     url: github:YukiIto1999/typemodeling-dotnet/e904407a0812bcafe696cd04b7d804f72179f211
