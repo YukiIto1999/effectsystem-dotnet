@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.FlowAnalysis;
 using Microsoft.CodeAnalysis.Operations;
@@ -28,6 +29,10 @@ internal sealed class ReachingLocalValueAnalysis(
     /// <param name="operation">解析対象の operation</param>
     /// <param name="incoming">operation 直前の状態</param>
     /// <returns>operation 直後の状態</returns>
+    [SuppressMessage(
+        "Critical Code Smell",
+        "S3776",
+        Justification = "基線台帳 docs/conformance-baseline.json の S3776-003(複雑さ 23)。operation の種類ごとの到達状態の遷移を一つの分岐列で処理")]
     internal FlowState AnalyzeOperation(
         IOperation operation,
         FlowState incoming)

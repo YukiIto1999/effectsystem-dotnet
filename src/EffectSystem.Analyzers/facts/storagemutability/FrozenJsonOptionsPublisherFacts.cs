@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
@@ -13,6 +14,10 @@ internal static class FrozenJsonOptionsPublisherFacts
     /// <param name="jsonSerializerOptionsType">JsonSerializerOptions の型シンボル</param>
     /// <param name="frozenJsonOptionsMethods">許可された凍結 factory 群</param>
     /// <param name="publishers">確認済み発行元の格納先</param>
+    [SuppressMessage(
+        "Critical Code Smell",
+        "S3776",
+        Justification = "基線台帳 docs/conformance-baseline.json の S3776-004(複雑さ 16)。field と property の initializer の発行元判定を一つの switch で処理")]
     internal static void Record(
         IOperation operation,
         INamedTypeSymbol? jsonSerializerOptionsType,

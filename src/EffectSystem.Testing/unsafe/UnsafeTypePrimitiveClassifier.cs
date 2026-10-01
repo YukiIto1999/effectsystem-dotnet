@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.CodeAnalysis;
 
 namespace EffectSystem.Testing.Unsafe;
@@ -22,6 +23,10 @@ internal static class UnsafeTypePrimitiveClassifier
     /// <param name="symbols">unsafe termination symbols</param>
     /// <param name="visited">再帰済み型の集合</param>
     /// <returns>最初に到達した unsafe primitive または null</returns>
+    [SuppressMessage(
+        "Critical Code Smell",
+        "S3776",
+        Justification = "基線台帳 docs/conformance-baseline.json の S3776-006(複雑さ 24)。配列・型引数・基底・interface・外側の型を一つの再帰で探索")]
     private static string? Primitive(
         ITypeSymbol? type,
         UnsafeTerminationSymbols symbols,

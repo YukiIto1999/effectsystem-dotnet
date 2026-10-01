@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 
 namespace EffectSystem.Analyzers.Diagnostics.PrimitiveEffectCall;
 
@@ -38,6 +39,10 @@ internal static class ExternalCommunicationEffectClassifier
     /// <param name="type">宣言型の完全名</param>
     /// <param name="name">メソッド名</param>
     /// <returns>外部通信を実行するなら true</returns>
+    [SuppressMessage(
+        "Critical Code Smell",
+        "S3776",
+        Justification = "基線台帳 docs/conformance-baseline.json の S3776-002(複雑さ 35)。外部通信 API の型名とメソッド名の対応を一つの論理式で列挙")]
     internal static bool IsMethod(string type, string name) =>
         (type == "System.Console" &&
             (name.StartsWith("Read", StringComparison.Ordinal) ||

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using EffectSystem.Analyzers.Facts;
 using EffectSystem.Analyzers.Facts.StorageMutability;
@@ -21,6 +22,10 @@ internal static class ImmutableStorageTypeFacts
     /// <param name="type">現在の検査対象型</param>
     /// <param name="visited">探索中の型の集合</param>
     /// <returns>公開後の instance 状態が変化しない型なら true</returns>
+    [SuppressMessage(
+        "Critical Code Smell",
+        "S3776",
+        Justification = "基線台帳 docs/conformance-baseline.json の S3776-001(複雑さ 16)。型の種類ごとの不変性判定を一つの再帰に集約")]
     internal static bool IsImmutableInstanceFieldType(
         ITypeSymbol type,
         HashSet<ITypeSymbol> visited)
