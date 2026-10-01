@@ -23,7 +23,7 @@ devenv が .NET SDK と検証入口を管理する。作業前にリポジトリ
 
 ## コミット
 
-`型: 要約` の一行で書き、型はブランチの prefix に揃える。要約は変更の目的を日本語の体言止めで書き、本文は付けない。要約の書き方は architecture-standard の [commit-purpose](https://github.com/YukiIto1999/architecture-standard/blob/2d5651cae312e9d49763dd40786660f5970a1d24/principles/documentation/commit-purpose.md) と [sentence-endings](https://github.com/YukiIto1999/architecture-standard/blob/2d5651cae312e9d49763dd40786660f5970a1d24/principles/documentation/sentence-endings.md) に従う。一つのコミットには一つの関心のみを含め、無関係な変更は分ける。`Co-authored-by` などの自動生成痕跡は残さない(`commit-msg` フックが拒否する)。
+`型: 要約` の一行で書き、型はブランチの prefix に揃える。要約は変更の目的を日本語の体言止めで書き、本文は付けない。要約の書き方は、[README](./README.ja.md#アーキテクチャの標準) が宣言する architecture-standard の `principles/documentation/commit-purpose.md` と `principles/documentation/sentence-endings.md` に従う。一つのコミットには一つの関心のみを含め、無関係な変更は分ける。`Co-authored-by` などの自動生成痕跡は残さない(`commit-msg` フックが拒否する)。
 
 ## マージ
 
@@ -31,16 +31,29 @@ devenv が .NET SDK と検証入口を管理する。作業前にリポジトリ
 
 ## 検証
 
-マージ前にリポジトリの root で `devenv shell verify` を通す。build が警告 0、全テストが緑、mutation-dotnet の mutation testing が基準を満たすことを条件にする。
+検証は、時間の予算で分けた三つの入口で行う。入口の定義は `devenv.nix` にある。
+
+| 段 | 入口 | 予算 | 実行する時点 | 中身 |
+| --- | --- | --- | --- | --- |
+| T1 | `devenv shell verify` | 2 分 | commit の前と、作業を止める前 | 警告 0 の build(S3776 を含む analyzer)と、変更の影響を受ける T1 のテスト |
+| T2 | `devenv shell verify-push` | 15 分 | push の前。作業機の global の pre-push hook が実行する | `verify`、変更の影響を受ける T2 のテスト、変更した行の mutation |
+| T3 | `devenv shell verify-full` | なし | release の準備の前 | 全量の mutation。gate にしない |
+
+変更の範囲は、push の基点から作業木までの差分で決める。基点は、upstream があればその分岐点、無ければ `origin/develop` との分岐点。影響を受けるテストは project の参照の依存関係から選び、build に入らない文書だけの変更ではテストを実行しない。
+
+`verify-push` は、変更した行に生存または未被覆の mutant が一件でもあれば失敗する。差分を取得できない場合も失敗する。`verify-full` は、前回の `verify-full` から増えた未検出の mutant を git 管理外の `docs/backlog/mutation.md` へ追記する。
+
+関数の複雑さ(S3776)の抑止は、git 管理外の `docs/conformance-baseline.json` に記録した既存の member に限り、新しい抑止を加えない。違反を解消したら、同じ commit で `SuppressMessage` と台帳の行を削除する。
 
 ## 文書
 
-公開する文書は README(英語)・README.ja(日本語)・CHANGELOG(英語)・CONTRIBUTING・LICENSE に限る。設計メモと決定の記録は git 管理外の `docs/` に置く。公開文書の日本語は体言止めを基調にする。
+公開する文書は README(英語)・README.ja(日本語)・CHANGELOG(英語)・CONTRIBUTING・LICENSE に限る。設計メモ、決定の記録、基線台帳、mutation の backlog は git 管理外の `docs/` に置く。公開文書の日本語は体言止めを基調にする。
 
 ## リリース
 
-1. `develop` で `CHANGELOG.md` に該当バージョンの節を追記(セマンティックバージョニング)
-2. `chore: X.Y.Z のリリースを準備` でコミットし `develop` へマージ
-3. `main` を該当コミットへ進め、`vX.Y.Z` タグを付ける
+1. `devenv shell verify-full` を実行し、増えた未検出の mutant を `docs/backlog/mutation.md` で確認する
+2. `develop` で `CHANGELOG.md` に該当バージョンの節を追記(セマンティックバージョニング)
+3. `chore: X.Y.Z のリリースを準備` でコミットし `develop` へマージ
+4. `main` を該当コミットへ進め、`vX.Y.Z` タグを付ける
 
 registry への配布は行わない。利用側は checkout したリポジトリのリリースタグを参照する。
