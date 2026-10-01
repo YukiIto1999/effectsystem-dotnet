@@ -181,56 +181,6 @@ in
     exec dotnet "$root/mutation-dotnet/src/Mutation.Cli/bin/Release/net10.0/Mutation.Cli.dll" "$@"
   '';
 
-  # report の mutant のうち、基点から作業木までの diff で変更した行に重なるものを数え、
-  # 未検出(生存と未被覆)が一件でもあれば失敗する
-  scripts.mutation-changed-lines.exec = ''
-    set -euo pipefail
-    base=$1
-    report=$2
-    work=$(mktemp -d)
-    trap 'rm -rf "$work"' EXIT
-
-    git diff --unified=0 --no-color --no-ext-diff --no-renames \
-      --src-prefix=a/ --dst-prefix=b/ "$base" -- '*.cs' >"$work/diff"
-    awk '
-      /^\+\+\+ / { file = substr($0, 7); next }
-      /^@@ / {
-        split(substr($3, 2), range, ",")
-        count = (2 in range) ? range[2] + 0 : 1
-        if (count > 0) printf "%s\t%d\t%d\n", file, range[1], range[1] + count - 1
-      }
-    ' "$work/diff" >"$work/ranges"
-
-    jq -r --arg top "$(git rev-parse --show-toplevel)/" '
-      .projectRoot as $root
-      | .files | to_entries[]
-      | (($root + "/" + .key) | ltrimstr($top)) as $file
-      | .value.mutants[]
-      | [$file, .location.start.line, .location.end.line, .status, .mutatorName, (.replacement // "")]
-      | @tsv
-    ' "$report" >"$work/mutants"
-
-    awk -F '\t' '
-      NR == FNR { n[$1]++; first[$1, n[$1]] = $2; last[$1, n[$1]] = $3; next }
-      {
-        for (i = 1; i <= n[$1]; i++) {
-          if ($2 + 0 <= last[$1, i] + 0 && $3 + 0 >= first[$1, i] + 0) {
-            total++
-            if ($4 == "Survived" || $4 == "NoCoverage") {
-              undetected++
-              printf "未検出 %s:%d %s %s -> %s\n", $1, $2, $4, $5, $6
-            }
-            break
-          }
-        }
-      }
-      END {
-        printf "変更した行の mutant %d 件、未検出 %d 件\n", total, undetected
-        exit (undetected > 0 ? 1 : 0)
-      }
-    ' "$work/ranges" "$work/mutants"
-  '';
-
   # T1: build 時の検査と、変更の影響を受ける T1 のテスト
   scripts.verify.exec = ''
     set -euo pipefail
@@ -265,7 +215,9 @@ in
       --test-project "$(IFS=,; echo "''${tests[*]}")" \
       --since "$base" ${mutationOptions} \
       --output .mutation-output/push
-    mutation-changed-lines "$base" .mutation-output/push/reports/mutation-report.json
+    # --since は file で絞るので、変更した行に重なる mutant の生存と未被覆は changed-lines が数える。
+    # 未検出があれば 2、報告か差分を読めなければ 1 で終わり、set -e で失敗にする
+    mutation-dotnet changed-lines --report .mutation-output/push/reports/mutation-report.json --since "$base"
   '';
 
   # T3: 全量の mutation。gate にせず、前回の T3 から増えた未検出の mutant を docs/backlog/mutation.md へ追記する
