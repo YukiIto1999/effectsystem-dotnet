@@ -36,8 +36,8 @@ devenv が .NET SDK と検証入口を管理する。作業前にリポジトリ
 | 段 | 入口 | 予算 | 実行する時点 | 中身 |
 | --- | --- | --- | --- | --- |
 | T1 | `devenv shell verify` | 2 分 | commit の前と、作業を止める前 | 警告 0 の build(S3776 を含む analyzer)と、変更の影響を受ける T1 のテスト |
-| T2 | `devenv shell verify-push` | 15 分 | push の前。作業機の global の pre-push hook が実行する | `verify`、変更の影響を受ける T2 のテスト、変更した行の mutation |
-| T3 | `devenv shell verify-full` | なし | release の準備の前 | 全量の mutation。gate にしない |
+| T2 | `devenv shell verify-push` | 15 分 | push の前。作業機の global の pre-push hook が実行する | `verify`、変更した行の mutation |
+| T3 | `devenv shell verify-full` | なし | release の準備の前 | `EffectSystem.Testing.Tests` 全件と全量の mutation。gate にしない |
 
 変更の範囲は、push の基点から作業木までの差分で決める。基点は、upstream があればその分岐点、無ければ `origin/develop` との分岐点。影響を受けるテストは project の参照の依存関係から選び、build に入らない文書だけの変更ではテストを実行しない。
 

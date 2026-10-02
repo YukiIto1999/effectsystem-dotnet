@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- Verification is split by time budget into `devenv shell verify` (T1), `devenv shell verify-push` (T2), and `devenv shell verify-full` (T3).
+- Verification is split by time budget into `devenv shell verify` (T1), `devenv shell verify-push` (T2), and `devenv shell verify-full` (T3). The `EffectSystem.Testing.Tests` suite runs in `verify-full`.
 - Mutation testing gates `verify-push` on the lines changed since the push base, fails on any surviving or uncovered mutant, and covers the analyzers and the Testing API as well as the runtime. The mutation-score threshold is removed, and the full run moves to `verify-full`, which is not a gate.
 - mutation-dotnet is built from the v0.3.1 release commit pinned in `devenv.yaml` instead of an adjacent checkout, and its `changed-lines` command selects the undetected mutants on changed lines.
 - The build fails on any method whose cognitive complexity (S3776) exceeds 15.

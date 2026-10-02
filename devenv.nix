@@ -1,12 +1,12 @@
 { pkgs, lib, inputs, ... }:
 
 let
-  # テスト project を時間の予算で段へ割り当てる。どちらにも無いテスト project は verify-affected が拒む
   t1Tests = [
     "tests/EffectSystem.Tests/EffectSystem.Tests.csproj"
     "tests/EffectSystem.Analyzers.Tests/EffectSystem.Analyzers.Tests.csproj"
   ];
-  t2Tests = [
+  t2Tests = [ ];
+  t3Tests = [
     "tests/EffectSystem.Testing.Tests/EffectSystem.Testing.Tests.csproj"
   ];
 
@@ -71,7 +71,7 @@ in
   # 変更の影響を受けるテスト project。project の参照の依存関係から決め、build に入らない文書だけの変更は除く
   scripts.verify-affected.exec = ''
     set -euo pipefail
-    assigned=" ${bashWords (t1Tests ++ t2Tests)} "
+    assigned=" ${bashWords (t1Tests ++ t2Tests ++ t3Tests)} "
     auditing=" ${bashWords repositoryAuditTests} "
 
     listed=$(git ls-files --cached --others --exclude-standard 'tests/*.csproj')
@@ -79,7 +79,7 @@ in
     [ -z "$listed" ] || mapfile -t projects <<<"$listed"
     for project in "''${projects[@]}"; do
       if [[ $assigned != *" $project "* ]]; then
-        echo "verify-affected: $project が段に割り当てられていない(devenv.nix の t1Tests・t2Tests)" >&2
+        echo "verify-affected: $project が段に割り当てられていない(devenv.nix の t1Tests・t2Tests・t3Tests)" >&2
         exit 1
       fi
     done
@@ -138,20 +138,24 @@ in
     done
   '';
 
-  # 段に割り当てたテスト project のうち、変更の影響を受けるものを実行する
   scripts.verify-tests.exec = ''
     set -euo pipefail
     case $1 in
     t1) tier=" ${bashWords t1Tests} " ;;
     t2) tier=" ${bashWords t2Tests} " ;;
+    t3) tier=" ${bashWords t3Tests} " ;;
     *)
-      echo "verify-tests: 段は t1 か t2" >&2
+      echo "verify-tests: 段は t1 か t2 か t3" >&2
       exit 64
       ;;
     esac
 
-    base=$(verify-base)
-    affected=$(verify-affected "$base")
+    if [ "$1" = t3 ]; then
+      affected=$(printf '%s\n' ${bashWords t3Tests})
+    else
+      base=$(verify-base)
+      affected=$(verify-affected "$base")
+    fi
     [ -n "$affected" ] || exit 0
     while read -r project; do
       [[ $tier == *" $project "* ]] || continue
@@ -188,7 +192,6 @@ in
     verify-tests t1
   '';
 
-  # T2: T1 に続けて、変更の影響を受ける T2 のテストと、push する範囲で変更した行の mutation
   scripts.verify-push.exec = ''
     set -euo pipefail
     verify
@@ -220,9 +223,10 @@ in
     mutation-dotnet changed-lines --report .mutation-output/push/reports/mutation-report.json --since "$base"
   '';
 
-  # T3: 全量の mutation。gate にせず、前回の T3 から増えた未検出の mutant を docs/backlog/mutation.md へ追記する
   scripts.verify-full.exec = ''
     set -euo pipefail
+    verify
+    verify-tests t3
     output=.mutation-output/full
     mutation-dotnet run \
       --project ${commaList (map (target: target.project) mutationTargets)} \

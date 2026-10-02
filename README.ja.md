@@ -144,9 +144,13 @@ Analyzer だけでは、参照先ライブラリの実装、ソリューショ�
 
 検証は、時間の予算で分けた三つの入口で行う。定義は `devenv.nix` にある。
 
-- `devenv shell verify`(T1、2 分)は、S3776 による関数の複雑さの上限 15 を含む analyzer の警告をすべてエラーとして build し、変更の影響を受ける速いテストを実行する
-- `devenv shell verify-push`(T2、15 分)は、`verify`、変更の影響を受ける残りのテスト、変更した行の mutation testing を実行する。変更した行に生存または未被覆の mutant が一件でもあれば失敗。作業機の pre-push hook が実行する
-- `devenv shell verify-full`(T3、予算なし)は、ランタイム、Analyzer、Testing API の全量の mutation testing を実行する。gate にはせず、新たに検出されなかった mutant を backlog へ追記する。release の準備の前に実行する
+- `devenv shell verify`(T1、2 分)は、S3776 による関数の複雑さの上限 15 を含む analyzer の警告をすべてエラーとして build し、変更の影響を受ける速いテストを実行する。
+- `devenv shell verify-push`(T2、15 分)は、`verify` と変更した行の mutation testing を実行する。
+  変更した行に生存または未被覆の mutant が一件でもあれば失敗する。
+  作業機の pre-push hook が実行する。
+- `devenv shell verify-full`(T3、予算なし)は、`EffectSystem.Testing.Tests` の全件と、ランタイム、Analyzer、Testing API の全量の mutation testing を実行する。
+  gate にはせず、新たに検出されなかった mutant を backlog へ追記する。
+  release の準備の前に実行する。
 
 変更の範囲は push の基点から測る。基点は、upstream の分岐点、upstream が無ければ `origin/develop` との分岐点。mutation testing には、`devenv.yaml` で release の commit に固定した [mutation-dotnet](https://github.com/YukiIto1999/mutation-dotnet) を build して使う。Analyzer と構造検査は本リポジトリ自身へも適用する。枝と commit と release の規約は [CONTRIBUTING.md](./CONTRIBUTING.md) に、版の記録は [CHANGELOG.md](./CHANGELOG.md) に置く。
 
