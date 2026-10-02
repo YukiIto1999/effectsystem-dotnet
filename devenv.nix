@@ -35,7 +35,7 @@ let
   commaList = values: lib.escapeShellArg (lib.concatStringsSep "," values);
 
   # 変異しても観測できる振る舞いが変わらない ConfigureAwait の引数を、等価変異として母数から外す
-  mutationOptions = "--with-baseline --ignore-methods ConfigureAwait";
+  mutationOptions = "--with-baseline --ignore-methods ConfigureAwait --concurrency 2";
 in
 {
   packages = [
