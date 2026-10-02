@@ -259,13 +259,12 @@ in
       | select(.status == "Survived" or .status == "NoCoverage")
       | [$file, .mutatorName, (.replacement // ""), ($lines[.location.start.line - 1] | gsub("^\\s+|\\s+$"; ""))]
       | @tsv
-    ' "$report" | sort -u >"$output/undetected.current.tsv"
+    ' "$report" | sort >"$output/undetected.current.tsv"
     touch "$output/undetected.tsv"
     comm -13 "$output/undetected.tsv" "$output/undetected.current.tsv" >"$output/undetected.new.tsv"
-    mv "$output/undetected.current.tsv" "$output/undetected.tsv"
 
     added=$(wc -l <"$output/undetected.new.tsv")
-    echo "verify-full: mutant $total 件、未検出 $(wc -l <"$output/undetected.tsv") 件、前回の T3 から増えた未検出 $added 件"
+    echo "verify-full: mutant $total 件、未検出 $(wc -l <"$output/undetected.current.tsv") 件、前回の T3 から増えた未検出 $added 件"
     if ((added > 0)); then
       mkdir -p docs/backlog
       {
@@ -274,5 +273,6 @@ in
       } >>docs/backlog/mutation.md
       echo "verify-full: 増えた未検出を docs/backlog/mutation.md へ追記した"
     fi
+    mv "$output/undetected.current.tsv" "$output/undetected.tsv"
   '';
 }
