@@ -16,6 +16,23 @@
         "type": "github"
       }
     },
+    "mutation-dotnet": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1790924945,
+        "narHash": "sha256-4B8s4EFjVGQzCnl50LEOXCid+CjIEN+F2OU3P2Da3dA=",
+        "owner": "YukiIto1999",
+        "repo": "mutation-dotnet",
+        "rev": "82da8db4fe2a2e579cd77a48a525e870c880e1cf",
+        "type": "github"
+      },
+      "original": {
+        "owner": "YukiIto1999",
+        "repo": "mutation-dotnet",
+        "rev": "82da8db4fe2a2e579cd77a48a525e870c880e1cf",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1781173989,
@@ -34,7 +51,26 @@
     "root": {
       "inputs": {
         "devenv": "devenv",
-        "nixpkgs": "nixpkgs"
+        "mutation-dotnet": "mutation-dotnet",
+        "nixpkgs": "nixpkgs",
+        "typemodeling-dotnet": "typemodeling-dotnet"
+      }
+    },
+    "typemodeling-dotnet": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1787678604,
+        "narHash": "sha256-4Gn9pRVYUY5yk7TF6KXB32+ZXFM/RA7Raljj86CPd24=",
+        "owner": "YukiIto1999",
+        "repo": "typemodeling-dotnet",
+        "rev": "e904407a0812bcafe696cd04b7d804f72179f211",
+        "type": "github"
+      },
+      "original": {
+        "owner": "YukiIto1999",
+        "repo": "typemodeling-dotnet",
+        "rev": "e904407a0812bcafe696cd04b7d804f72179f211",
+        "type": "github"
       }
     }
   },

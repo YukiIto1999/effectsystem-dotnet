@@ -142,7 +142,20 @@ Analyzers alone cannot verify referenced-library implementations, the solution-w
 
 ## Development
 
-`devenv shell verify` runs the build, all tests, and mutation testing of the runtime with [mutation-dotnet](../mutation-dotnet) as the gate. The analyzers and structure checks are applied to this repository itself. Branch, commit, and release conventions are described in [CONTRIBUTING.md](./CONTRIBUTING.md), and released changes in [CHANGELOG.md](./CHANGELOG.md).
+Verification is split by time budget into three entries defined in `devenv.nix`:
+
+- `devenv shell verify` (T1, 2 minutes) builds with every analyzer warning as an error, including the S3776 cognitive-complexity limit of 15, and runs the fast test suites affected by the changes.
+- `devenv shell verify-push` (T2, 15 minutes) runs `verify` and mutation testing of the changed lines. Any surviving or uncovered mutant on a changed line fails it. The workstation's pre-push hook runs it.
+- `devenv shell verify-full` (T3, no budget) runs the complete `EffectSystem.Testing.Tests` suite and full mutation testing of the runtime, the analyzers, and the Testing API. It is not a gate: newly undetected mutants are appended to the backlog. Run it before preparing a release.
+
+Changes are measured from the push base, the merge base with the upstream branch or with `origin/develop` when there is none. Mutation testing uses [mutation-dotnet](https://github.com/YukiIto1999/mutation-dotnet), built from the release commit pinned in `devenv.yaml`. The analyzers and structure checks are applied to this repository itself. Branch, commit, and release conventions are described in [CONTRIBUTING.md](./CONTRIBUTING.md), and released changes in [CHANGELOG.md](./CHANGELOG.md).
+
+## Architecture standard
+
+The architecture standard is at `/home/nixos/environment/architecture-standard`.
+Conformance is always judged against the current text of the standard.
+Application follows the four rules of application and the usage procedures in the standard's README.
+Decision records are kept in `docs/decisions/`, outside version control.
 
 ## License
 

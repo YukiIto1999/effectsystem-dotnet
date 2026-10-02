@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
@@ -25,6 +26,10 @@ internal static class MutableGlobalStorageFacts
     /// <summary>公開後も状態変更できる framework storage 型の分類</summary>
     /// <param name="type">分類する格納型</param>
     /// <returns>既知の可変型なら true</returns>
+    [SuppressMessage(
+        "Critical Code Smell",
+        "S3776",
+        Justification = "基線台帳 docs/conformance-baseline.json の S3776-005(複雑さ 19)。名前空間ごとの既知の可変型を一つの分岐列で列挙")]
     internal static bool IsKnownMutableGlobalType(ITypeSymbol type)
     {
         if (type is IArrayTypeSymbol ||

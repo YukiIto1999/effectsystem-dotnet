@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 using EffectSystem.Testing.Attach;
 using EffectSystem.Testing.Policies;
 using System.Runtime.CompilerServices;
@@ -57,7 +59,7 @@ public sealed partial class SelfAuditTests
             "EffectSystem solution の project 棚卸し",
             SolutionClosureConformance.InventoryViolations(
                 closure,
-                SolutionClosureConformance.RepoProjectPaths(repoRoot),
+                RepoProjectPaths(repoRoot),
                 excludedProjects));
         RequireNoViolations(
             "EffectSystem solution の閉じた階層",
@@ -67,6 +69,42 @@ public sealed partial class SelfAuditTests
             PurePolicyConformance.ContractViolations(
                 closure,
                 new Dictionary<string, string>(StringComparer.Ordinal)));
+    }
+
+    /// <summary>git の除外規則に従う repository project の棚卸し</summary>
+    /// <param name="repoRoot">EffectSystem repository root の絶対 path</param>
+    /// <returns>repository が所有する project の相対 path</returns>
+    private static string[] RepoProjectPaths(string repoRoot)
+    {
+        var gitPath = (Environment.GetEnvironmentVariable("PATH") ?? "")
+            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+            .Select(directory => Path.Combine(directory, OperatingSystem.IsWindows() ? "git.exe" : "git"))
+            .FirstOrDefault(File.Exists)
+            ?? throw new InvalidOperationException("PATH から git を見つけられない");
+        var start = new ProcessStartInfo(gitPath)
+        {
+            WorkingDirectory = repoRoot,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        foreach (var name in start.Environment.Keys.Where(name =>
+                     name.StartsWith("GIT_", StringComparison.Ordinal)).ToArray())
+            start.Environment.Remove(name);
+        foreach (var argument in new[]
+                 { "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", "*.csproj" })
+            start.ArgumentList.Add(argument);
+        using var git = Process.Start(start)
+            ?? throw new InvalidOperationException("git による project 棚卸しを開始できない");
+        var paths = git.StandardOutput.ReadToEnd();
+        var error = git.StandardError.ReadToEnd();
+        git.WaitForExit();
+        if (git.ExitCode != 0)
+            throw new InvalidOperationException($"git による project 棚卸しに失敗した: {error}");
+
+        return paths.Split('\0', StringSplitOptions.RemoveEmptyEntries)
+            .Where(path => File.Exists(Path.Combine(repoRoot, path)))
+            .Order(StringComparer.Ordinal)
+            .ToArray();
     }
 
     /// <summary>test source path を基準にした repository root の解決</summary>
