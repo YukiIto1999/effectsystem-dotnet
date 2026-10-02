@@ -68,6 +68,26 @@ in
     git ls-files --others --exclude-standard
   '';
 
+  # 基点からの変更が build に及ぶ範囲の区分
+  # none は build に入らない文書だけの変更
+  # projects は src と tests の中だけの変更
+  # whole は project に属さない build の入力か検証入口の定義の変更
+  scripts.verify-scope.exec = ''
+    set -euo pipefail
+    listed=$(verify-changed "$1")
+    scope=none
+    while IFS= read -r file; do
+      case $file in
+      "" | docs/* | LICENSE | .gitignore) ;;
+      src/* | tests/*) scope=projects ;;
+      */*) echo whole && exit 0 ;;
+      *.md) ;;
+      *) echo whole && exit 0 ;;
+      esac
+    done <<<"$listed"
+    echo "$scope"
+  '';
+
   # 変更の影響を受けるテスト project。project の参照の依存関係から決め、build に入らない文書だけの変更は除く
   scripts.verify-affected.exec = ''
     set -euo pipefail
@@ -88,18 +108,7 @@ in
     changed=()
     [ -z "$listed" ] || mapfile -t changed <<<"$listed"
 
-    # build に入る変更の有無と、project に属さない build の入力の変更の有無
-    inputs=0
-    whole=0
-    for file in "''${changed[@]}"; do
-      case $file in
-      docs/* | LICENSE | .gitignore) ;;
-      src/* | tests/*) inputs=1 ;;
-      */*) inputs=1 whole=1 ;;
-      *.md) ;;
-      *) inputs=1 whole=1 ;;
-      esac
-    done
+    scope=$(verify-scope "$1")
 
     # テスト project とその参照先を辿った、リポジトリ内の project directory の一覧
     project_dirs() {
@@ -122,7 +131,7 @@ in
     }
 
     for project in "''${projects[@]}"; do
-      if ((whole)) || { ((inputs)) && [[ $auditing == *" $project "* ]]; }; then
+      if [ "$scope" = whole ] || { [ "$scope" = projects ] && [[ $auditing == *" $project "* ]]; }; then
         echo "$project"
         continue
       fi
@@ -198,12 +207,13 @@ in
     verify-tests t2
 
     base=$(verify-base)
+    scope=$(verify-scope "$base")
     projects=()
     tests=()
     for target in ${bashWords (map (target: "${target.project}:${target.tests}") mutationTargets)}; do
       project=''${target%%:*}
       changed=$(git diff --name-only --no-renames --diff-filter=d "$base" -- "$(dirname "$project")/*.cs")
-      if [ -n "$changed" ]; then
+      if [ "$scope" = whole ] || [ -n "$changed" ]; then
         projects+=("$project")
         tests+=("''${target#*:}")
       fi
