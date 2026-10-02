@@ -216,10 +216,8 @@ in
     mutation-dotnet run \
       --project "$(IFS=,; echo "''${projects[*]}")" \
       --test-project "$(IFS=,; echo "''${tests[*]}")" \
-      --since "$base" ${mutationOptions} \
+      --since "$base" --changed-lines ${mutationOptions} \
       --output .mutation-output/push
-    # --since は file で絞るので、変更した行に重なる mutant の生存と未被覆は changed-lines が数える。
-    # 未検出があれば 2、報告か差分を読めなければ 1 で終わり、set -e で失敗にする
     mutation-dotnet changed-lines --report .mutation-output/push/reports/mutation-report.json --since "$base"
   '';
 
