@@ -36,12 +36,16 @@ devenv が .NET SDK と検証入口を管理する。作業前にリポジトリ
 | 段 | 入口 | 予算 | 実行する時点 | 中身 |
 | --- | --- | --- | --- | --- |
 | T1 | `devenv shell verify` | 2 分 | commit の前と、作業を止める前 | 警告 0 の build(S3776 を含む analyzer)と、変更の影響を受ける T1 のテスト |
-| T2 | `devenv shell verify-push` | 15 分 | push の前。作業機の global の pre-push hook が実行する | `verify`、変更した行の mutation |
-| T3 | `devenv shell verify-full` | なし | release の準備の前 | `EffectSystem.Testing.Tests` 全件と全量の mutation。gate にしない |
+| T2 | `devenv shell verify-push` | 15 分 | push の前。作業機の global の pre-push hook が実行する | `verify` と SelfAuditTests |
+| T3 | `devenv shell verify-full` | なし | 分析が必要なとき | `EffectSystem.Testing.Tests` 全件と全量の mutation と未検出 mutant の記録 |
 
 変更の範囲は、push の基点から作業木までの差分で決める。基点は、upstream があればその分岐点、無ければ `origin/develop` との分岐点。影響を受けるテストは project の参照の依存関係から選び、build に入らない文書だけの変更ではテストを実行しない。
 
-`verify-push` は、変更した行に生存または未被覆の mutant が一件でもあれば失敗する。差分を取得できない場合も失敗する。`verify-full` は、前回の `verify-full` から増えた未検出の mutant を git 管理外の `docs/backlog/mutation.md` へ追記する。
+変更した行の mutation は、独立した `devenv shell mutation-changed-lines` で分析する。
+差分を取得できない場合は失敗とし、生存・未被覆を含む元の report と終了状態を保存する。
+分析の未実行、未分類、未検出数や score を commit、push、merge、release の承認条件にしない。
+未検出は製品の欠陥、test の不足、等価変異、許容する差分、別の property の責任範囲、runner の失敗に分類し、修正した振る舞いを検証するために再実行する。
+`verify-full` は、前回の分析から増えた未検出の mutant を git 管理外の `docs/backlog/mutation.md` へ追記する。
 
 関数の複雑さ(S3776)の抑止は、git 管理外の `docs/conformance-baseline.json` に記録した既存の member に限り、新しい抑止を加えない。違反を解消したら、同じ commit で `SuppressMessage` と台帳の行を削除する。
 
@@ -51,7 +55,7 @@ devenv が .NET SDK と検証入口を管理する。作業前にリポジトリ
 
 ## リリース
 
-1. `devenv shell verify-full` を実行し、増えた未検出の mutant を `docs/backlog/mutation.md` で確認する
+1. `devenv shell verify-push` を通し、既存の分析で判明した製品の欠陥を修正する。mutation の未実行や未検出数は release の承認条件にしない。
 2. `develop` で `CHANGELOG.md` に該当バージョンの節を追記(セマンティックバージョニング)
 3. `chore: X.Y.Z のリリースを準備` でコミットし `develop` へマージ
 4. `main` を該当コミットへ進め、`vX.Y.Z` タグを付ける

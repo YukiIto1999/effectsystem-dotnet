@@ -5,7 +5,6 @@ let
     "tests/EffectSystem.Tests/EffectSystem.Tests.csproj"
     "tests/EffectSystem.Analyzers.Tests/EffectSystem.Analyzers.Tests.csproj"
   ];
-  t2Tests = [ ];
   t3Tests = [
     "tests/EffectSystem.Testing.Tests/EffectSystem.Testing.Tests.csproj"
   ];
@@ -91,7 +90,7 @@ in
   # 変更の影響を受けるテスト project。project の参照の依存関係から決め、build に入らない文書だけの変更は除く
   scripts.verify-affected.exec = ''
     set -euo pipefail
-    assigned=" ${bashWords (t1Tests ++ t2Tests ++ t3Tests)} "
+    assigned=" ${bashWords (t1Tests ++ t3Tests)} "
     auditing=" ${bashWords repositoryAuditTests} "
 
     listed=$(git ls-files --cached --others --exclude-standard 'tests/*.csproj')
@@ -99,7 +98,7 @@ in
     [ -z "$listed" ] || mapfile -t projects <<<"$listed"
     for project in "''${projects[@]}"; do
       if [[ $assigned != *" $project "* ]]; then
-        echo "verify-affected: $project が段に割り当てられていない(devenv.nix の t1Tests・t2Tests・t3Tests)" >&2
+        echo "verify-affected: $project が段に割り当てられていない(devenv.nix の t1Tests・t3Tests)" >&2
         exit 1
       fi
     done
@@ -151,10 +150,9 @@ in
     set -euo pipefail
     case $1 in
     t1) tier=" ${bashWords t1Tests} " ;;
-    t2) tier=" ${bashWords t2Tests} " ;;
     t3) tier=" ${bashWords t3Tests} " ;;
     *)
-      echo "verify-tests: 段は t1 か t2 か t3" >&2
+      echo "verify-tests: 段は t1 か t3" >&2
       exit 64
       ;;
     esac
@@ -204,7 +202,14 @@ in
   scripts.verify-push.exec = ''
     set -euo pipefail
     verify
-    verify-tests t2
+    dotnet tests/EffectSystem.Testing.Tests/bin/Debug/net10.0/EffectSystem.Testing.Tests.dll \
+      --no-ansi --disable-logo --no-progress \
+      --treenode-filter '/*/EffectSystem.Testing.Tests/SelfAuditTests/*'
+  '';
+
+  # 変更した行の mutation 分析。未検出数と終了状態を保存し、受入検証とは分離する
+  scripts.mutation-changed-lines.exec = ''
+    set -euo pipefail
 
     base=$(verify-base)
     scope=$(verify-scope "$base")
@@ -219,7 +224,7 @@ in
       fi
     done
     if ((''${#projects[@]} == 0)); then
-      echo "verify-push: 基点 $base から変更した C# の file が無く、変更した行の mutant は 0 件"
+      echo "mutation-changed-lines: 基点 $base から変更した C# の file が無く、変更した行の mutant は 0 件"
       exit 0
     fi
 

@@ -9,9 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- Verification is split by time budget into `devenv shell verify` (T1), `devenv shell verify-push` (T2), and `devenv shell verify-full` (T3). The `EffectSystem.Testing.Tests` suite runs in `verify-full`.
-- Mutation testing gates `verify-push` on the lines changed since the push base, fails on any surviving or uncovered mutant, and covers the analyzers and the Testing API as well as the runtime. The mutation-score threshold is removed, and the full run moves to `verify-full`, which is not a gate.
-- mutation-dotnet is built from the v0.4.1 release commit pinned in `devenv.yaml` instead of an adjacent checkout. `verify-push` generates mutants only on changed lines, and the `changed-lines` command selects the undetected ones.
+- Verification is split into acceptance entries `devenv shell verify` (T1) and `devenv shell verify-push` (T2), and the separate analysis entry `devenv shell verify-full` (T3). T2 includes the repository's `SelfAuditTests`; T3 runs the complete `EffectSystem.Testing.Tests` suite.
+- Mutation analysis runs separately through `mutation-changed-lines` or `verify-full`, preserving raw reports and exit statuses. Surviving or uncovered mutants, scores, unclassified findings, and missing analysis are not commit, push, merge, or release gates.
+- mutation-dotnet is built from the v0.4.1 release commit pinned in `devenv.yaml` instead of an adjacent checkout. `mutation-changed-lines` generates mutants only on changed lines, and the `changed-lines` command reports the undetected ones.
 - Mutation testing runs with two workers to bound memory use on the workstation.
 - The build fails on any method whose cognitive complexity (S3776) exceeds 15.
 - The repository self-audit now ignores Git-excluded development-environment and build projects when checking the solution's project inventory.
