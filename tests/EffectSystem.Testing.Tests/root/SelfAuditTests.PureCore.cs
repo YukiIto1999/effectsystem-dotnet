@@ -32,6 +32,8 @@ public sealed partial class SelfAuditTests
         "Parameter::EffectSystem.Domain.EffectFailureHandling::MapFailure`4(2)::selector",
         "Parameter::EffectSystem.Domain.EffectMapping::Map`4(2)::selector",
         "Parameter::EffectSystem.Domain.EffectMapping::Select`4(2)::selector",
+        "Parameter::EffectSystem.Domain.EffectResourceRelease::Release`1(2)::release",
+        "Parameter::EffectSystem.Domain.EffectResourceRelease::UseThenRelease`4(5)::release",
         "Parameter::EffectSystem.Domain.EffectSequencing::SelectMany`5(3)::project",
         "Parameter::EffectSystem.Domain.EffectTimeout::Timeout`3(3)::onTimeout",
         "Parameter::EffectSystem.Domain.Effect`3::.ctor`0(1)::run",

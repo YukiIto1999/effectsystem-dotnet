@@ -64,6 +64,11 @@ public readonly struct EffectContext<TRequirements, TFailure>
         });
 
     /// <summary>リソースの取得、使用、解放の一つの <c>Effect</c> への集約</summary>
+    /// <remarks>
+    /// 使用の取り消し後も完了まで待機する非取消の解放
+    /// 解放の失敗時に使用の終了を <see cref="ResourceReleaseException{TFailure, TValue}.UseOutcome"/> に保持する <c>Defected</c>
+    /// 解放の成功時に送出元の stack trace を保つ使用例外の再送出
+    /// </remarks>
     /// <typeparam name="TResource">取得する資源の型</typeparam>
     /// <typeparam name="TValue">成功したときに返す値の型</typeparam>
     /// <param name="acquire">リソースを取得する <c>Effect</c></param>
@@ -82,15 +87,9 @@ public readonly struct EffectContext<TRequirements, TFailure>
                     acquired,
                     "成功は終了の伝播の対象でない。");
 
-            var resource = succeeded.Value;
-            try
-            {
-                return await use(resource).Run(requirements, cancellationToken).ConfigureAwait(false);
-            }
-            finally
-            {
-                await release(resource).ConfigureAwait(false);
-            }
+            return await EffectResourceRelease
+                .UseThenRelease(requirements, succeeded.Value, release, use, cancellationToken)
+                .ConfigureAwait(false);
         });
 
     /// <summary>実行環境の依存関係からの、追加の依存関係を必要としない <c>Effect</c> の取得</summary>

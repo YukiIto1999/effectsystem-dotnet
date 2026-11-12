@@ -134,6 +134,19 @@ Effect<NoRequirements, string, int> widened =
 
 `WidenFailure` changes neither the requirement type nor the execution timing. The `EffectContext` argument only lets C# infer the widened failure type.
 
+## Releasing resources
+
+`EffectContext.AcquireRelease` acquires a resource, runs the effect that uses it, and calls `release` exactly once after the use finishes.
+If acquisition does not succeed, neither use nor release runs.
+The release receives no `CancellationToken`, so a canceled use cannot interrupt it, and execution waits for release to finish.
+
+When release succeeds, the original `EffectExit` is returned unchanged, or the original thrown exception is rethrown with its stack trace preserved.
+When release throws, the result is `Defected` carrying a `ResourceReleaseException<TFailure, TValue>`.
+Its typed `UseOutcome` is a `ResourceUseOutcome<TFailure, TValue>.Returned` containing the original `EffectExit` instance, or a `.Threw` containing the original exception instance, including `OperationCanceledException`.
+Its `InnerException` is the release exception.
+The diagnostic outcome is allocated only when release fails; resource handling does not reinterpret a thrown cancellation exception.
+The exception's type arguments are those at the `AcquireRelease` call, even if a later `Map` or `MapFailure` changes the enclosing effect's types.
+
 ## Uninitialized effects
 
 A `default(Effect<...>)`, an unset array element, and a field that was never assigned have no run function. Composing or running one throws `UninitializedEffectException`, and `EffectRuntime.Run` returns it as `Defected`. The analyzers report the cases they can see at build time; this exception is the runtime guard for the rest.

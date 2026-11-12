@@ -134,6 +134,19 @@ Effect<NoRequirements, string, int> widened =
 
 `WidenFailure` は要求型と実行タイミングを変えない。引数の `EffectContext` は変換後の失敗型を C# に推論させるためのもの。
 
+## 資源の解放
+
+`EffectContext.AcquireRelease` は資源を取得し、それを使う Effect の終了後に `release` をちょうど一回呼び出す。
+取得が成功しなければ、使用も解放も実行しない。
+解放は `CancellationToken` を受け取らないため、取り消された使用が解放を中断することはなく、実行は解放の完了まで待つ。
+
+解放が成功した場合は、使用が返した `EffectExit` をそのまま返すか、使用が送出した例外を元の stack trace を保って再送出する。
+解放が例外を送出した場合は、`ResourceReleaseException<TFailure, TValue>` を持つ `Defected` を返す。
+型付きの `UseOutcome` は、元の `EffectExit` インスタンスを持つ `ResourceUseOutcome<TFailure, TValue>.Returned` か、元の例外インスタンスを持つ `.Threw` である。
+`OperationCanceledException` も元のインスタンスを保持し、`InnerException` には解放の例外を格納する。
+診断用の outcome は解放が失敗した場合だけ生成し、資源の後始末では送出された取り消し例外を別の終了へ変換しない。
+例外の型引数は `AcquireRelease` 呼び出し時点の型であり、後続の `Map` や `MapFailure` が外側の Effect の型を変えても変化しない。
+
 ## 未初期化の Effect
 
 `default(Effect<...>)`、既定のままの配列要素、代入されていない field は実行関数を持たない。合成または実行すると `UninitializedEffectException` を送出し、`EffectRuntime.Run` は `Defected` として返す。Analyzer が build 時に見つけられる場合は報告し、この例外はそれ以外を止める実行時の防御。

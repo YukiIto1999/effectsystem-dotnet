@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - EFFSYS012 treats a class marked with `TypeModeling.Domain.ClosedAttribute` as a closed hierarchy. The removed `ClosedUnionAttribute` is no longer recognized.
 - `EffectSystem.Testing` and `EffectSystem.Testing.Tests` reference Microsoft.CodeAnalysis.CSharp 5.9.0, the version `TypeModeling.Testing` requires. The analyzers stay on 4.14.0.
 - Composing or running a `default(Effect)` throws the dedicated `UninitializedEffectException` instead of `InvalidOperationException`, and `EffectRuntime.Run` returns it as `Defected`.
+- A failing `AcquireRelease` release no longer overwrites the outcome of the use. It returns `Defected` with the new `ResourceReleaseException<TFailure, TValue>`. Its typed `UseOutcome` distinguishes `ResourceUseOutcome<TFailure, TValue>.Returned` from `.Threw`, retaining the original exit or exception instance, including cancellation exceptions; `InnerException` retains the release exception. Match the type arguments from the `AcquireRelease` call, not from any later `Map` or `MapFailure`. A successful release returns the original exit or rethrows the original exception with its stack trace preserved.
 
 ## [0.2.0] - 2026-08-25
 
