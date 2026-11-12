@@ -11,8 +11,7 @@ public sealed class EffectLaws
     private static async ValueTask<EffectExit<string, int>> RunAsync(
         Effect<NoRequirements, string, int> effect)
     {
-        var execution = new EffectRuntime<NoRequirements>(NoRequirements.Shared)
-            .Run(effect, CancellationToken.None);
+        var execution = EffectTestExecution.Run(effect, NoRequirements.Shared, CancellationToken.None);
         // 法則検証は同期完了する効果だけを対象とする
         if (!execution.IsCompleted)
             throw new InvalidOperationException("法則検証では未完了の効果を実行できません。");

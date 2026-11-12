@@ -46,13 +46,13 @@ public sealed class Effsys011MethodGroupTests
                 {
                     var fx = new EffectContext<NoRequirements, string>();
                     Func<
-                        Func<NoRequirements, CancellationToken, ValueTask<int>>,
+                        Func<NoRequirements, Deadline, CancellationToken, ValueTask<int>>,
                         Func<Exception, string>,
                         Effect<NoRequirements, string, int>> attempt =
                             fx.Try;
                     Func<
                         Effect<NoRequirements, string, int>,
-                        Func<int, ValueTask>,
+                        Func<int, Deadline, ValueTask>,
                         Func<int, Effect<NoRequirements, string, int>>,
                         Effect<NoRequirements, string, int>> acquireRelease =
                             fx.AcquireRelease;

@@ -22,9 +22,9 @@ public static class EffectFailureHandling
         where TRequirements : IEffectRequirements
     {
         var run = effect.RequireRun();
-        return new Effect<TRequirements, TFailureMapped, TValue>(async (requirements, cancellationToken) =>
+        return new Effect<TRequirements, TFailureMapped, TValue>(async (requirements, deadline, cancellationToken) =>
         {
-            var exit = await run(requirements, cancellationToken).ConfigureAwait(false);
+            var exit = await run(requirements, deadline, cancellationToken).ConfigureAwait(false);
             return exit switch
             {
                 EffectExit<TFailure, TValue>.Succeeded succeeded =>
@@ -64,9 +64,9 @@ public static class EffectFailureHandling
         where TContextRequirements : IEffectRequirements
     {
         var run = effect.RequireRun();
-        return new Effect<TRequirements, TFailure, TValue>(async (requirements, cancellationToken) =>
+        return new Effect<TRequirements, TFailure, TValue>(async (requirements, deadline, cancellationToken) =>
         {
-            var exit = await run(requirements, cancellationToken).ConfigureAwait(false);
+            var exit = await run(requirements, deadline, cancellationToken).ConfigureAwait(false);
             return exit switch
             {
                 EffectExit<Never, TValue>.Succeeded succeeded =>
@@ -96,11 +96,11 @@ public static class EffectFailureHandling
         where TRequirements : IEffectRequirements
     {
         var run = effect.RequireRun();
-        return new Effect<TRequirements, TFailure, TValue>(async (requirements, cancellationToken) =>
+        return new Effect<TRequirements, TFailure, TValue>(async (requirements, deadline, cancellationToken) =>
         {
-            var exit = await run(requirements, cancellationToken).ConfigureAwait(false);
+            var exit = await run(requirements, deadline, cancellationToken).ConfigureAwait(false);
             return exit is EffectExit<TFailure, TValue>.Failed failed
-                ? await handler(failed.Failure).Run(requirements, cancellationToken).ConfigureAwait(false)
+                ? await handler(failed.Failure).Run(requirements, deadline, cancellationToken).ConfigureAwait(false)
                 : exit;
         });
     }

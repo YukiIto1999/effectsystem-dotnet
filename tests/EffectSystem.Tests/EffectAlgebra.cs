@@ -10,7 +10,7 @@ public sealed class EffectAlgebra
 {
     private static ValueTask<EffectExit<TFailure, TValue>> Run<TFailure, TValue>(
         Effect<NoRequirements, TFailure, TValue> effect) =>
-        new EffectRuntime<NoRequirements>(NoRequirements.Shared).Run(effect, CancellationToken.None);
+        EffectTestExecution.Run(effect, NoRequirements.Shared, CancellationToken.None);
 
     /// <summary>成功値の入力順ペアへの結合</summary>
     [Test]

@@ -94,8 +94,6 @@ public sealed class Effsys008ConstructionTests
         var diagnostics = await RunAnalyzer("""
             namespace EffectSystem.Domain
             {
-                public readonly struct EffectExit<TFailure, TValue>;
-
                 internal static class Container
                 {
                     internal readonly struct Effect<TRequirements, TFailure, TValue>;

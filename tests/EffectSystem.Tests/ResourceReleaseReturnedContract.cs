@@ -15,7 +15,7 @@ public sealed class ResourceReleaseReturnedContract
     private static ValueTask<EffectExit<string, int>> Run(
         Effect<NoRequirements, string, int> effect,
         CancellationToken cancellationToken) =>
-        new EffectRuntime<NoRequirements>(NoRequirements.Shared).Run(effect, cancellationToken);
+        EffectTestExecution.Run(effect, NoRequirements.Shared, cancellationToken);
 
     /// <summary>成功する資源利用の記述</summary>
     /// <param name="value">使用の成功値</param>
@@ -27,7 +27,7 @@ public sealed class ResourceReleaseReturnedContract
     /// <param name="exit">使用が返す終了</param>
     /// <returns>指定された終了を返す処理</returns>
     private static Effect<NoRequirements, string, int> Return(EffectExit<string, int> exit) =>
-        new((_, _) => new ValueTask<EffectExit<string, int>>(exit));
+        new((_, _, _) => new ValueTask<EffectExit<string, int>>(exit));
 
     /// <summary>成功した使用の終了を保持する解放失敗の診断記録</summary>
     [Test]
@@ -39,7 +39,7 @@ public sealed class ResourceReleaseReturnedContract
         var useExit = new EffectExit<string, int>.Succeeded(5);
         var effect = fx.AcquireRelease(
             fx.Succeed("resource"),
-            _ =>
+            (_, _) =>
             {
                 releases++;
                 throw releaseFailure;
@@ -68,7 +68,7 @@ public sealed class ResourceReleaseReturnedContract
         var useExit = new EffectExit<string, int>.Failed("use-failed");
         var effect = fx.AcquireRelease(
             fx.Succeed("resource"),
-            _ => throw releaseFailure,
+            (_, _) => throw releaseFailure,
             _ => Return(useExit));
 
         var exit = await Run(effect, CancellationToken.None);
@@ -92,7 +92,7 @@ public sealed class ResourceReleaseReturnedContract
         var useExit = new EffectExit<string, int>.Canceled();
         var effect = fx.AcquireRelease(
             fx.Succeed("resource"),
-            _ => throw releaseFailure,
+            (_, _) => throw releaseFailure,
             _ => Return(useExit));
 
         var exit = await Run(effect, CancellationToken.None);
@@ -117,7 +117,7 @@ public sealed class ResourceReleaseReturnedContract
         var useExit = new EffectExit<string, int>.Defected(useDefect);
         var effect = fx.AcquireRelease(
             fx.Succeed("resource"),
-            _ => throw releaseFailure,
+            (_, _) => throw releaseFailure,
             _ => Return(useExit));
 
         var exit = await Run(effect, CancellationToken.None);
@@ -140,7 +140,7 @@ public sealed class ResourceReleaseReturnedContract
         var releaseFailure = new OperationCanceledException();
         var effect = fx.AcquireRelease(
             fx.Succeed("resource"),
-            _ => throw releaseFailure,
+            (_, _) => throw releaseFailure,
             _ => Succeed(5));
 
         var exit = await Run(effect, CancellationToken.None);
@@ -168,14 +168,14 @@ public sealed class ResourceReleaseReturnedContract
             var releases = 0;
             var effect = fx.AcquireRelease(
                 fx.Succeed("resource"),
-                _ =>
+                (_, _) =>
                 {
                     releases++;
                     return ValueTask.CompletedTask;
                 },
                 _ => Return(useExit));
 
-            var exit = await Run(effect, CancellationToken.None);
+            var exit = await effect.Run(NoRequirements.Shared, EffectTestExecution.Deadline, CancellationToken.None);
 
             await Assert.That(ReferenceEquals(exit, useExit)).IsTrue();
             await Assert.That(releases).IsEqualTo(1);

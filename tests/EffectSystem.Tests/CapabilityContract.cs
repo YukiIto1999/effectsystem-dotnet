@@ -23,8 +23,7 @@ public sealed class CapabilityContract
         await Assert.That(requirements.ClockReads).IsEqualTo(0);
         await Assert.That(clock.NowCalls).IsEqualTo(0);
 
-        var exit = await new EffectRuntime<ClockRequirements>(requirements)
-            .Run(effect, CancellationToken.None);
+        var exit = await EffectTestExecution.Run(effect, requirements, CancellationToken.None);
 
         await Assert.That(requirements.ClockReads).IsEqualTo(1);
         await Assert.That(clock.NowCalls).IsEqualTo(1);
@@ -46,8 +45,7 @@ public sealed class CapabilityContract
         await Assert.That(requirements.IdMintReads).IsEqualTo(0);
         await Assert.That(idMint.MintCalls).IsEqualTo(0);
 
-        var exit = await new EffectRuntime<IdMintRequirements>(requirements)
-            .Run(effect, CancellationToken.None);
+        var exit = await EffectTestExecution.Run(effect, requirements, CancellationToken.None);
 
         await Assert.That(requirements.IdMintReads).IsEqualTo(1);
         await Assert.That(idMint.MintCalls).IsEqualTo(1);

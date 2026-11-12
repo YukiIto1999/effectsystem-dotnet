@@ -48,9 +48,12 @@ var context = new EffectContext<NoRequirements, string>();
 Effect<NoRequirements, string, int> effect =
     context.Succeed(20).Map(value => value + 1);
 
-var runtime = new EffectRuntime<NoRequirements>(NoRequirements.Shared);
+var timeProvider = TimeProvider.System;
+var deadline = Deadline.FromBudget(timeProvider, TimeSpan.FromSeconds(10));
+var runtime = new EffectRuntime<NoRequirements>(
+    NoRequirements.Shared, timeProvider, new ConsoleDeadlineDiagnostics());
 EffectExit<string, int> exit =
-    await runtime.Run(effect, CancellationToken.None);
+    await runtime.Run(effect, deadline, _ => "deadline exceeded", CancellationToken.None);
 
 var message = exit switch
 {
@@ -65,6 +68,12 @@ var message = exit switch
 };
 
 Console.WriteLine(message);
+
+sealed class ConsoleDeadlineDiagnostics : IDeadlineDiagnostics
+{
+    public void RecordOverrun(Deadline deadline, TimeSpan overrun) =>
+        Console.Error.WriteLine($"Deadline {deadline.At:O} exceeded by {overrun}.");
+}
 ```
 
 `Succeed` and `Map` only return a description; the work runs when `runtime.Run` is called.
@@ -90,12 +99,15 @@ using EffectSystem.Domain;
 var requirements = new ClockRequirements(
     new FixedClock(new DateTimeOffset(
         2026, 7, 29, 12, 0, 0, TimeSpan.Zero)));
-var runtime = new EffectRuntime<ClockRequirements>(requirements);
+var timeProvider = TimeProvider.System;
+var deadline = Deadline.FromBudget(timeProvider, TimeSpan.FromSeconds(10));
+var runtime = new EffectRuntime<ClockRequirements>(
+    requirements, timeProvider, new ConsoleDeadlineDiagnostics());
 
 Effect<ClockRequirements, string, string> effect =
     CurrentTime<ClockRequirements>();
 EffectExit<string, string> exit =
-    await runtime.Run(effect, CancellationToken.None);
+    await runtime.Run(effect, deadline, _ => "deadline exceeded", CancellationToken.None);
 
 static Effect<TRequirements, string, string> CurrentTime<TRequirements>()
     where TRequirements : IRequireClock =>
@@ -110,6 +122,12 @@ sealed class ClockRequirements(IClock clock) : IRequireClock
 sealed class FixedClock(DateTimeOffset value) : IClock
 {
     public DateTimeOffset Now() => value;
+}
+
+sealed class ConsoleDeadlineDiagnostics : IDeadlineDiagnostics
+{
+    public void RecordOverrun(Deadline deadline, TimeSpan overrun) =>
+        Console.Error.WriteLine($"Deadline {deadline.At:O} exceeded by {overrun}.");
 }
 ```
 
@@ -134,11 +152,33 @@ Effect<NoRequirements, string, int> widened =
 
 `WidenFailure` changes neither the requirement type nor the execution timing. The `EffectContext` argument only lets C# infer the widened failure type.
 
+## Deadlines and cancellation
+
+Construct one `Deadline` at the request, message, or job boundary with `Deadline.FromBudget(timeProvider, budget)`, or supply an existing absolute instant through `new Deadline(at)`.
+`At` holds that instant; `Remaining(timeProvider)` returns a signed duration, negative after expiry.
+The runtime requires the clock and an `IDeadlineDiagnostics` implementation explicitly; neither has a default.
+Pass the same deadline into `Run(effect, deadline, onDeadlineExceeded, cancellationToken)`, with the cancellation token last.
+
+The runtime owns the deadline's timer and cancellation source, links it with the parent token, and does not start an already-expired effect.
+Long deadlines are rearmed in native-timer-sized slices without changing the absolute instant or imposing a maximum deadline.
+Deadline notifications use owned `CancelAsync` tasks: the runtime waits for callbacks and disposes the timer and cancellation source before returning, even when a callback throws.
+Clock and timer operations run outside the owner's lock; a scheduling fault stops the effect as a defect, not as an expired deadline.
+All combinators forward that same deadline.
+`Try` receives `(requirements, deadline, cancellationToken)` and returns a `ValueTask<TValue>`; it checks cancellation before calling the body and leaves thrown `OperationCanceledException` for runtime attribution.
+Adapters must classify dependency-local time limits themselves rather than treating every cancellation exception as caller cancellation.
+
+For canceled exits or thrown cancellation exceptions, a canceled parent wins even when the deadline also expired.
+Otherwise the runtime maps its own deadline cancellation to `Failed(onDeadlineExceeded(deadline))`.
+If neither source requested cancellation, the result is `Defected(UnattributedCancellationException)`, retaining the original exception when one was thrown.
+A returned `Succeeded`, `Failed`, or `Defected` is not replaced by a late cancellation or expiry; completion beyond the deadline is reported through `RecordOverrun`.
+If the final clock observation or diagnostics call throws, the runtime returns `Defected(DeadlineDiagnosticsException<TFailure, TValue>)`; `CompletedExit` preserves the original exit instance and `InnerException` preserves the observation or sink exception.
+The relative `EffectTimeout.Timeout` combinator is removed: create the boundary deadline once instead of renewing a timeout at each hop.
+
 ## Releasing resources
 
 `EffectContext.AcquireRelease` acquires a resource, runs the effect that uses it, and calls `release` exactly once after the use finishes.
 If acquisition does not succeed, neither use nor release runs.
-The release receives no `CancellationToken`, so a canceled use cannot interrupt it, and execution waits for release to finish.
+The release receives `(resource, deadline)` and returns `ValueTask`, with no `CancellationToken`, so a canceled use cannot interrupt it, and execution waits for release to finish.
 
 When release succeeds, the original `EffectExit` is returned unchanged, or the original thrown exception is rethrown with its stack trace preserved.
 When release throws, the result is `Defected` carrying a `ResourceReleaseException<TFailure, TValue>`.
@@ -147,6 +187,11 @@ Its `InnerException` is the release exception.
 The diagnostic outcome is allocated only when release fails; resource handling does not reinterpret a thrown cancellation exception.
 The exception's type arguments are those at the `AcquireRelease` call, even if a later `Map` or `MapFailure` changes the enclosing effect's types.
 
+The runtime uses the same exception for failures while releasing its owned deadline timer or cancellation notification.
+Here the type arguments come from `Run`, and `UseOutcome.Returned` preserves the completed execution exit.
+Independent notification and disposal faults are retained together in an `AggregateException`; callback exceptions remain the original instances within that aggregate.
+An owner fault already represented by the same `Defected` exit is not wrapped a second time unless teardown reports an additional fault.
+
 ## Uninitialized effects
 
 A `default(Effect<...>)`, an unset array element, and a field that was never assigned have no run function. Composing or running one throws `UninitializedEffectException`, and `EffectRuntime.Run` returns it as `Defected`. The analyzers report the cases they can see at build time; this exception is the runtime guard for the rest.
@@ -154,6 +199,8 @@ A `default(Effect<...>)`, an unset array element, and a field that was never ass
 ## Analyzers and architecture tests
 
 The analyzers scope their checks by the `Domain`, `Application`, `Infrastructure`, and `Composition` namespace segments. The composition root is where dependencies are assembled and the application starts; place `EffectRuntime.Run` there.
+`TimeProvider.CreateTimer` and `ITimer.Change` are primitive effects too: consumer Domain code cannot use them directly.
+Clock reads and timer scheduling inside this library are permitted only in the exact deadline-owner methods, not throughout `Domain`.
 
 Analyzers alone cannot verify referenced-library implementations, the solution-wide type hierarchy, or missing analyzer attachments. Reference `EffectSystem.Testing` from an architecture-test project to check compiled code, source code, and solution structure. Start the allow lists empty and add only reviewed items, each with a reason.
 

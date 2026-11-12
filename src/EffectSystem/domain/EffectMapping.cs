@@ -17,9 +17,9 @@ public static class EffectMapping
         where TRequirements : IEffectRequirements
     {
         var run = effect.RequireRun();
-        return new Effect<TRequirements, TFailure, TResult>(async (requirements, cancellationToken) =>
+        return new Effect<TRequirements, TFailure, TResult>(async (requirements, deadline, cancellationToken) =>
         {
-            var exit = await run(requirements, cancellationToken).ConfigureAwait(false);
+            var exit = await run(requirements, deadline, cancellationToken).ConfigureAwait(false);
             return exit switch
             {
                 EffectExit<TFailure, TValue>.Succeeded succeeded =>

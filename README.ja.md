@@ -48,9 +48,12 @@ var context = new EffectContext<NoRequirements, string>();
 Effect<NoRequirements, string, int> effect =
     context.Succeed(20).Map(value => value + 1);
 
-var runtime = new EffectRuntime<NoRequirements>(NoRequirements.Shared);
+var timeProvider = TimeProvider.System;
+var deadline = Deadline.FromBudget(timeProvider, TimeSpan.FromSeconds(10));
+var runtime = new EffectRuntime<NoRequirements>(
+    NoRequirements.Shared, timeProvider, new ConsoleDeadlineDiagnostics());
 EffectExit<string, int> exit =
-    await runtime.Run(effect, CancellationToken.None);
+    await runtime.Run(effect, deadline, _ => "期限超過", CancellationToken.None);
 
 var message = exit switch
 {
@@ -65,6 +68,12 @@ var message = exit switch
 };
 
 Console.WriteLine(message);
+
+sealed class ConsoleDeadlineDiagnostics : IDeadlineDiagnostics
+{
+    public void RecordOverrun(Deadline deadline, TimeSpan overrun) =>
+        Console.Error.WriteLine($"Deadline {deadline.At:O} exceeded by {overrun}.");
+}
 ```
 
 `Succeed` と `Map` は処理の記述を返すだけで、実行は `runtime.Run` の呼び出し時。
@@ -90,12 +99,15 @@ using EffectSystem.Domain;
 var requirements = new ClockRequirements(
     new FixedClock(new DateTimeOffset(
         2026, 7, 29, 12, 0, 0, TimeSpan.Zero)));
-var runtime = new EffectRuntime<ClockRequirements>(requirements);
+var timeProvider = TimeProvider.System;
+var deadline = Deadline.FromBudget(timeProvider, TimeSpan.FromSeconds(10));
+var runtime = new EffectRuntime<ClockRequirements>(
+    requirements, timeProvider, new ConsoleDeadlineDiagnostics());
 
 Effect<ClockRequirements, string, string> effect =
     CurrentTime<ClockRequirements>();
 EffectExit<string, string> exit =
-    await runtime.Run(effect, CancellationToken.None);
+    await runtime.Run(effect, deadline, _ => "期限超過", CancellationToken.None);
 
 static Effect<TRequirements, string, string> CurrentTime<TRequirements>()
     where TRequirements : IRequireClock =>
@@ -110,6 +122,12 @@ sealed class ClockRequirements(IClock clock) : IRequireClock
 sealed class FixedClock(DateTimeOffset value) : IClock
 {
     public DateTimeOffset Now() => value;
+}
+
+sealed class ConsoleDeadlineDiagnostics : IDeadlineDiagnostics
+{
+    public void RecordOverrun(Deadline deadline, TimeSpan overrun) =>
+        Console.Error.WriteLine($"Deadline {deadline.At:O} exceeded by {overrun}.");
 }
 ```
 
@@ -134,11 +152,35 @@ Effect<NoRequirements, string, int> widened =
 
 `WidenFailure` は要求型と実行タイミングを変えない。引数の `EffectContext` は変換後の失敗型を C# に推論させるためのもの。
 
+## 絶対期限と取り消し
+
+request・message・job の境界で `Deadline.FromBudget(timeProvider, budget)` を一度だけ呼び出すか、既存の絶対時刻から `new Deadline(at)` を作る。
+`At` はその絶対時刻を保持し、`Remaining(timeProvider)` は期限超過後に負となる残り時間を返す。
+runtime の構築には時計と `IDeadlineDiagnostics` の実装が必須であり、既定値はない。
+`Run(effect, deadline, onDeadlineExceeded, cancellationToken)` へ同じ期限を渡し、取り消し token は最後の引数に置く。
+
+runtime が期限用の timer と取り消し元を所有して親の token に合流させ、既に期限切れなら Effect を開始しない。
+長い期限は native timer の上限以内の区間へ分けて再設定するため、絶対時刻を変更せず、期限の最大値も狭めない。
+期限の通知には所有する `CancelAsync` の task を使い、callback が例外を送出しても、その完了を待って timer と取り消し元を解放してから返す。
+時計の観測と timer の操作は所有者の排他区間外で実行し、再設定の欠陥による停止を期限超過とは分類しない。
+全ての combinator は同じ絶対期限を下流へ渡す。
+`Try` の body は `(requirements, deadline, cancellationToken)` を受け取って `ValueTask<TValue>` を返す。
+body の呼び出し前に取り消しを確認し、送出された `OperationCanceledException` の帰属判定は runtime に委ねる。
+依存先ごとの時間上限は adapter 自身で分類し、全ての取り消し例外を呼び出し側の取り消しとみなさない。
+
+取り消し終了か取り消し例外では、親の token が取り消されていれば期限超過と重なっても親を優先する。
+親が取り消されていない場合だけ、runtime が所有する期限の取り消しを `Failed(onDeadlineExceeded(deadline))` へ写す。
+どちらの取り消し元にも帰属しなければ `Defected(UnattributedCancellationException)` を返し、例外が送出されていれば元のインスタンスを保持する。
+返却済みの `Succeeded`・`Failed`・`Defected` は後から観測した取り消しや期限超過で置き換えず、終了時の超過を `RecordOverrun` で記録する。
+終了時の時計の観測か診断処理が例外を送出した場合は `Defected(DeadlineDiagnosticsException<TFailure, TValue>)` を返し、`CompletedExit` に元の終了インスタンスを、`InnerException` に観測か診断処理の例外を保持する。
+相対時間の `EffectTimeout.Timeout` は削除したため、hop ごとに上限を引き直さず、境界で期限を一度だけ作る。
+
 ## 資源の解放
 
 `EffectContext.AcquireRelease` は資源を取得し、それを使う Effect の終了後に `release` をちょうど一回呼び出す。
 取得が成功しなければ、使用も解放も実行しない。
-解放は `CancellationToken` を受け取らないため、取り消された使用が解放を中断することはなく、実行は解放の完了まで待つ。
+解放は `(resource, deadline)` を受け取って `ValueTask` を返す。
+`CancellationToken` は受け取らないため、取り消された使用が解放を中断することはなく、実行は解放の完了まで待つ。
 
 解放が成功した場合は、使用が返した `EffectExit` をそのまま返すか、使用が送出した例外を元の stack trace を保って再送出する。
 解放が例外を送出した場合は、`ResourceReleaseException<TFailure, TValue>` を持つ `Defected` を返す。
@@ -147,6 +189,11 @@ Effect<NoRequirements, string, int> widened =
 診断用の outcome は解放が失敗した場合だけ生成し、資源の後始末では送出された取り消し例外を別の終了へ変換しない。
 例外の型引数は `AcquireRelease` 呼び出し時点の型であり、後続の `Map` や `MapFailure` が外側の Effect の型を変えても変化しない。
 
+runtime が所有する期限用 timer や取り消し通知の解放に失敗した場合も、同じ例外を使う。
+この場合の型引数は `Run` の型であり、`UseOutcome.Returned` に実行の終了を保持する。
+通知と解放で独立した欠陥が重なった場合は `AggregateException` にまとめ、callback が送出した例外も元のインスタンスのまま保持する。
+所有者の欠陥が同じ `Defected` の例外として既に表されていれば、解放で別の欠陥が加わらない限り再度包まない。
+
 ## 未初期化の Effect
 
 `default(Effect<...>)`、既定のままの配列要素、代入されていない field は実行関数を持たない。合成または実行すると `UninitializedEffectException` を送出し、`EffectRuntime.Run` は `Defected` として返す。Analyzer が build 時に見つけられる場合は報告し、この例外はそれ以外を止める実行時の防御。
@@ -154,6 +201,8 @@ Effect<NoRequirements, string, int> widened =
 ## Analyzer と architecture test の導入
 
 Analyzer は `Domain`・`Application`・`Infrastructure`・`Composition` の名前空間の区分で検査範囲を決める。Composition Root は依存関係を組み立ててアプリケーションを起動する箇所で、`EffectRuntime.Run` はそこに置く。
+`TimeProvider.CreateTimer` と `ITimer.Change` も原始効果として検査し、利用側の Domain からの直接呼び出しを拒否する。
+このライブラリ内の時計の観測と timer の設定も、期限を所有する特定の method だけで許可し、Domain 全体を検査から除外しない。
 
 Analyzer だけでは、参照先ライブラリの実装、ソリューション全体の型階層、Analyzer 参照の欠落を確認できない。architecture test 用 project から `EffectSystem.Testing` を参照し、コンパイル済みコード、ソースコード、ソリューション構造を検査する。許可項目は空から始め、確認した項目だけを理由とともに追加する。
 

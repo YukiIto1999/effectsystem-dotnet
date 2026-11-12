@@ -24,11 +24,11 @@ public sealed class Effsys002RuntimeBoundaryTests
                 internal static class DomainExecution
                 {
                     internal static void Run(EffectRuntime<NoRequirements> runtime, Effect<NoRequirements, string, int> effect) =>
-                        runtime.Run(effect);
+                        _ = runtime.Run(effect, default, _ => "deadline", default);
 
-                    internal static System.Threading.Tasks.ValueTask<int> RunDirect(
+                    internal static System.Threading.Tasks.ValueTask<EffectExit<string, int>> RunDirect(
                         Effect<NoRequirements, string, int> effect) =>
-                        effect.Run(new NoRequirements(), default);
+                        effect.Run(new NoRequirements(), default, default);
                 }
             }
 
@@ -37,11 +37,11 @@ public sealed class Effsys002RuntimeBoundaryTests
                 internal static class InfrastructureExecution
                 {
                     internal static void Run(EffectRuntime<NoRequirements> runtime, Effect<NoRequirements, string, int> effect) =>
-                        runtime.Run(effect);
+                        _ = runtime.Run(effect, default, _ => "deadline", default);
 
-                    internal static System.Threading.Tasks.ValueTask<int> RunDirect(
+                    internal static System.Threading.Tasks.ValueTask<EffectExit<string, int>> RunDirect(
                         Effect<NoRequirements, string, int> effect) =>
-                        effect.Run(new NoRequirements(), default);
+                        effect.Run(new NoRequirements(), default, default);
                 }
             }
 
@@ -50,11 +50,11 @@ public sealed class Effsys002RuntimeBoundaryTests
                 internal static class BoundaryExecution
                 {
                     internal static void Run(EffectRuntime<NoRequirements> runtime, Effect<NoRequirements, string, int> effect) =>
-                        runtime.Run(effect);
+                        _ = runtime.Run(effect, default, _ => "deadline", default);
 
-                    internal static System.Threading.Tasks.ValueTask<int> RunDirect(
+                    internal static System.Threading.Tasks.ValueTask<EffectExit<string, int>> RunDirect(
                         Effect<NoRequirements, string, int> effect) =>
-                        effect.Run(new NoRequirements(), default);
+                        effect.Run(new NoRequirements(), default, default);
                 }
             }
 
@@ -62,9 +62,9 @@ public sealed class Effsys002RuntimeBoundaryTests
             {
                 internal static class DefinitionExecution
                 {
-                    internal static System.Threading.Tasks.ValueTask<int> RunDirect(
+                    internal static System.Threading.Tasks.ValueTask<EffectExit<string, int>> RunDirect(
                         Effect<NoRequirements, string, int> effect) =>
-                        effect.Run(new NoRequirements(), default);
+                        effect.Run(new NoRequirements(), default, default);
                 }
             }
             """);

@@ -1,0 +1,95 @@
+using EffectSystem.Testing.Callees;
+
+namespace EffectSystem.Testing.Tests;
+
+/// <summary>EffectSystem の実行基盤に限定した外部呼び出し台帳</summary>
+public sealed partial class SelfAuditTests
+{
+    /// <summary>出荷 IL の閉世界監査へ渡す許可対象</summary>
+    private static readonly MetadataCalleeLedger LibraryMetadataLedger = MetadataCalleeLedger.CompilerScaffolding.Add(
+        uniformTypes:
+        [
+            // record equality と hash code の決定的な lowering 足場
+            "System.Collections.Generic.EqualityComparer`1",
+            // generic foreach の列挙 lowering 契約
+            "System.Collections.Generic.IEnumerable`1",
+            // generic foreach の反復 lowering 契約
+            "System.Collections.Generic.IEnumerator`1",
+            // Traverse が結果を順序どおり集約する in-memory list
+            "System.Collections.Generic.List`1",
+            // 不正な制御分岐を表す決定的な例外
+            "System.InvalidOperationException",
+            // record の文字列表現を構築する決定的な lowering 足場
+            "System.Text.StringBuilder",
+        ],
+        mixedTypes:
+        [
+            // 例外の構築面だけを許可する型
+            "System.Exception",
+            // 採番を持つため値 member だけを許可する型
+            "System.Guid",
+            // 取り消しの伝播面だけを許可する型
+            "System.Threading.CancellationToken",
+            // 取り消しの発火面を持つため signaling member だけを許可する型
+            "System.Threading.CancellationTokenSource",
+            "System.DateTimeOffset",
+            "System.TimeSpan",
+            "System.TimeProvider",
+            "System.IAsyncDisposable",
+            "System.Runtime.CompilerServices.ConfiguredAsyncDisposable",
+            "System.Threading.Tasks.TaskAsyncEnumerableExtensions",
+            "System.Threading.ITimer",
+            "System.Threading.Monitor",
+            "System.Threading.Timeout",
+            "System.Threading.TimerCallback",
+            "System.AggregateException",
+            "System.Threading.Tasks.Task",
+            "System.Threading.Tasks.TaskCompletionSource",
+            "System.Runtime.CompilerServices.ConfiguredTaskAwaitable",
+            "System.Runtime.CompilerServices.ConfiguredTaskAwaitable+ConfiguredTaskAwaiter",
+        ],
+        mixedTypeMembers:
+        [
+            // 専用の欠陥型が message を渡して基底例外を構築する決定的な呼び出し
+            "System.Exception::.ctor",
+            // 空識別子を表す決定的な値
+            "System.Guid::Empty",
+            // 識別子の決定的な値同一性比較
+            "System.Guid::op_Equality",
+            "System.DateTimeOffset::op_Addition",
+            "System.DateTimeOffset::op_Subtraction",
+            "System.DateTimeOffset::ToString",
+            "System.TimeSpan::Zero",
+            "System.TimeSpan::FromMilliseconds",
+            "System.TimeSpan::op_LessThan",
+            "System.TimeSpan::op_LessThanOrEqual",
+            "System.TimeSpan::op_GreaterThan",
+            "System.TimeSpan::op_UnaryNegation",
+            "System.TimeProvider::GetUtcNow",
+            "System.TimeProvider::CreateTimer",
+            "System.IAsyncDisposable::DisposeAsync",
+            "System.Runtime.CompilerServices.ConfiguredAsyncDisposable::DisposeAsync",
+            "System.Threading.Tasks.TaskAsyncEnumerableExtensions::ConfigureAwait",
+            "System.Threading.ITimer::Change",
+            "System.Threading.Monitor::Enter",
+            "System.Threading.Monitor::Exit",
+            "System.Threading.Timeout::InfiniteTimeSpan",
+            "System.Threading.TimerCallback::.ctor",
+            "System.AggregateException::.ctor",
+            "System.Threading.Tasks.Task::get_CompletedTask",
+            "System.Threading.Tasks.Task::ConfigureAwait",
+            "System.Threading.Tasks.TaskCompletionSource::.ctor",
+            "System.Threading.Tasks.TaskCompletionSource::get_Task",
+            "System.Threading.Tasks.TaskCompletionSource::TrySetResult",
+            "System.Runtime.CompilerServices.ConfiguredTaskAwaitable::GetAwaiter",
+            "System.Runtime.CompilerServices.ConfiguredTaskAwaitable+ConfiguredTaskAwaiter::get_IsCompleted",
+            "System.Runtime.CompilerServices.ConfiguredTaskAwaitable+ConfiguredTaskAwaiter::GetResult",
+            "System.Threading.CancellationToken::get_IsCancellationRequested",
+            "System.Threading.CancellationToken::ThrowIfCancellationRequested",
+            "System.Threading.CancellationTokenSource::.ctor",
+            "System.Threading.CancellationTokenSource::CancelAsync",
+            "System.Threading.CancellationTokenSource::CreateLinkedTokenSource",
+            "System.Threading.CancellationTokenSource::Dispose",
+            "System.Threading.CancellationTokenSource::get_Token",
+        ]);
+}

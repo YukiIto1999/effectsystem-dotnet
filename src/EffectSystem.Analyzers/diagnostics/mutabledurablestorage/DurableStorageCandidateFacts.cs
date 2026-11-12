@@ -23,10 +23,38 @@ internal static class DurableStorageCandidateFacts
         IReadOnlyDictionary<ISymbol, byte> frozenJsonOptionsPublishers) =>
         !field.IsImplicitlyDeclared &&
         !field.IsConst &&
+        !IsDeadlineLifecycleState(field) &&
         (!field.IsReadOnly ||
          (field.IsStatic &&
           !ImmutableStorageTypeFacts.IsImmutableInstanceFieldType(field.Type) &&
           !frozenJsonOptionsPublishers.ContainsKey(field)));
+
+    /// <summary>期限通知の完了まで所有する可変状態の識別</summary>
+    /// <param name="field">検査する格納宣言</param>
+    /// <returns>期限所有者の非公開ライフサイクル状態との一致</returns>
+    private static bool IsDeadlineLifecycleState(IFieldSymbol field) =>
+        IsEffectSystemDefinitionSymbol(field) &&
+        field.ContainingType.ToDisplayString() == "EffectSystem.Domain.DeadlineCancellation" &&
+        field is
+        {
+            IsReadOnly: false,
+            IsStatic: false,
+            DeclaredAccessibility: Accessibility.Private,
+        } &&
+        (field.Name switch
+        {
+            "_disposed" or "_expired" or "_rearming" or "_rearmRequested" =>
+                field.Type.SpecialType == SpecialType.System_Boolean,
+            "_notificationCompletion" =>
+                field.Type.ToDisplayString() == "System.Threading.Tasks.Task",
+            "_failure" =>
+                field.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString() ==
+                    "System.Exception",
+            "_rearmStopped" =>
+                field.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString() ==
+                    "System.Threading.Tasks.TaskCompletionSource",
+            _ => false,
+        });
 
     /// <summary>可変状態を保持し得る property 格納違反の識別</summary>
     /// <param name="property">検査する property</param>

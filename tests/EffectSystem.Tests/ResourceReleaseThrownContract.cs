@@ -16,7 +16,7 @@ public sealed class ResourceReleaseThrownContract
     private static ValueTask<EffectExit<string, int>> Run(
         Effect<NoRequirements, string, int> effect,
         CancellationToken cancellationToken) =>
-        new EffectRuntime<NoRequirements>(NoRequirements.Shared).Run(effect, cancellationToken);
+        EffectTestExecution.Run(effect, NoRequirements.Shared, cancellationToken);
 
     /// <summary>送出元の frame を固定した使用構築例外の送出</summary>
     /// <param name="exception">使用の構築から送出する例外</param>
@@ -35,7 +35,7 @@ public sealed class ResourceReleaseThrownContract
         var useFailure = new InvalidOperationException("factory failed");
         var effect = fx.AcquireRelease<string, int>(
             fx.Succeed("resource"),
-            _ =>
+            (_, _) =>
             {
                 releases++;
                 return ValueTask.CompletedTask;
@@ -62,7 +62,7 @@ public sealed class ResourceReleaseThrownContract
         var useFailure = new OperationCanceledException();
         var effect = fx.AcquireRelease<string, int>(
             fx.Succeed("resource"),
-            _ =>
+            (_, _) =>
             {
                 releases++;
                 return ValueTask.CompletedTask;
@@ -74,7 +74,7 @@ public sealed class ResourceReleaseThrownContract
         OperationCanceledException? observed = null;
         try
         {
-            await effect.Run(NoRequirements.Shared, CancellationToken.None);
+            await effect.Run(NoRequirements.Shared, EffectTestExecution.Deadline, CancellationToken.None);
         }
         catch (OperationCanceledException exception)
         {
@@ -97,7 +97,7 @@ public sealed class ResourceReleaseThrownContract
         var releaseFailure = new InvalidOperationException("release failed");
         var effect = fx.AcquireRelease<string, int>(
             fx.Succeed("resource"),
-            _ => throw releaseFailure,
+            (_, _) => throw releaseFailure,
             _ => fromFactory
                 ? ThrowUseFactoryFailure(useFailure)
                 : fx.Sync<int>(() => throw useFailure));
@@ -126,7 +126,7 @@ public sealed class ResourceReleaseThrownContract
         var releaseFailure = new InvalidOperationException("release failed");
         var effect = fx.AcquireRelease<string, int>(
             fx.Succeed("resource"),
-            _ => throw releaseFailure,
+            (_, _) => throw releaseFailure,
             _ => fromFactory
                 ? ThrowUseFactoryFailure(useFailure)
                 : fx.Sync<int>(() => throw useFailure));

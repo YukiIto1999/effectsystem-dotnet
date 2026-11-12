@@ -17,13 +17,13 @@ public sealed partial class SelfAuditTests
     private static readonly string[] AllowedDelegateDeclarations =
     [
         "Field::EffectSystem.Domain.Effect`3::_run",
+        "Local::EffectSystem.Domain.Effect`3::Run`0(3)::run",
         "Local::EffectSystem.Domain.EffectFailureHandling::MapFailure`4(2)::run",
         "Local::EffectSystem.Domain.EffectFailureHandling::Recover`3(2)::run",
         "Local::EffectSystem.Domain.EffectFailureHandling::WidenFailure`4(2)::run",
         "Local::EffectSystem.Domain.EffectMapping::Map`4(2)::run",
         "Local::EffectSystem.Domain.EffectProvision::Provide`3(2)::run",
         "Local::EffectSystem.Domain.EffectSequencing::Bind`4(2)::run",
-        "Local::EffectSystem.Domain.EffectTimeout::Timeout`3(3)::run",
         "Method::EffectSystem.Domain.Effect`3::RequireRun`0(0)",
         "Parameter::EffectSystem.Domain.EffectContext`2::AcquireRelease`2(3)::release",
         "Parameter::EffectSystem.Domain.EffectContext`2::Sync`1(1)::compute",
@@ -32,10 +32,12 @@ public sealed partial class SelfAuditTests
         "Parameter::EffectSystem.Domain.EffectFailureHandling::MapFailure`4(2)::selector",
         "Parameter::EffectSystem.Domain.EffectMapping::Map`4(2)::selector",
         "Parameter::EffectSystem.Domain.EffectMapping::Select`4(2)::selector",
-        "Parameter::EffectSystem.Domain.EffectResourceRelease::Release`1(2)::release",
-        "Parameter::EffectSystem.Domain.EffectResourceRelease::UseThenRelease`4(5)::release",
+        "Parameter::EffectSystem.Domain.EffectResourceRelease::Release`1(3)::release",
+        "Parameter::EffectSystem.Domain.EffectResourceRelease::UseThenRelease`4(6)::release",
+        "Parameter::EffectSystem.Domain.EffectRuntime`1::Execute`2(6)::onDeadlineExceeded",
+        "Parameter::EffectSystem.Domain.EffectRuntime`1::ResolveCancellation`2(6)::onDeadlineExceeded",
+        "Parameter::EffectSystem.Domain.EffectRuntime`1::Run`2(4)::onDeadlineExceeded",
         "Parameter::EffectSystem.Domain.EffectSequencing::SelectMany`5(3)::project",
-        "Parameter::EffectSystem.Domain.EffectTimeout::Timeout`3(3)::onTimeout",
         "Parameter::EffectSystem.Domain.Effect`3::.ctor`0(1)::run",
     ];
 
@@ -46,54 +48,7 @@ public sealed partial class SelfAuditTests
         var scan = new MetadataCalleeScan(
             [typeof(Effect<,,>).Assembly.Location],
             ["EffectSystem"]);
-        var ledger = MetadataCalleeLedger.CompilerScaffolding.Add(
-            uniformTypes:
-            [
-                // record equality と hash code の決定的な lowering 足場
-                "System.Collections.Generic.EqualityComparer`1",
-                // generic foreach の列挙 lowering 契約
-                "System.Collections.Generic.IEnumerable`1",
-                // generic foreach の反復 lowering 契約
-                "System.Collections.Generic.IEnumerator`1",
-                // Traverse が結果を順序どおり集約する in-memory list
-                "System.Collections.Generic.List`1",
-                // 不正な制御分岐を表す決定的な例外
-                "System.InvalidOperationException",
-                // record の文字列表現を構築する決定的な lowering 足場
-                "System.Text.StringBuilder",
-            ],
-            mixedTypes:
-            [
-                // 例外の構築面だけを許可する型
-                "System.Exception",
-                // 採番を持つため値 member だけを許可する型
-                "System.Guid",
-                // 取り消しの伝播面だけを許可する型
-                "System.Threading.CancellationToken",
-                // 取り消しの発火面を持つため signaling member だけを許可する型
-                "System.Threading.CancellationTokenSource",
-            ],
-            mixedTypeMembers:
-            [
-                // 専用の欠陥型が message を渡して基底例外を構築する決定的な呼び出し
-                "System.Exception::.ctor",
-                // 空識別子を表す決定的な値
-                "System.Guid::Empty",
-                // 識別子の決定的な値同一性比較
-                "System.Guid::op_Equality",
-                // Timeout combinator が上限由来の取り消しを弁別するプロセス内 flag 読み
-                "System.Threading.CancellationToken::get_IsCancellationRequested",
-                // Timeout combinator が上限を協調的取り消しへ写すプロセス内 signaling(時刻値の観測なし)
-                "System.Threading.CancellationTokenSource::CancelAfter",
-                // Timeout combinator が外来の取り消しと上限を束ねる link の生成
-                "System.Threading.CancellationTokenSource::CreateLinkedTokenSource",
-                // Timeout combinator が上限由来の取り消しを弁別するプロセス内 flag 読み
-                "System.Threading.CancellationTokenSource::get_IsCancellationRequested",
-                // link した source から渡す token の読み
-                "System.Threading.CancellationTokenSource::get_Token",
-            ]);
-
-        var violations = MetadataCalleeConformance.Violations(scan, ledger);
+        var violations = MetadataCalleeConformance.Violations(scan, LibraryMetadataLedger);
 
         RequireNoViolations("EffectSystem 出荷 IL の閉世界台帳", violations);
     }

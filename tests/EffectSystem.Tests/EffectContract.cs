@@ -10,7 +10,7 @@ public sealed class EffectContract
 {
     private static ValueTask<EffectExit<TFailure, TValue>> Run<TFailure, TValue>(
         Effect<NoRequirements, TFailure, TValue> effect) =>
-        new EffectRuntime<NoRequirements>(NoRequirements.Shared).Run(effect, CancellationToken.None);
+        EffectTestExecution.Run(effect, NoRequirements.Shared, CancellationToken.None);
 
     private static Effect<NoRequirements, string, int> Succeed(int value) =>
         new EffectContext<NoRequirements, string>().Succeed(value);
@@ -97,26 +97,32 @@ public sealed class EffectContract
         await Assert.That(exit is EffectExit<string, int>.Defected { Exception: var thrown } && ReferenceEquals(thrown, defect)).IsTrue();
     }
 
-    /// <summary>例外 message から想定内の失敗への写像</summary>
+    /// <summary>例外から指定した想定内の失敗への写像</summary>
     [Test]
     public async Task Try_folds_a_thrown_exception_into_a_failure()
     {
-        var effect = new EffectContext<NoRequirements, string>().Try<int>(
-            (_, _) => throw new InvalidOperationException("kaput"),
-            exception => exception.Message);
+        var exception = new InvalidOperationException();
+        var effect = new EffectContext<NoRequirements, Exception>().Try<int>(
+            (_, _, _) => throw exception,
+            failure => failure);
         var exit = await Run(effect);
-        await Assert.That(exit is EffectExit<string, int>.Failed { Failure: "kaput" }).IsTrue();
+        await Assert.That(exit is EffectExit<Exception, int>.Failed { Failure: var original }
+                          && ReferenceEquals(original, exception)).IsTrue();
     }
 
-    /// <summary>OperationCanceledException の Canceled 終了への写像</summary>
+    /// <summary>帰属先のない取消例外の欠陥化</summary>
     [Test]
-    public async Task Try_maps_a_cancellation_to_the_canceled_terminal_not_a_failure()
+    public async Task Try_preserves_an_unattributed_cancellation_as_a_dedicated_defect()
     {
+        var cancellation = new OperationCanceledException();
         var effect = new EffectContext<NoRequirements, string>().Try<int>(
-            (_, _) => throw new OperationCanceledException(),
-            exception => exception.Message);
+            (_, _, _) => throw cancellation,
+            _ => throw new InvalidOperationException());
         var exit = await Run(effect);
-        await Assert.That(exit is EffectExit<string, int>.Canceled).IsTrue();
+        await Assert.That(exit is EffectExit<string, int>.Defected
+        {
+            Exception: UnattributedCancellationException { InnerException: var original },
+        } && ReferenceEquals(original, cancellation)).IsTrue();
     }
 
     /// <summary>未処理例外の Defected 終了への写像</summary>
@@ -125,82 +131,24 @@ public sealed class EffectContract
     {
         var boom = new InvalidOperationException("unexpected");
         var effect = new EffectContext<NoRequirements, string>().Try<int>(
-            (_, _) => throw boom,
+            (_, _, _) => throw boom,
             _ => throw boom);
         var exit = await Run(effect);
         await Assert.That(exit is EffectExit<string, int>.Defected { Exception: var thrown } && ReferenceEquals(thrown, boom)).IsTrue();
     }
 
-    /// <summary>伝播した取消例外の Canceled 終了への写像</summary>
+    /// <summary>伝播した帰属先のない取消例外の欠陥化</summary>
     [Test]
-    public async Task Runtime_maps_a_propagated_cancellation_to_the_canceled_terminal()
+    public async Task Runtime_maps_a_propagated_unattributed_cancellation_to_a_dedicated_defect()
     {
+        var cancellation = new OperationCanceledException();
         var effect = new EffectContext<NoRequirements, string>().Sync<int>(
-            () => throw new OperationCanceledException());
+            () => throw cancellation);
         var exit = await Run(effect);
-        await Assert.That(exit is EffectExit<string, int>.Canceled).IsTrue();
-    }
-
-    /// <summary>use 成功時の release 一回実行</summary>
-    [Test]
-    public async Task AcquireRelease_releases_once_when_use_succeeds()
-    {
-        var fx = new EffectContext<NoRequirements, string>();
-        var releases = 0;
-        var effect = fx.AcquireRelease(
-            fx.Succeed("resource"),
-            _ => { releases++; return ValueTask.CompletedTask; },
-            _ => Succeed(5));
-        var exit = await Run(effect);
-        await Assert.That(exit is EffectExit<string, int>.Succeeded { Value: 5 }).IsTrue();
-        await Assert.That(releases).IsEqualTo(1);
-    }
-
-    /// <summary>use 失敗時の release 一回実行</summary>
-    [Test]
-    public async Task AcquireRelease_releases_once_when_use_fails()
-    {
-        var fx = new EffectContext<NoRequirements, string>();
-        var releases = 0;
-        var effect = fx.AcquireRelease(
-            fx.Succeed("resource"),
-            _ => { releases++; return ValueTask.CompletedTask; },
-            _ => Fail("use-failed"));
-        var exit = await Run(effect);
-        await Assert.That(exit is EffectExit<string, int>.Failed { Failure: "use-failed" }).IsTrue();
-        await Assert.That(releases).IsEqualTo(1);
-    }
-
-    /// <summary>use 取消時の release 一回実行</summary>
-    [Test]
-    public async Task AcquireRelease_releases_once_when_use_is_canceled()
-    {
-        var fx = new EffectContext<NoRequirements, string>();
-        var releases = 0;
-        var effect = fx.AcquireRelease(
-            fx.Succeed("resource"),
-            _ => { releases++; return ValueTask.CompletedTask; },
-            _ => fx.Try<int>(
-                (_, _) => throw new OperationCanceledException(),
-                exception => exception.Message));
-        var exit = await Run(effect);
-        await Assert.That(exit is EffectExit<string, int>.Canceled).IsTrue();
-        await Assert.That(releases).IsEqualTo(1);
-    }
-
-    /// <summary>acquire 失敗時の release 未実行</summary>
-    [Test]
-    public async Task AcquireRelease_does_not_release_when_acquire_fails()
-    {
-        var fx = new EffectContext<NoRequirements, string>();
-        var releases = 0;
-        var effect = fx.AcquireRelease(
-            fx.Fail<string>("acquire-failed"),
-            _ => { releases++; return ValueTask.CompletedTask; },
-            _ => Succeed(1));
-        var exit = await Run(effect);
-        await Assert.That(exit is EffectExit<string, int>.Failed { Failure: "acquire-failed" }).IsTrue();
-        await Assert.That(releases).IsEqualTo(0);
+        await Assert.That(exit is EffectExit<string, int>.Defected
+        {
+            Exception: UnattributedCancellationException { InnerException: var original },
+        } && ReferenceEquals(original, cancellation)).IsTrue();
     }
 
     /// <summary>要求充足後の NoRequirements 効果としての実行</summary>

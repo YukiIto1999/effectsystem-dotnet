@@ -27,11 +27,14 @@ public sealed class Effsys009CompilerBackstopTests
 
             internal static class BoxedExecution
             {
-                internal static void Run(EffectRuntime<RequirementsTwo> runtime)
+                internal static void Run(
+                    EffectRuntime<RequirementsTwo> runtime,
+                    Deadline deadline,
+                    System.Threading.CancellationToken cancellationToken)
                 {
                     object boxed = new EffectContext<RequirementsOne, string>().Access(_ =>
                         new EffectContext<NoRequirements, string>().Sync(() => 1));
-                    runtime.Run<string, int>(boxed);
+                    runtime.Run<string, int>(boxed, deadline, _ => "expired", cancellationToken);
                 }
             }
             """);

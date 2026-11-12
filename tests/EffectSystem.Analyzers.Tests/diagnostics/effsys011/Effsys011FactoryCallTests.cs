@@ -28,7 +28,7 @@ public sealed class Effsys011FactoryCallTests
                     {
                         var fx = new EffectContext<NoRequirements, string>();
                         return fx.Try(
-                            (_, _) => new ValueTask<int>(1),
+                            (_, _, _) => new ValueTask<int>(1),
                             exception => exception.Message);
                     }
 
@@ -37,7 +37,7 @@ public sealed class Effsys011FactoryCallTests
                         var fx = new EffectContext<NoRequirements, string>();
                         return fx.AcquireRelease(
                             fx.Sync(() => 1),
-                            _ => ValueTask.CompletedTask,
+                            (_, _) => ValueTask.CompletedTask,
                             value => fx.Sync(() => value));
                     }
                 }
@@ -52,7 +52,7 @@ public sealed class Effsys011FactoryCallTests
 
                     internal static Effect<NoRequirements, string, int> Try() =>
                         new EffectContext<NoRequirements, string>().Try(
-                            (_, _) => new ValueTask<int>(1),
+                            (_, _, _) => new ValueTask<int>(1),
                             exception => exception.Message);
                 }
             }

@@ -26,7 +26,8 @@ public sealed class Effsys011ConstructionTests
                 internal static class Authoring
                 {
                     internal static Effect<NoRequirements, string, int> Build() =>
-                        new Effect<NoRequirements, string, int>((_, _) => new ValueTask<int>(1));
+                        new Effect<NoRequirements, string, int>((_, _, _) =>
+                            new ValueTask<EffectExit<string, int>>(new EffectExit<string, int>.Succeeded(1)));
                 }
             }
 
@@ -35,7 +36,8 @@ public sealed class Effsys011ConstructionTests
                 internal static class Adapter
                 {
                     internal static Effect<NoRequirements, string, int> Build() =>
-                        new Effect<NoRequirements, string, int>((_, _) => new ValueTask<int>(1));
+                        new Effect<NoRequirements, string, int>((_, _, _) =>
+                            new ValueTask<EffectExit<string, int>>(new EffectExit<string, int>.Succeeded(1)));
                 }
             }
 
@@ -44,7 +46,8 @@ public sealed class Effsys011ConstructionTests
                 internal static class Wiring
                 {
                     internal static Effect<NoRequirements, string, int> Build() =>
-                        new Effect<NoRequirements, string, int>((_, _) => new ValueTask<int>(1));
+                        new Effect<NoRequirements, string, int>((_, _, _) =>
+                            new ValueTask<EffectExit<string, int>>(new EffectExit<string, int>.Succeeded(1)));
                 }
             }
 
@@ -53,7 +56,8 @@ public sealed class Effsys011ConstructionTests
                 internal static class DefinitionAuthoring
                 {
                     internal static Effect<NoRequirements, string, int> Build() =>
-                        new Effect<NoRequirements, string, int>((_, _) => new ValueTask<int>(1));
+                        new Effect<NoRequirements, string, int>((_, _, _) =>
+                            new ValueTask<EffectExit<string, int>>(new EffectExit<string, int>.Succeeded(1)));
                 }
             }
             """);
@@ -61,6 +65,12 @@ public sealed class Effsys011ConstructionTests
         var diagnostic = diagnostics.Single(candidate => candidate.Id == "EFFSYS011");
         var source = await DiagnosticSourceAsync(diagnostic, CancellationToken.None);
         await Assert.That(source).StartsWith("new Effect<NoRequirements, string, int>");
+    }
+
+    /// <summary>テストアセンブリ内の run delegate 構築に対する診断の非発火</summary>
+    [Test]
+    public async Task Effsys011_allows_effect_run_delegate_construction_in_test_assemblies()
+    {
 
         var testDiagnostics = await RunAnalyzerWithEffectSystemReference(
             "Probe.Tests",
@@ -73,7 +83,8 @@ public sealed class Effsys011ConstructionTests
             internal static class TestAuthoring
             {
                 internal static Effect<NoRequirements, string, int> Build() =>
-                    new Effect<NoRequirements, string, int>((_, _) => new ValueTask<int>(1));
+                    new Effect<NoRequirements, string, int>((_, _, _) =>
+                        new ValueTask<EffectExit<string, int>>(new EffectExit<string, int>.Succeeded(1)));
             }
             """);
         await Assert.That(testDiagnostics.Count(candidate => candidate.Id == "EFFSYS011")).IsEqualTo(0);

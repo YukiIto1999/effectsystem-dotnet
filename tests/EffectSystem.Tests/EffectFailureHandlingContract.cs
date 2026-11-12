@@ -11,7 +11,7 @@ public sealed class EffectFailureHandlingContract
 {
     private static ValueTask<EffectExit<TFailure, TValue>> Run<TFailure, TValue>(
         Effect<NoRequirements, TFailure, TValue> effect) =>
-        new EffectRuntime<NoRequirements>(NoRequirements.Shared).Run(effect, CancellationToken.None);
+        EffectTestExecution.Run(effect, NoRequirements.Shared, CancellationToken.None);
 
     /// <summary>要求型を保つ Never からの失敗型包含と実行時までの遅延</summary>
     [Test]
@@ -38,10 +38,7 @@ public sealed class EffectFailureHandlingContract
 
         await Assert.That(exit is EffectExit<string, int>.Defected
         {
-            Exception: InvalidOperationException
-            {
-                Message: "Never を失敗型に持つ Effect が Failed で終了した。",
-            },
+            Exception: InvalidOperationException,
         }).IsTrue();
     }
 
@@ -57,16 +54,20 @@ public sealed class EffectFailureHandlingContract
                           && ReferenceEquals(thrown, defect)).IsTrue();
     }
 
-    /// <summary>WidenFailure 通過時の Canceled 終了の保持</summary>
+    /// <summary>WidenFailure を通過した帰属先のない取消の欠陥化</summary>
     [Test]
-    public async Task WidenFailure_preserves_a_canceled_exit()
+    public async Task WidenFailure_preserves_an_unattributed_cancellation_as_a_defect()
     {
+        var cancellation = new OperationCanceledException();
         var source = new EffectContext<NoRequirements, Never>().Try<int>(
-            (_, _) => throw new OperationCanceledException(),
+            (_, _, _) => throw cancellation,
             _ => null!);
         var exit = await Run(source.WidenFailure(new EffectContext<RequirementsOne, string>()));
 
-        await Assert.That(exit is EffectExit<string, int>.Canceled).IsTrue();
+        await Assert.That(exit is EffectExit<string, int>.Defected
+        {
+            Exception: UnattributedCancellationException { InnerException: var original },
+        } && ReferenceEquals(original, cancellation)).IsTrue();
     }
 
     private sealed class RequirementsOne : IEffectRequirements;

@@ -105,4 +105,64 @@ public sealed class Effsys010DeclarationTests
             .ToArray();
         await Assert.That(names).IsEquivalentTo(["_store", "local", "store", "stores"]);
     }
+
+    /// <summary>期限診断の保持許可を runtime の固定された宣言へ限定する検査</summary>
+    [Test]
+    public async Task Effsys010_rejects_deadline_diagnostics_outside_exact_runtime_storage()
+    {
+        var diagnostics = await RunAnalyzer("""
+            using EffectSystem.Domain;
+
+            namespace EffectSystem.Domain;
+
+            internal sealed class Consumer
+            {
+                private readonly IDeadlineDiagnostics _diagnostics;
+
+                internal Consumer(IDeadlineDiagnostics diagnostics)
+                {
+                    _diagnostics = diagnostics;
+                }
+            }
+            """);
+
+        var declarations = diagnostics
+            .Where(diagnostic => diagnostic.Id == "EFFSYS010")
+            .Select(diagnostic => diagnostic.Location.SourceTree!.GetText()
+                .ToString(diagnostic.Location.SourceSpan))
+            .ToArray();
+        await Assert.That(declarations).IsEquivalentTo(["_diagnostics", "diagnostics"]);
+    }
+
+    /// <summary>runtime 名を偽装した利用側の診断保持の拒否</summary>
+    [Test]
+    public async Task Effsys010_rejects_runtime_diagnostics_storage_in_consumer_assemblies()
+    {
+        var diagnostics = await RunAnalyzerWithEffectSystemReference(
+            "Probe.Consumer",
+            """
+            using System;
+
+            namespace EffectSystem.Domain;
+
+            public sealed class EffectRuntime<TRequirements>
+                where TRequirements : IEffectRequirements
+            {
+                private readonly IDeadlineDiagnostics _diagnostics;
+
+                public EffectRuntime(TRequirements requirements, TimeProvider timeProvider,
+                    IDeadlineDiagnostics diagnostics)
+                {
+                    _diagnostics = diagnostics;
+                }
+            }
+            """);
+
+        var declarations = diagnostics
+            .Where(diagnostic => diagnostic.Id == "EFFSYS010")
+            .Select(diagnostic => diagnostic.Location.SourceTree!.GetText()
+                .ToString(diagnostic.Location.SourceSpan))
+            .ToArray();
+        await Assert.That(declarations).IsEquivalentTo(["_diagnostics", "diagnostics"]);
+    }
 }

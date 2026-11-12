@@ -36,8 +36,7 @@ public sealed class EffectBackstop
         object boxed = effect;
 
         var unboxed = (Effect<RequirementsOne, string, int>)boxed;
-        var exit = await new EffectRuntime<RequirementsOne>(new RequirementsOne())
-            .Run(unboxed, CancellationToken.None);
+        var exit = await EffectTestExecution.Run(unboxed, new RequirementsOne(), CancellationToken.None);
 
         await Assert.That(unboxed.Equals(effect)).IsTrue();
         await Assert.That(exit is EffectExit<string, int>.Succeeded { Value: 1 }).IsTrue();
@@ -111,8 +110,7 @@ public sealed class EffectBackstop
     private static async Task AssertRuntimeReturnsUninitializedDefect(
         Effect<NoRequirements, string, int> effect)
     {
-        var exit = await new EffectRuntime<NoRequirements>(NoRequirements.Shared)
-            .Run(effect, CancellationToken.None);
+        var exit = await EffectTestExecution.Run(effect, NoRequirements.Shared, CancellationToken.None);
 
         await Assert.That(exit is EffectExit<string, int>.Defected
         {
@@ -128,7 +126,7 @@ public sealed class EffectBackstop
 
         await AssertRuntimeReturnsUninitializedDefect(effect);
         await Assert.That(async () =>
-                await effect.Run(NoRequirements.Shared, CancellationToken.None))
+                await effect.Run(NoRequirements.Shared, EffectTestExecution.Deadline, CancellationToken.None))
             .ThrowsExactly<UninitializedEffectException>();
         await Assert.That(() => effect.Map(value => value + ++sideEffects))
             .ThrowsExactly<UninitializedEffectException>();
@@ -148,12 +146,6 @@ public sealed class EffectBackstop
             {
                 sideEffects++;
                 return fx.Succeed(0);
-            }))
-            .ThrowsExactly<UninitializedEffectException>();
-        await Assert.That(() => effect.Timeout(TimeSpan.Zero, () =>
-            {
-                sideEffects++;
-                return "timeout";
             }))
             .ThrowsExactly<UninitializedEffectException>();
         await Assert.That(() => effect.Provide(NoRequirements.Shared))

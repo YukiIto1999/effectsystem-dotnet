@@ -19,7 +19,8 @@ internal sealed class PrimitiveEffectOperationAnalyzer(
         var invocation = (IInvocationOperation)context.Operation;
         if (IsPureCore(NamespaceOf(context)) &&
             PrimitiveEffectClassifier.TryClassifyMethod(
-                invocation.TargetMethod, invocation.Instance?.Type, out var description))
+                invocation.TargetMethod, invocation.Instance?.Type, out var description) &&
+            !IsDeadlineOwnedInvocation(context.ContainingSymbol, invocation))
             Report(context, invocation.Syntax.GetLocation(), description);
     }
 
@@ -111,6 +112,53 @@ internal sealed class PrimitiveEffectOperationAnalyzer(
         }
 
         Report(context, creation.Syntax.GetLocation(), "new " + creation.Type!.ToDisplayString() + "()");
+    }
+
+    /// <summary>期限の実行所有者に限定した時刻操作の許可判定</summary>
+    /// <param name="symbol">呼び出しを直接含む宣言</param>
+    /// <param name="invocation">呼び出す時刻操作</param>
+    /// <returns>所有者の固定された操作との一致</returns>
+    private static bool IsDeadlineOwnedInvocation(ISymbol symbol, IInvocationOperation invocation)
+    {
+        if (symbol is not IMethodSymbol owner ||
+            !IsEffectSystemDefinitionSymbol(owner) ||
+            owner.Arity != 0)
+        {
+            return false;
+        }
+
+        for (var parent = invocation.Parent; parent is not null; parent = parent.Parent)
+        {
+            if (parent is IAnonymousFunctionOperation or ILocalFunctionOperation)
+                return false;
+        }
+
+        var target = invocation.TargetMethod;
+        var ownerType = owner.ContainingType.ToDisplayString();
+        var targetType = target.ContainingType.ToDisplayString();
+        if (ownerType == "EffectSystem.Domain.Deadline" &&
+            targetType == "System.TimeProvider" &&
+            target.Name == "GetUtcNow" &&
+            target.Parameters.Length == 0)
+        {
+            return (owner is { Name: "FromBudget", IsStatic: true, Parameters.Length: 2 } &&
+                    owner.Parameters[0].Type.ToDisplayString() == "System.TimeProvider" &&
+                    owner.Parameters[1].Type.ToDisplayString() == "System.TimeSpan" &&
+                    owner.ReturnType.ToDisplayString() == "EffectSystem.Domain.Deadline") ||
+                (owner is { Name: "Remaining", IsStatic: false, Parameters.Length: 1 } &&
+                    owner.Parameters[0].Type.ToDisplayString() == "System.TimeProvider" &&
+                    owner.ReturnType.ToDisplayString() == "System.TimeSpan");
+        }
+
+        if (ownerType != "EffectSystem.Domain.DeadlineCancellation")
+            return false;
+
+        return (owner is { MethodKind: MethodKind.Constructor, Parameters.Length: 2 } &&
+                owner.Parameters[0].Type.ToDisplayString() == "EffectSystem.Domain.Deadline" &&
+                owner.Parameters[1].Type.ToDisplayString() == "System.TimeProvider" &&
+                targetType == "System.TimeProvider" && target.Name == "CreateTimer") ||
+            (owner is { Name: "RearmOnce", IsStatic: false, ReturnsVoid: true, Parameters.Length: 0 } &&
+                targetType == "System.Threading.ITimer" && target.Name == "Change");
     }
 
     /// <summary>副作用を直接実行する操作の位置への診断の追加</summary>

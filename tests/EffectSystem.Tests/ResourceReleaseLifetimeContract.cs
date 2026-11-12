@@ -15,7 +15,7 @@ public sealed class ResourceReleaseLifetimeContract
     private static ValueTask<EffectExit<string, int>> Run(
         Effect<NoRequirements, string, int> effect,
         CancellationToken cancellationToken) =>
-        new EffectRuntime<NoRequirements>(NoRequirements.Shared).Run(effect, cancellationToken);
+        EffectTestExecution.Run(effect, NoRequirements.Shared, cancellationToken);
 
     /// <summary>成功する資源利用の記述</summary>
     /// <param name="value">使用の成功値</param>
@@ -35,14 +35,14 @@ public sealed class ResourceReleaseLifetimeContract
         var fx = new EffectContext<NoRequirements, string>();
         var effect = fx.AcquireRelease(
             fx.Succeed("resource"),
-            async _ =>
+            async (_, _) =>
             {
                 releases++;
                 releaseEntered.SetResult();
                 await releaseGate.Task.ConfigureAwait(false);
             },
             _ => fx.Try<int>(
-                async (_, cancellationToken) =>
+                async (_, _, cancellationToken) =>
                 {
                     useStarted.SetResult();
                     await new TaskCompletionSource().Task.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -72,7 +72,7 @@ public sealed class ResourceReleaseLifetimeContract
         var releases = 0;
         var effect = fx.AcquireRelease(
             fx.Fail<string>("acquire failed"),
-            _ =>
+            (_, _) =>
             {
                 releases++;
                 return ValueTask.CompletedTask;

@@ -18,11 +18,11 @@ public static class EffectSequencing
         where TRequirements : IEffectRequirements
     {
         var run = effect.RequireRun();
-        return new Effect<TRequirements, TFailure, TResult>(async (requirements, cancellationToken) =>
+        return new Effect<TRequirements, TFailure, TResult>(async (requirements, deadline, cancellationToken) =>
         {
-            var exit = await run(requirements, cancellationToken).ConfigureAwait(false);
+            var exit = await run(requirements, deadline, cancellationToken).ConfigureAwait(false);
             return exit is EffectExit<TFailure, TValue>.Succeeded succeeded
-                ? await bind(succeeded.Value).Run(requirements, cancellationToken).ConfigureAwait(false)
+                ? await bind(succeeded.Value).Run(requirements, deadline, cancellationToken).ConfigureAwait(false)
                 : EffectExitPropagation.PropagateNonSuccess<TFailure, TValue, TResult>(
                     exit,
                     "成功は失敗の伝播の対象でない。");

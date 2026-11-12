@@ -16,6 +16,7 @@ public static class EffectProvision
         where TRequirements : IEffectRequirements
     {
         var run = effect.RequireRun();
-        return new Effect<NoRequirements, TFailure, TValue>((_, cancellationToken) => run(requirements, cancellationToken));
+        return new Effect<NoRequirements, TFailure, TValue>((_, deadline, cancellationToken) =>
+            run(requirements, deadline, cancellationToken));
     }
 }

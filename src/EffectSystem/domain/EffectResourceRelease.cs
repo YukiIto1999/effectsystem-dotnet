@@ -17,6 +17,7 @@ internal static class EffectResourceRelease
     /// <typeparam name="TValue">成功したときに返す値の型</typeparam>
     /// <param name="requirements">使用の <c>Effect</c> へ渡す依存関係</param>
     /// <param name="resource">使用と解放の対象にする資源</param>
+    /// <param name="deadline">解放まで保持する境界の絶対期限</param>
     /// <param name="release">使用の終了後に一回呼び出して待機する解放処理</param>
     /// <param name="use">資源から使用の <c>Effect</c> を作る関数</param>
     /// <param name="cancellationToken">使用だけへ渡す取り消しの通知</param>
@@ -25,7 +26,8 @@ internal static class EffectResourceRelease
     internal static async ValueTask<EffectExit<TFailure, TValue>> UseThenRelease<TRequirements, TResource, TFailure, TValue>(
         TRequirements requirements,
         TResource resource,
-        Func<TResource, ValueTask> release,
+        Deadline deadline,
+        Func<TResource, Deadline, ValueTask> release,
         Func<TResource, Effect<TRequirements, TFailure, TValue>> use,
         CancellationToken cancellationToken)
         where TRequirements : IEffectRequirements
@@ -34,14 +36,14 @@ internal static class EffectResourceRelease
         Exception? thrown = null;
         try
         {
-            exit = await use(resource).Run(requirements, cancellationToken).ConfigureAwait(false);
+            exit = await use(resource).Run(requirements, deadline, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception)
         {
             thrown = exception;
         }
 
-        var releaseFailure = await Release(release, resource).ConfigureAwait(false);
+        var releaseFailure = await Release(release, resource, deadline).ConfigureAwait(false);
         return Settle(exit, thrown, releaseFailure);
     }
 
@@ -49,14 +51,16 @@ internal static class EffectResourceRelease
     /// <typeparam name="TResource">解放する資源の型</typeparam>
     /// <param name="release">呼び出して待機する解放処理</param>
     /// <param name="resource">解放する資源</param>
+    /// <param name="deadline">解放の取り消しには使わない元の絶対期限</param>
     /// <returns>解放の成功時に null となる解放例外</returns>
     private static async ValueTask<Exception?> Release<TResource>(
-        Func<TResource, ValueTask> release,
-        TResource resource)
+        Func<TResource, Deadline, ValueTask> release,
+        TResource resource,
+        Deadline deadline)
     {
         try
         {
-            await release(resource).ConfigureAwait(false);
+            await release(resource, deadline).ConfigureAwait(false);
             return null;
         }
         catch (Exception exception)

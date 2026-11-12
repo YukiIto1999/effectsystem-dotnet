@@ -29,9 +29,10 @@ internal static class NondeterministicEffectClassifier
              name == "Shuffle")) ||
         (type == "System.Threading.Tasks.Task" && name == "Delay") ||
         (type == "System.Threading.Thread" && name == "Sleep") ||
-        (type == "System.TimeProvider" &&
+        (IsTypeOrBase(method.ContainingType, "System.TimeProvider") &&
             (name == "GetElapsedTime" || name == "GetLocalNow" ||
-             name == "GetTimestamp" || name == "GetUtcNow"));
+             name == "GetTimestamp" || name == "GetUtcNow" || name == "CreateTimer")) ||
+        (type == "System.Threading.ITimer" && name == "Change");
 
     /// <summary>プロパティが非決定的な共有状態を返すかの判定</summary>
     /// <param name="type">定義型の完全名</param>
