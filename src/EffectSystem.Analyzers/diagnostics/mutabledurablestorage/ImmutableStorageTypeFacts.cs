@@ -91,7 +91,7 @@ internal static class ImmutableStorageTypeFacts
             }
 
             return named.TypeKind == TypeKind.Class &&
-                (named.IsSealed || IsClosedUnionType(named)) &&
+                (named.IsSealed || IsClosedType(named)) &&
                 HasImmutableInstanceStorage(named, visited);
         }
         finally
@@ -100,13 +100,13 @@ internal static class ImmutableStorageTypeFacts
         }
     }
 
-    /// <summary>閉じた派生集合を表す属性の検出</summary>
+    /// <summary>閉じた型を表す属性の検出</summary>
     /// <param name="type">属性を調べる型</param>
-    /// <returns>閉集合属性を持つ型なら true</returns>
-    internal static bool IsClosedUnionType(INamedTypeSymbol type) =>
+    /// <returns>閉じた型の属性を持つ型なら true</returns>
+    internal static bool IsClosedType(INamedTypeSymbol type) =>
         type.GetAttributes().Any(attribute =>
             attribute.AttributeClass?.ToDisplayString() ==
-            StorageMutabilityFacts.ClosedUnionAttributeMetadataName);
+            StorageMutabilityFacts.ClosedAttributeMetadataName);
 
     /// <summary>状態を公開後に変更しない framework 型の分類</summary>
     /// <param name="type">分類する framework 型</param>

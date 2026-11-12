@@ -156,6 +156,6 @@ public sealed partial class SelfAuditTests
                 throw new InvalidOperationException("EffectSystem assembly 名がない"),
             [Path.Combine(repoRoot, "src", "EffectSystem")],
             ["bin", "obj", "infrastructure"],
-            [typeof(ClosedUnionAttribute).Assembly.Location]);
+            [typeof(ClosedAttribute).Assembly.Location]);
     }
 }

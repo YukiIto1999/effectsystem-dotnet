@@ -20,8 +20,8 @@ public sealed class Effsys012ImmutableValueTests
             """
             namespace TypeModeling.Domain;
 
-            [System.AttributeUsage(System.AttributeTargets.Class)]
-            public sealed class ClosedUnionAttribute : System.Attribute
+            [System.AttributeUsage(System.AttributeTargets.Class | System.AttributeTargets.Enum)]
+            public sealed class ClosedAttribute : System.Attribute
             {
             }
             """,
@@ -30,21 +30,21 @@ public sealed class Effsys012ImmutableValueTests
 
             namespace Spoof
             {
-                [System.AttributeUsage(System.AttributeTargets.Class)]
-                internal sealed class ClosedUnionAttribute : System.Attribute
+                [System.AttributeUsage(System.AttributeTargets.Class | System.AttributeTargets.Enum)]
+                internal sealed class ClosedAttribute : System.Attribute
                 {
                 }
             }
 
             namespace Probe.Domain
             {
-                [TypeModeling.Domain.ClosedUnion]
-                internal abstract record CanonicalClosedUnion
+                [TypeModeling.Domain.Closed]
+                internal abstract record CanonicalClosed
                 {
                 }
 
-                [Spoof.ClosedUnion]
-                internal abstract record SpoofClosedUnion
+                [Spoof.Closed]
+                internal abstract record SpoofClosed
                 {
                 }
 
@@ -58,8 +58,8 @@ public sealed class Effsys012ImmutableValueTests
                     private readonly Node _root;
                     private static readonly ImmutableArray<int>.Builder _builder =
                         ImmutableArray.CreateBuilder<int>();
-                    private static readonly CanonicalClosedUnion? _canonicalClosedUnion = null;
-                    private static readonly SpoofClosedUnion? _spoofClosedUnion = null;
+                    private static readonly CanonicalClosed? _canonicalClosed = null;
+                    private static readonly SpoofClosed? _spoofClosed = null;
                 }
             }
             """);
@@ -70,6 +70,6 @@ public sealed class Effsys012ImmutableValueTests
                 .ToString(diagnostic.Location.SourceSpan))
             .Order()
             .ToArray();
-        await Assert.That(names).IsEquivalentTo(["_builder", "_spoofClosedUnion"]);
+        await Assert.That(names).IsEquivalentTo(["_builder", "_spoofClosed"]);
     }
 }

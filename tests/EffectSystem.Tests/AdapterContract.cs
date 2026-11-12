@@ -33,7 +33,7 @@ public sealed class AdapterContract
         await Assert.That(actual.Value).IsNotEqualTo(Guid.Empty);
         await Assert.That(actual.Value.Version).IsEqualTo(7);
         await Assert.That(
-            recreated is Result<SequentialId, SequentialIdFailure>.Succeeded { Value: var value } &&
+            recreated.Value is Succeeded<SequentialId>(var value) &&
             value == actual).IsTrue();
     }
 }

@@ -57,11 +57,11 @@ public sealed class CapabilityContract
     }
 
     private static SequentialId CreateSequentialId(Guid value) =>
-        SequentialId.Create(value) switch
+        SequentialId.Create(value).Value switch
         {
-            Result<SequentialId, SequentialIdFailure>.Succeeded succeeded => succeeded.Value,
-            Result<SequentialId, SequentialIdFailure>.Failed failed =>
-                throw new InvalidOperationException($"The contract fixture is invalid: {failed.Failure}"),
+            Succeeded<SequentialId>(var identifier) => identifier,
+            Failed<SequentialIdFailure>(var failure) =>
+                throw new InvalidOperationException($"The contract fixture is invalid: {failure}"),
         };
 
     private sealed class ClockRequirements(IClock clock) : IRequireClock

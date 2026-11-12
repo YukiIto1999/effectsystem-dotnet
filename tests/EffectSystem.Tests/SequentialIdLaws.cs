@@ -13,8 +13,8 @@ public sealed class SequentialIdLaws
     public void Create_succeeds_for_every_non_empty_identifier()
     {
         Gen.Guid.Where(raw => raw != Guid.Empty).Sample(raw =>
-            SequentialId.Create(raw) is Result<SequentialId, SequentialIdFailure>.Succeeded succeeded &&
-            succeeded.Value.Value == raw);
+            SequentialId.Create(raw).Value is Succeeded<SequentialId>(var identifier) &&
+            identifier.Value == raw);
     }
 
     /// <summary>空 Guid に対する Empty 失敗</summary>
@@ -22,9 +22,6 @@ public sealed class SequentialIdLaws
     public void Create_fails_with_Empty_for_the_empty_identifier()
     {
         Gen.Const(Guid.Empty).Sample(raw =>
-            SequentialId.Create(raw) is Result<SequentialId, SequentialIdFailure>.Failed
-            {
-                Failure: SequentialIdFailure.Empty,
-            });
+            SequentialId.Create(raw).Value is Failed<SequentialIdFailure>(SequentialIdFailure.Empty));
     }
 }

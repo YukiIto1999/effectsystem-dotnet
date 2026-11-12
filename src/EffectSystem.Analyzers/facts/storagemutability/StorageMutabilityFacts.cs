@@ -13,9 +13,9 @@ internal static class StorageMutabilityFacts
     internal const string FrozenJsonOptionsMetadataName =
         "TypeModeling.Domain.FrozenJsonOptions";
 
-    /// <summary>閉じた派生集合の属性を識別する metadata 名</summary>
-    internal const string ClosedUnionAttributeMetadataName =
-        "TypeModeling.Domain.ClosedUnionAttribute";
+    /// <summary>閉じた型の属性を識別する metadata 名</summary>
+    internal const string ClosedAttributeMetadataName =
+        "TypeModeling.Domain.ClosedAttribute";
 
     /// <summary>凍結 factory を initializer に使う static 発行元の記録</summary>
     /// <param name="operation">検査する initializer operation</param>

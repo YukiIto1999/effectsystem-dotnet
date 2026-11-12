@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Mutation testing runs with two workers to bound memory use on the workstation.
 - The build fails on any method whose cognitive complexity (S3776) exceeds 15.
 - The repository self-audit now ignores Git-excluded development-environment and build projects when checking the solution's project inventory.
+- `EffectExit` and `SequentialIdFailure` are declared with TypeModeling's `[Closed]`. `SequentialId.Create` returns the TypeModeling `Result` whose cases are `Succeeded<T>` and `Failed<T>`, so callers match `result.Value` against those cases instead of the removed nested `Result<,>.Succeeded` and `Result<,>.Failed`.
+- EFFSYS012 treats a class marked with `TypeModeling.Domain.ClosedAttribute` as a closed hierarchy. The removed `ClosedUnionAttribute` is no longer recognized.
+- `EffectSystem.Testing` and `EffectSystem.Testing.Tests` reference Microsoft.CodeAnalysis.CSharp 5.9.0, the version `TypeModeling.Testing` requires. The analyzers stay on 4.14.0.
 
 ## [0.2.0] - 2026-08-25
 
