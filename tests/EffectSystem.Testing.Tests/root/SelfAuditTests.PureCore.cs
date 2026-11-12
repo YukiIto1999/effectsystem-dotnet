@@ -55,13 +55,15 @@ public sealed partial class SelfAuditTests
                 "System.Collections.Generic.IEnumerator`1",
                 // Traverse が結果を順序どおり集約する in-memory list
                 "System.Collections.Generic.List`1",
-                // 不正な制御分岐と未構築値を表す決定的な例外
+                // 不正な制御分岐を表す決定的な例外
                 "System.InvalidOperationException",
                 // record の文字列表現を構築する決定的な lowering 足場
                 "System.Text.StringBuilder",
             ],
             mixedTypes:
             [
+                // 例外の構築面だけを許可する型
+                "System.Exception",
                 // 採番を持つため値 member だけを許可する型
                 "System.Guid",
                 // 取り消しの伝播面だけを許可する型
@@ -71,6 +73,8 @@ public sealed partial class SelfAuditTests
             ],
             mixedTypeMembers:
             [
+                // 専用の欠陥型が message を渡して基底例外を構築する決定的な呼び出し
+                "System.Exception::.ctor",
                 // 空識別子を表す決定的な値
                 "System.Guid::Empty",
                 // 識別子の決定的な値同一性比較

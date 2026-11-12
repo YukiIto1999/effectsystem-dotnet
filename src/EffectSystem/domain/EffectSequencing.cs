@@ -11,7 +11,7 @@ public static class EffectSequencing
     /// <param name="effect">最初に実行する <c>Effect</c></param>
     /// <param name="bind">最初の成功値から次に実行する <c>Effect</c> を作る関数</param>
     /// <returns>最初の処理が失敗、例外、キャンセルで終了した場合は、その結果を引き継ぐ <c>Effect</c></returns>
-    /// <exception cref="InvalidOperationException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
+    /// <exception cref="UninitializedEffectException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
     public static Effect<TRequirements, TFailure, TResult> Bind<TRequirements, TFailure, TValue, TResult>(
         this Effect<TRequirements, TFailure, TValue> effect,
         Func<TValue, Effect<TRequirements, TFailure, TResult>> bind)

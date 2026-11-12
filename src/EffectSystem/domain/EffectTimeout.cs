@@ -16,7 +16,7 @@ public static class EffectTimeout
     /// <param name="duration">キャンセルを通知するまでの時間</param>
     /// <param name="onTimeout">タイムアウト時に返す想定内の失敗を作る関数</param>
     /// <returns>タイムアウトによるキャンセルだけを想定内の失敗へ変換する <c>Effect</c></returns>
-    /// <exception cref="InvalidOperationException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
+    /// <exception cref="UninitializedEffectException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
     public static Effect<TRequirements, TFailure, TValue> Timeout<TRequirements, TFailure, TValue>(
         this Effect<TRequirements, TFailure, TValue> effect, TimeSpan duration, Func<TFailure> onTimeout)
         where TRequirements : IEffectRequirements

@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `EffectExit` and `SequentialIdFailure` are declared with TypeModeling's `[Closed]`. `SequentialId.Create` returns the TypeModeling `Result` whose cases are `Succeeded<T>` and `Failed<T>`, so callers match `result.Value` against those cases instead of the removed nested `Result<,>.Succeeded` and `Result<,>.Failed`.
 - EFFSYS012 treats a class marked with `TypeModeling.Domain.ClosedAttribute` as a closed hierarchy. The removed `ClosedUnionAttribute` is no longer recognized.
 - `EffectSystem.Testing` and `EffectSystem.Testing.Tests` reference Microsoft.CodeAnalysis.CSharp 5.9.0, the version `TypeModeling.Testing` requires. The analyzers stay on 4.14.0.
+- Composing or running a `default(Effect)` throws the dedicated `UninitializedEffectException` instead of `InvalidOperationException`, and `EffectRuntime.Run` returns it as `Defected`.
 
 ## [0.2.0] - 2026-08-25
 

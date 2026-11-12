@@ -11,7 +11,7 @@ public static class EffectMapping
     /// <param name="effect">成功値を変換する <c>Effect</c></param>
     /// <param name="selector">成功値を変換する関数。失敗、例外、キャンセルの場合は呼び出しなし</param>
     /// <returns>依存関係と失敗の型を保ち、成功値の型だけを変更した <c>Effect</c></returns>
-    /// <exception cref="InvalidOperationException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
+    /// <exception cref="UninitializedEffectException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
     public static Effect<TRequirements, TFailure, TResult> Map<TRequirements, TFailure, TValue, TResult>(
         this Effect<TRequirements, TFailure, TValue> effect, Func<TValue, TResult> selector)
         where TRequirements : IEffectRequirements

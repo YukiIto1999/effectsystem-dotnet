@@ -134,6 +134,10 @@ Effect<NoRequirements, string, int> widened =
 
 `WidenFailure` changes neither the requirement type nor the execution timing. The `EffectContext` argument only lets C# infer the widened failure type.
 
+## Uninitialized effects
+
+A `default(Effect<...>)`, an unset array element, and a field that was never assigned have no run function. Composing or running one throws `UninitializedEffectException`, and `EffectRuntime.Run` returns it as `Defected`. The analyzers report the cases they can see at build time; this exception is the runtime guard for the rest.
+
 ## Analyzers and architecture tests
 
 The analyzers scope their checks by the `Domain`, `Application`, `Infrastructure`, and `Composition` namespace segments. The composition root is where dependencies are assembled and the application starts; place `EffectRuntime.Run` there.

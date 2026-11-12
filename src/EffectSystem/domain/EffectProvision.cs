@@ -10,7 +10,7 @@ public static class EffectProvision
     /// <param name="effect">依存関係を設定する <c>Effect</c></param>
     /// <param name="requirements">実行時に <paramref name="effect"/> へ渡す依存関係</param>
     /// <returns>実行時に指定された依存関係を使う <see cref="NoRequirements"/> の <c>Effect</c></returns>
-    /// <exception cref="InvalidOperationException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
+    /// <exception cref="UninitializedEffectException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
     public static Effect<NoRequirements, TFailure, TValue> Provide<TRequirements, TFailure, TValue>(
         this Effect<TRequirements, TFailure, TValue> effect, TRequirements requirements)
         where TRequirements : IEffectRequirements

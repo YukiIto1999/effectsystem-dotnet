@@ -134,6 +134,10 @@ Effect<NoRequirements, string, int> widened =
 
 `WidenFailure` は要求型と実行タイミングを変えない。引数の `EffectContext` は変換後の失敗型を C# に推論させるためのもの。
 
+## 未初期化の Effect
+
+`default(Effect<...>)`、既定のままの配列要素、代入されていない field は実行関数を持たない。合成または実行すると `UninitializedEffectException` を送出し、`EffectRuntime.Run` は `Defected` として返す。Analyzer が build 時に見つけられる場合は報告し、この例外はそれ以外を止める実行時の防御。
+
 ## Analyzer と architecture test の導入
 
 Analyzer は `Domain`・`Application`・`Infrastructure`・`Composition` の名前空間の区分で検査範囲を決める。Composition Root は依存関係を組み立ててアプリケーションを起動する箇所で、`EffectRuntime.Run` はそこに置く。

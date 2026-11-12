@@ -16,7 +16,7 @@ public static class EffectFailureHandling
     /// <param name="effect">失敗を変換する <c>Effect</c></param>
     /// <param name="selector">想定内の失敗を変換する関数。成功、例外、キャンセルの場合は呼び出しなし</param>
     /// <returns>依存関係と成功値の型を保ち、失敗の型だけを変更した <c>Effect</c></returns>
-    /// <exception cref="InvalidOperationException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
+    /// <exception cref="UninitializedEffectException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
     public static Effect<TRequirements, TFailureMapped, TValue> MapFailure<TRequirements, TFailure, TFailureMapped, TValue>(
         this Effect<TRequirements, TFailure, TValue> effect, Func<TFailure, TFailureMapped> selector)
         where TRequirements : IEffectRequirements
@@ -52,7 +52,7 @@ public static class EffectFailureHandling
     /// <param name="effect">失敗型が <see cref="Never"/> の <c>Effect</c></param>
     /// <param name="context">変更後の失敗型を型推論するための値</param>
     /// <returns>依存関係の型を保ち、失敗の型だけを変更した <c>Effect</c></returns>
-    /// <exception cref="InvalidOperationException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
+    /// <exception cref="UninitializedEffectException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
     public static Effect<TRequirements, TFailure, TValue> WidenFailure<
         TRequirements,
         TContextRequirements,
@@ -89,7 +89,7 @@ public static class EffectFailureHandling
     /// <param name="effect">失敗を処理する <c>Effect</c></param>
     /// <param name="handler">想定内の失敗から次に実行する <c>Effect</c> を作る関数</param>
     /// <returns>成功、例外、キャンセルはそのまま返し、想定内の失敗だけを <paramref name="handler"/> で処理する <c>Effect</c></returns>
-    /// <exception cref="InvalidOperationException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
+    /// <exception cref="UninitializedEffectException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
     public static Effect<TRequirements, TFailure, TValue> Recover<TRequirements, TFailure, TValue>(
         this Effect<TRequirements, TFailure, TValue> effect,
         Func<TFailure, Effect<TRequirements, TFailure, TValue>> handler)

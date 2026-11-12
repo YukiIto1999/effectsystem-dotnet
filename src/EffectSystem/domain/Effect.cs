@@ -27,12 +27,7 @@ public readonly struct Effect<TRequirements, TFailure, TValue>
 
     /// <summary>構築時に設定された実行関数の取得</summary>
     /// <returns>構築時に設定された実行関数</returns>
-    /// <exception cref="InvalidOperationException"><c>default(Effect)</c> など、実行関数が設定されていない値を操作した場合</exception>
+    /// <exception cref="UninitializedEffectException"><c>default(Effect)</c> など、実行関数が設定されていない値を操作した場合</exception>
     internal Func<TRequirements, CancellationToken, ValueTask<EffectExit<TFailure, TValue>>> RequireRun() =>
-        _run ?? throw NotConstructed();
-
-    /// <summary>実行関数が設定されていないことを示す例外の作成</summary>
-    /// <returns>未構築の <c>Effect</c> が使われたことを示す例外</returns>
-    private static InvalidOperationException NotConstructed() =>
-        new("default(Effect) は実行できない。効果の生成には EffectContext の生成関数を用いる。");
+        _run ?? throw new UninitializedEffectException();
 }

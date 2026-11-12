@@ -9,9 +9,6 @@ namespace EffectSystem.Tests;
 /// <summary>Effect の不正状態に対する実行前防御</summary>
 public sealed class EffectBackstop
 {
-    private const string NotConstructedMessage =
-        "default(Effect) は実行できない。効果の生成には EffectContext の生成関数を用いる。";
-
     /// <summary>異なる要求型への unbox 時点での CLR 型拒否</summary>
     [Test]
     public async Task Cross_requirements_unbox_throws_before_effect_use()
@@ -81,14 +78,47 @@ public sealed class EffectBackstop
         await Assert.That(() =>
                 effect.WidenFailure(new EffectContext<RequirementsOne, string>())
                     .Map(value => value + ++sideEffects))
-            .ThrowsExactly<InvalidOperationException>()
-            .WithMessage(NotConstructedMessage);
+            .ThrowsExactly<UninitializedEffectException>();
         await Assert.That(sideEffects).IsEqualTo(0);
+    }
+
+    /// <summary>配列の既定要素の runtime 実行による専用欠陥</summary>
+    [Test]
+    public async Task Runtime_returns_the_uninitialized_defect_for_a_default_array_element()
+    {
+#pragma warning disable EFFSYS008 // 未構築値を runtime の一次防御へ到達させる pinned test
+        var effects = new Effect<NoRequirements, string, int>[1];
+#pragma warning restore EFFSYS008
+
+        await AssertRuntimeReturnsUninitializedDefect(effects[0]);
+    }
+
+    /// <summary>未初期化 field の runtime 実行による専用欠陥</summary>
+    [Test]
+    public async Task Runtime_returns_the_uninitialized_defect_for_a_default_field()
+    {
+#pragma warning disable EFFSYS008 // 未構築値を runtime の一次防御へ到達させる pinned test
+        var holder = new EffectHolder<Effect<NoRequirements, string, int>>();
+#pragma warning restore EFFSYS008
+
+        await AssertRuntimeReturnsUninitializedDefect(holder.Value);
     }
 
     private static T New<T>() where T : new() => new T();
 
     private static T Default<T>() => default!;
+
+    private static async Task AssertRuntimeReturnsUninitializedDefect(
+        Effect<NoRequirements, string, int> effect)
+    {
+        var exit = await new EffectRuntime<NoRequirements>(NoRequirements.Shared)
+            .Run(effect, CancellationToken.None);
+
+        await Assert.That(exit is EffectExit<string, int>.Defected
+        {
+            Exception: UninitializedEffectException,
+        }).IsTrue();
+    }
 
     private static async Task AssertUnconstructedEffectGuards(
         Effect<NoRequirements, string, int> effect)
@@ -96,47 +126,40 @@ public sealed class EffectBackstop
         var fx = new EffectContext<NoRequirements, string>();
         var sideEffects = 0;
 
+        await AssertRuntimeReturnsUninitializedDefect(effect);
         await Assert.That(async () =>
                 await effect.Run(NoRequirements.Shared, CancellationToken.None))
-            .ThrowsExactly<InvalidOperationException>()
-            .WithMessage(NotConstructedMessage);
+            .ThrowsExactly<UninitializedEffectException>();
         await Assert.That(() => effect.Map(value => value + ++sideEffects))
-            .ThrowsExactly<InvalidOperationException>()
-            .WithMessage(NotConstructedMessage);
+            .ThrowsExactly<UninitializedEffectException>();
         await Assert.That(() => effect.Bind(value =>
             {
                 sideEffects++;
                 return fx.Succeed(value);
             }))
-            .ThrowsExactly<InvalidOperationException>()
-            .WithMessage(NotConstructedMessage);
+            .ThrowsExactly<UninitializedEffectException>();
         await Assert.That(() => effect.MapFailure(failure =>
             {
                 sideEffects++;
                 return failure.Length;
             }))
-            .ThrowsExactly<InvalidOperationException>()
-            .WithMessage(NotConstructedMessage);
+            .ThrowsExactly<UninitializedEffectException>();
         await Assert.That(() => effect.Recover(_ =>
             {
                 sideEffects++;
                 return fx.Succeed(0);
             }))
-            .ThrowsExactly<InvalidOperationException>()
-            .WithMessage(NotConstructedMessage);
+            .ThrowsExactly<UninitializedEffectException>();
         await Assert.That(() => effect.Timeout(TimeSpan.Zero, () =>
             {
                 sideEffects++;
                 return "timeout";
             }))
-            .ThrowsExactly<InvalidOperationException>()
-            .WithMessage(NotConstructedMessage);
+            .ThrowsExactly<UninitializedEffectException>();
         await Assert.That(() => effect.Provide(NoRequirements.Shared))
-            .ThrowsExactly<InvalidOperationException>()
-            .WithMessage(NotConstructedMessage);
+            .ThrowsExactly<UninitializedEffectException>();
         await Assert.That(() => effect.Select(value => value + ++sideEffects))
-            .ThrowsExactly<InvalidOperationException>()
-            .WithMessage(NotConstructedMessage);
+            .ThrowsExactly<UninitializedEffectException>();
         await Assert.That(() => effect.SelectMany(
                 value =>
                 {
@@ -144,15 +167,18 @@ public sealed class EffectBackstop
                     return fx.Succeed(value);
                 },
                 (first, second) => first + second))
-            .ThrowsExactly<InvalidOperationException>()
-            .WithMessage(NotConstructedMessage);
+            .ThrowsExactly<UninitializedEffectException>();
         await Assert.That(() => effect.Zip(fx.Succeed(0)))
-            .ThrowsExactly<InvalidOperationException>()
-            .WithMessage(NotConstructedMessage);
+            .ThrowsExactly<UninitializedEffectException>();
         await Assert.That(sideEffects).IsEqualTo(0);
     }
 
     private sealed class RequirementsOne : IEffectRequirements;
 
     private sealed class RequirementsTwo : IEffectRequirements;
+
+    private sealed class EffectHolder<T>
+    {
+        internal T Value = default!;
+    }
 }
