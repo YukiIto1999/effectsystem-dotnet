@@ -1,7 +1,5 @@
-using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
-using static EffectSystem.Analyzers.Facts.LocalValueFlow.LocalValueFlowFacts;
 
 namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
 
@@ -86,15 +84,39 @@ internal sealed partial class DelegateTargetResolver(DeadlineFlowModel model, bo
                 Collect(coalesce.Value, frame, targets, visits);
                 Collect(coalesce.WhenNull, frame, targets, visits);
                 break;
+            case ICoalesceAssignmentOperation coalesced:
+                Collect(coalesced.Value, frame, targets, visits);
+                CollectPresent(coalesced.Target, frame, targets, visits);
+                break;
             case ISwitchExpressionOperation switchExpression:
                 foreach (var arm in switchExpression.Arms)
                     Collect(arm.Value, frame, targets, visits);
 
                 break;
+            case { ConstantValue: { HasValue: true, Value: null } }:
+                targets.MarkAbsent();
+                break;
             default:
                 targets.MarkUnresolved();
                 break;
         }
+    }
+
+    /// <summary>合体代入の代入先に既にある delegate 値のうち null でない値の収集</summary>
+    /// <param name="target">合体代入の代入先</param>
+    /// <param name="frame">代入先を含む本体の呼出し文脈で最上位の式なら null</param>
+    /// <param name="targets">収集結果の格納先</param>
+    /// <param name="visits">循環を防ぐ訪問記録</param>
+    private void CollectPresent(
+        IOperation target,
+        DelegateFrame? frame,
+        DelegateTargets targets,
+        DelegateVisits visits
+    )
+    {
+        var existing = new DelegateTargets();
+        Collect(target, frame, existing, visits);
+        targets.AbsorbPresent(existing);
     }
 
     /// <summary>括弧と組み込みの変換だけを外した delegate 値</summary>
@@ -120,139 +142,5 @@ internal sealed partial class DelegateTargetResolver(DeadlineFlowModel model, bo
                     return current;
             }
         }
-    }
-
-    /// <summary>ローカル変数へ到達する delegate 値の収集</summary>
-    /// <param name="reference">ローカル変数の参照</param>
-    /// <param name="frame">参照を含む本体の呼出し文脈で最上位の式なら null</param>
-    /// <param name="targets">収集結果の格納先</param>
-    /// <param name="visits">循環を防ぐ訪問記録</param>
-    private void CollectLocal(
-        ILocalReferenceOperation reference,
-        DelegateFrame? frame,
-        DelegateTargets targets,
-        DelegateVisits visits
-    )
-    {
-        if (!visits.Add(reference.Local, frame))
-            return;
-
-        var values = ReachingLocalValues(
-            reference.Local,
-            DeadlineOperationFacts.Topmost(reference),
-            reference.Syntax.SpanStart
-        );
-        if (values.Count == 0)
-            targets.MarkUnresolved();
-
-        foreach (var value in values)
-            Collect(value, frame, targets, visits);
-    }
-
-    /// <summary>引数の参照が指す delegate 値の収集</summary>
-    /// <param name="reference">引数の参照</param>
-    /// <param name="frame">参照を含む本体の呼出し文脈で最上位の式なら null</param>
-    /// <param name="targets">収集結果の格納先</param>
-    /// <param name="visits">循環を防ぐ訪問記録</param>
-    private void CollectParameter(
-        IParameterReferenceOperation reference,
-        DelegateFrame? frame,
-        DelegateTargets targets,
-        DelegateVisits visits
-    )
-    {
-        var root = DeadlineOperationFacts.Topmost(reference);
-        var writes = Model.Writes.Of(root, reference.Parameter);
-        if (writes.Items.Count == 0)
-        {
-            CollectIncoming(reference.Parameter, frame, targets, visits);
-            return;
-        }
-
-        if (!visits.Add(reference.Parameter, frame, reference.Syntax.SpanStart))
-            return;
-
-        if (writes.IsFlowInsensitiveAt(reference))
-            CollectWrites(reference.Parameter, writes, frame, targets, visits);
-        else
-            CollectReaching(reference, root, frame, targets, visits);
-    }
-
-    /// <summary>本体の全ての書込みと呼出し時の値の収集</summary>
-    /// <param name="parameter">書き込まれる引数</param>
-    /// <param name="writes">引数への本体の全ての書込み</param>
-    /// <param name="frame">参照を含む本体の呼出し文脈で最上位の式なら null</param>
-    /// <param name="targets">収集結果の格納先</param>
-    /// <param name="visits">循環を防ぐ訪問記録</param>
-    private void CollectWrites(
-        IParameterSymbol parameter,
-        VariableWrites writes,
-        DelegateFrame? frame,
-        DelegateTargets targets,
-        DelegateVisits visits
-    )
-    {
-        for (var index = 0; index < writes.Items.Count; index++)
-        {
-            var write = writes.Items[index];
-            if (write.Value is null)
-                targets.MarkUnresolved();
-            else
-                Collect(write.Value, frame, targets, visits);
-        }
-
-        CollectIncoming(parameter, frame, targets, visits);
-    }
-
-    /// <summary>参照の位置へ到達する定義と残る呼出し時の値の収集</summary>
-    /// <param name="reference">引数の参照</param>
-    /// <param name="root">引数を含む本体の起点</param>
-    /// <param name="frame">参照を含む本体の呼出し文脈で最上位の式なら null</param>
-    /// <param name="targets">収集結果の格納先</param>
-    /// <param name="visits">循環を防ぐ訪問記録</param>
-    private void CollectReaching(
-        IParameterReferenceOperation reference,
-        IOperation root,
-        DelegateFrame? frame,
-        DelegateTargets targets,
-        DelegateVisits visits
-    )
-    {
-        var reaching = ReachingDefinitions.BeforeOwnAssignment(
-            reference.Parameter,
-            root,
-            reference.Syntax.SpanStart
-        );
-        foreach (var value in reaching.Values)
-            Collect(value, frame, targets, visits);
-
-        if (reaching.IncomingReaches)
-            CollectIncoming(reference.Parameter, frame, targets, visits);
-        else if (reaching.Values.Count == 0)
-            targets.MarkUnresolved();
-    }
-
-    /// <summary>引数へ呼出し時に渡された delegate 値の収集</summary>
-    /// <param name="parameter">参照された引数</param>
-    /// <param name="frame">参照を含む本体の呼出し文脈で最上位の式なら null</param>
-    /// <param name="targets">収集結果の格納先</param>
-    /// <param name="visits">循環を防ぐ訪問記録</param>
-    private void CollectIncoming(
-        IParameterSymbol parameter,
-        DelegateFrame? frame,
-        DelegateTargets targets,
-        DelegateVisits visits
-    )
-    {
-        if (frame?.BindingOf(parameter) is { } binding)
-        {
-            Collect(binding.Argument.Value, binding.Scope.Caller, targets, visits);
-            return;
-        }
-
-        if (frame is not null)
-            targets.NoteUnbound(parameter);
-
-        CollectMember(parameter, false, targets, visits);
     }
 }

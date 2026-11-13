@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
+using EffectSystem.Analyzers.Facts;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.FlowAnalysis;
 using Microsoft.CodeAnalysis.Operations;
-using static EffectSystem.Analyzers.Facts.OperationTraversalFacts;
 using static EffectSystem.Analyzers.Facts.LocalValueFlow.LocalValueFlowFacts;
+using static EffectSystem.Analyzers.Facts.OperationTraversalFacts;
 
 namespace EffectSystem.Analyzers.Diagnostics.CapturedRequirementBypass;
 
@@ -21,22 +22,23 @@ internal sealed class DelegateValueResolver(
     Action<IOperation, ISymbol> report,
     RequirementBypassBodyClosure bodyClosure,
     Action<ISymbol> visitDelegateMember,
-    Action<IMethodSymbol> visitDelegateBody)
+    Action<IMethodSymbol> visitDelegateBody
+)
 {
     /// <summary>delegate 値の形に応じた発生源解析</summary>
     /// <param name="value">発生源を解決する delegate 値</param>
     /// <param name="visited">循環を防ぐ訪問済み symbol 集合</param>
-    internal void Analyze(
-        IOperation value,
-        HashSet<ISymbol> visited)
+    internal void Analyze(IOperation value, HashSet<ISymbol> visited)
     {
         value = UnwrapConversionsAndParentheses(value);
         if (value is IDelegateCreationOperation delegateCreation)
             value = delegateCreation.Target;
 
-        if (AnalyzeBranches(value, visited) ||
-            AnalyzeStorageReference(value, visited) ||
-            AnalyzeDirectValue(value))
+        if (
+            AnalyzeBranches(value, visited)
+            || AnalyzeStorageReference(value, visited)
+            || AnalyzeDirectValue(value)
+        )
         {
             return;
         }
@@ -48,15 +50,11 @@ internal sealed class DelegateValueResolver(
     /// <param name="value">分岐候補となる operation</param>
     /// <param name="visited">訪問済み symbol 集合</param>
     /// <returns>分岐 operation を処理したなら true</returns>
-    private bool AnalyzeBranches(
-        IOperation value,
-        HashSet<ISymbol> visited)
+    private bool AnalyzeBranches(IOperation value, HashSet<ISymbol> visited)
     {
         if (value is IConditionalOperation conditional)
         {
-            Analyze(
-                conditional.WhenTrue,
-                CopyVisitedSymbols(visited));
+            Analyze(conditional.WhenTrue, CopyVisitedSymbols(visited));
             if (conditional.WhenFalse is { } whenFalse)
                 Analyze(whenFalse, CopyVisitedSymbols(visited));
             return true;
@@ -66,6 +64,14 @@ internal sealed class DelegateValueResolver(
         {
             Analyze(coalesce.Value, CopyVisitedSymbols(visited));
             Analyze(coalesce.WhenNull, CopyVisitedSymbols(visited));
+            return true;
+        }
+
+        if (value is ICoalesceAssignmentOperation coalesced)
+        {
+            Analyze(coalesced.Target, CopyVisitedSymbols(visited));
+            if (DelegateMemberDefinitionIndex.DelegateMemberOf(coalesced.Target) is null)
+                Analyze(coalesced.Value, CopyVisitedSymbols(visited));
             return true;
         }
 
@@ -83,35 +89,36 @@ internal sealed class DelegateValueResolver(
     /// <param name="value">storage 参照候補の operation</param>
     /// <param name="visited">訪問済み symbol 集合</param>
     /// <returns>storage 参照を処理したなら true</returns>
-    private bool AnalyzeStorageReference(
-        IOperation value,
-        HashSet<ISymbol> visited)
+    private bool AnalyzeStorageReference(IOperation value, HashSet<ISymbol> visited)
     {
-        if (value is ILocalReferenceOperation
+        if (
+            value is ILocalReferenceOperation
             {
                 Local.Type.TypeKind: TypeKind.Delegate,
-            } localReference)
+            } localReference
+        )
         {
             if (!visited.Add(localReference.Local))
                 return true;
 
             var definitions = controlFlowGraph is null
-                ? LastLocalDefinition(
-                    localReference.Local,
-                    localReference.Syntax.SpanStart)
+                ? LastLocalDefinition(localReference.Local, localReference.Syntax.SpanStart)
                 : ReachingLocalValues(
                     localReference.Local,
                     controlFlowGraph,
-                    localReference.Syntax.SpanStart);
+                    localReference.Syntax.SpanStart
+                );
             foreach (var definition in definitions)
                 Analyze(definition, CopyVisitedSymbols(visited));
             return true;
         }
 
-        if (value is IFieldReferenceOperation
+        if (
+            value is IFieldReferenceOperation
             {
                 Field.Type.TypeKind: TypeKind.Delegate,
-            } fieldReference)
+            } fieldReference
+        )
         {
             if (!visited.Add(fieldReference.Field))
                 return true;
@@ -119,10 +126,12 @@ internal sealed class DelegateValueResolver(
             return true;
         }
 
-        if (value is IPropertyReferenceOperation
+        if (
+            value is IPropertyReferenceOperation
             {
                 Property.Type.TypeKind: TypeKind.Delegate,
-            } propertyReference)
+            } propertyReference
+        )
         {
             if (!visited.Add(propertyReference.Property))
                 return true;
@@ -147,15 +156,12 @@ internal sealed class DelegateValueResolver(
                 function,
                 report,
                 bodyClosure.Classifier,
-                visitMethodBody: bodyClosure.VisitMethodBody)
-                .Visit(function.Body);
+                visitMethodBody: bodyClosure.VisitMethodBody
+            ).Visit(function.Body);
             return true;
         }
 
-        if (value is IInvocationOperation
-            {
-                Type.TypeKind: TypeKind.Delegate,
-            } invocation)
+        if (value is IInvocationOperation { Type.TypeKind: TypeKind.Delegate } invocation)
         {
             visitDelegateBody(invocation.TargetMethod);
             return true;
@@ -173,10 +179,7 @@ internal sealed class DelegateValueResolver(
 
         if (methodReference.Method.MethodKind == MethodKind.LocalFunction)
         {
-            bodyClosure.AnalyzeLocalFunctionReference(
-                methodReference,
-                root,
-                report);
+            bodyClosure.AnalyzeLocalFunctionReference(methodReference, root, report);
             return;
         }
 
@@ -187,9 +190,7 @@ internal sealed class DelegateValueResolver(
     /// <param name="local">定義を探す local symbol</param>
     /// <param name="beforePosition">探索を打ち切る構文位置</param>
     /// <returns>直前に代入された delegate 値</returns>
-    private IReadOnlyList<IOperation> LastLocalDefinition(
-        ILocalSymbol local,
-        int beforePosition)
+    private IReadOnlyList<IOperation> LastLocalDefinition(ILocalSymbol local, int beforePosition)
     {
         var finder = new LocalDefinitionFinder(local, beforePosition);
         finder.Visit(root);

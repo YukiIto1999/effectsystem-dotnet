@@ -80,7 +80,8 @@ public sealed class DeadlineFlowAnalyzer : DiagnosticAnalyzer
                 model.RecordOperation,
                 OperationKind.FieldInitializer,
                 OperationKind.PropertyInitializer,
-                OperationKind.SimpleAssignment
+                OperationKind.SimpleAssignment,
+                OperationKind.CoalesceAssignment
             );
             startContext.RegisterCompilationEndAction(endContext =>
                 new DeadlineFlowReporter(model, TimeoutRule, ForwardingRule, endContext).ReportAll()

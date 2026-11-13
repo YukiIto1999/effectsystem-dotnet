@@ -85,6 +85,9 @@ internal sealed partial class DeadlineUnitWalker(
                 NoteWrite(compound.Target, compound.Value);
                 HandleOperator(compound, compound.OperatorMethod);
                 break;
+            case ICoalesceAssignmentOperation coalesced:
+                NoteWrite(coalesced.Target, coalesced.Value);
+                break;
             case IFieldInitializerOperation fieldInitializer:
                 foreach (var field in fieldInitializer.InitializedFields)
                     NoteMember(field, _evaluator.Evaluate(fieldInitializer.Value));

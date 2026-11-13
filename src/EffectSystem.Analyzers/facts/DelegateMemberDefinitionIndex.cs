@@ -13,7 +13,7 @@ internal sealed class DelegateMemberDefinitionIndex
     );
 
     /// <summary>delegate member へ書き込まれる値の記録</summary>
-    /// <param name="operation">initializer または assignment operation</param>
+    /// <param name="operation">initializer・単純代入・合体代入の operation</param>
     internal void RecordDefinition(IOperation operation)
     {
         switch (operation)
@@ -27,29 +27,40 @@ internal sealed class DelegateMemberDefinitionIndex
                     AddDefinition(property, propertyInitializer.Value);
                 break;
             case ISimpleAssignmentOperation assignment:
-                IOperation target = assignment.Target;
-                while (target is IConversionOperation conversion)
-                    target = conversion.Operand;
-                if (
-                    target is IFieldReferenceOperation
-                    {
-                        Field.Type.TypeKind: TypeKind.Delegate,
-                    } fieldTarget
-                )
-                {
-                    AddDefinition(fieldTarget.Field, assignment.Value);
-                }
-                else if (
-                    target is IPropertyReferenceOperation
-                    {
-                        Property.Type.TypeKind: TypeKind.Delegate,
-                    } propertyTarget
-                )
-                {
-                    AddDefinition(propertyTarget.Property, assignment.Value);
-                }
+                RecordAssignment(assignment.Target, assignment.Value);
+                break;
+            case ICoalesceAssignmentOperation coalescing:
+                RecordAssignment(coalescing.Target, coalescing.Value);
                 break;
         }
+    }
+
+    /// <summary>代入先が delegate 型の field か property である場合のその member</summary>
+    /// <param name="assignmentTarget">代入先</param>
+    /// <returns>組み込みの変換を外した代入先が delegate 型の field か property なら定義値を記録する member で他は <c>null</c></returns>
+    internal static ISymbol? DelegateMemberOf(IOperation assignmentTarget)
+    {
+        var target = assignmentTarget;
+        while (target is IConversionOperation conversion)
+            target = conversion.Operand;
+
+        return target switch
+        {
+            IFieldReferenceOperation { Field.Type.TypeKind: TypeKind.Delegate } field =>
+                field.Field,
+            IPropertyReferenceOperation { Property.Type.TypeKind: TypeKind.Delegate } property =>
+                property.Property,
+            _ => null,
+        };
+    }
+
+    /// <summary>delegate 型の field か property への代入が書き込む値の記録</summary>
+    /// <param name="assignmentTarget">代入先</param>
+    /// <param name="value">代入する値。合体代入では代入先が null の場合だけ書き込む右辺で、代入先に残る既存の定義値と並ぶ</param>
+    private void RecordAssignment(IOperation assignmentTarget, IOperation value)
+    {
+        if (DelegateMemberOf(assignmentTarget) is { } member)
+            AddDefinition(member, value);
     }
 
     /// <summary>member に記録された全定義値の取得</summary>

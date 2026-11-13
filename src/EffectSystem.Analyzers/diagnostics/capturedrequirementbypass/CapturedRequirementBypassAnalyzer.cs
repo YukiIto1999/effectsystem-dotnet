@@ -59,7 +59,8 @@ public sealed class CapturedRequirementBypassAnalyzer : DiagnosticAnalyzer
                 operationContext => memberDefinitions.RecordDefinition(operationContext.Operation),
                 OperationKind.FieldInitializer,
                 OperationKind.PropertyInitializer,
-                OperationKind.SimpleAssignment
+                OperationKind.SimpleAssignment,
+                OperationKind.CoalesceAssignment
             );
             startContext.RegisterOperationBlockAction(bodyClosure.RecordMethodBody);
             startContext.RegisterCompilationEndAction(compilationContext =>

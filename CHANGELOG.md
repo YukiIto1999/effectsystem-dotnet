@@ -41,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Reaching-value analysis now preserves both paths of `??=` and the state changes made before a call, constructor, or enumeration step throws. Constructor initialization and deadline-derived timeout checks no longer miss these paths; captured conditional assignments are included in the write index.
 - `ValueTask` origin proof no longer treats an overwritten `ref` or `out` parameter as independent storage. Reading through a by-reference parameter or local withholds the outer-entry exemption even after an assignment of `default`; ordinary by-value copies and producers that do not read the alias remain provable.
 - Native-call conformance now checks both accessors of a `??=` property target. A conditional extern setter is no longer missed when the getter has a different native primitive; an ordinary read still checks only the getter.
+- Conditional assignments now preserve their expression results, member writes, and delegate targets through direct calls, helper arguments, and returned callbacks. A known absent target no longer invalidates the replacement callback's incoming-deadline identity or Run-free proof; unresolved targets remain unproven.
 
 ## [0.2.0] - 2026-08-25
 

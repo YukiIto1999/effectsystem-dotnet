@@ -221,6 +221,7 @@ EFFSYS014 は `Deadline` から別の timeout を作ることを拒否する。
 `Deadline.Remaining` か `Deadline.At` から導いた遅延が、`CancellationTokenSource` の構築や `CancelAfter`、`Task.WaitAsync`・`Delay`・`Wait`、`TimeProvider.CreateTimer`、`ITimer.Change`、`Timer`、`PeriodicTimer`、`SemaphoreSlim`・`WaitHandle` の時間付き待機、`Thread.Sleep` へ届く形を対象にする。
 遅延の由来は、local と引数の到達する定義、算術、`Math.Min`・`Math.Max`、source の見える helper の引数と戻り値、helper が書き込む field と property、既知の delegate を経て追跡する。
 helper の引数の個数に上限はない。
+条件付き代入は、保存される値だけでなく式の戻り値も追跡し、直接呼び出す delegate、helper に渡す delegate、factory が返す delegate も対象にする。
 helper が呼ぶ delegate 引数は、その結果が戻り値・timeout・member への書込み・再構築した `Deadline` のどこへ流れても追う。
 delegate 引数への再代入を反映した呼出し先に、実際の引数を束縛する。
 既知の callback が捨てた入力の由来は、結果へ伝播させない。
