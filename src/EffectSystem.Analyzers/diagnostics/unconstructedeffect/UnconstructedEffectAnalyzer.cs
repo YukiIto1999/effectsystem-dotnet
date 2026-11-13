@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Diagnostics.UnconstructedEffect;
+
 /// <summary>実行関数が設定されていない <c>Effect</c> が作られるコードの検査</summary>
 /// <remarks><c>default</c>、引数なしの値型作成、配列の既定要素、未初期化のフィールドやプロパティ、同じコンパイル内のジェネリックな初期化経路への EFFSYS008 の報告</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -17,7 +18,8 @@ public sealed class UnconstructedEffectAnalyzer : DiagnosticAnalyzer
         category: "Effect",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        customTags: WellKnownDiagnosticTags.CompilationEnd);
+        customTags: WellKnownDiagnosticTags.CompilationEnd
+    );
 
     /// <summary>このアナライザーが報告する EFFSYS008 の診断情報の取得</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
@@ -27,28 +29,45 @@ public sealed class UnconstructedEffectAnalyzer : DiagnosticAnalyzer
     public override void Initialize(AnalysisContext context)
     {
         var directAnalysis = new DirectUnconstructedEffectAnalysis(Rule);
-        var memberAnalysis = new UninitializedEffectMemberAnalysis(Rule);
         context.EnableConcurrentExecution();
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
-        context.RegisterOperationAction(directAnalysis.AnalyzeObjectCreation, OperationKind.ObjectCreation);
-        context.RegisterOperationAction(directAnalysis.AnalyzeDefaultValue, OperationKind.DefaultValue);
-        context.RegisterOperationAction(directAnalysis.AnalyzeArrayCreation, OperationKind.ArrayCreation);
-        context.RegisterSymbolAction(
-            memberAnalysis.AnalyzeUninitializedEffectMember,
-            SymbolKind.Field,
-            SymbolKind.Property);
+        context.RegisterOperationAction(
+            directAnalysis.AnalyzeObjectCreation,
+            OperationKind.ObjectCreation
+        );
+        context.RegisterOperationAction(
+            directAnalysis.AnalyzeDefaultValue,
+            OperationKind.DefaultValue
+        );
+        context.RegisterOperationAction(
+            directAnalysis.AnalyzeArrayCreation,
+            OperationKind.ArrayCreation
+        );
         context.RegisterCompilationStartAction(startContext =>
         {
-            var genericDefaultUses = new GenericDefaultUseAnalysis(Rule);
+            var initialization = new ConstructorInitialization(
+                startContext.Compilation,
+                startContext.CancellationToken
+            );
+            var memberAnalysis = new UninitializedEffectMemberAnalysis(Rule, initialization);
+            startContext.RegisterSymbolAction(
+                memberAnalysis.AnalyzeUninitializedEffectMember,
+                SymbolKind.Field,
+                SymbolKind.Property
+            );
+            var genericDefaultUses = new GenericDefaultUseAnalysis(Rule, initialization);
             startContext.RegisterOperationAction(
                 genericDefaultUses.RecordInvocation,
-                OperationKind.Invocation);
+                OperationKind.Invocation
+            );
             startContext.RegisterOperationAction(
                 genericDefaultUses.RecordPropertyReference,
-                OperationKind.PropertyReference);
+                OperationKind.PropertyReference
+            );
             startContext.RegisterOperationAction(
                 memberAnalysis.AnalyzeFieldReference,
-                OperationKind.FieldReference);
+                OperationKind.FieldReference
+            );
             startContext.RegisterOperationBlockAction(genericDefaultUses.RecordMethodBody);
             startContext.RegisterCompilationEndAction(genericDefaultUses.ReportDiagnostics);
         });

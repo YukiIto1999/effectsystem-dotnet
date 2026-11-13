@@ -32,6 +32,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - EFFSYS001 now rejects direct `TimeProvider.CreateTimer` and `ITimer.Change` calls from consumer Domain code. The library's deadline clock reads and timer scheduling have exact owner-method exemptions rather than a Domain-wide allowance.
 - Parent cancellation now shares the deadline's runtime-owned notification source. Throwing effect callbacks no longer escape parent `Cancel`, `CancelAsync`, or `CancelAfter`, and their faults are retained with the original exit in `ResourceReleaseException<TFailure, TValue>`. Teardown stops the parent relay, joins notifications, and releases owned resources before returning; late parent cancellation does not notify a completed effect.
 
+### Fixed
+
+- EFFSYS008 no longer reports class instance fields and auto-properties assigned by every constructor before use or instance publication on all normal exits. Constructor delegation, record copy constructors, and generic field reads share the same proof. Missing branches, early returns, writes to another instance, use through a local function before assignment, and overridable setters remain unproven. A constructor assignment to a get-only auto-property remains a direct backing-field write, even when the getter is virtual.
+
 ## [0.2.0] - 2026-08-25
 
 ### Added

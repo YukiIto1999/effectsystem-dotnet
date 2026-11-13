@@ -196,7 +196,15 @@ An owner fault already represented by the same `Defected` exit is not wrapped a 
 
 ## Uninitialized effects
 
-A `default(Effect<...>)`, an unset array element, and a field that was never assigned have no run function. Composing or running one throws `UninitializedEffectException`, and `EffectRuntime.Run` returns it as `Defected`. The analyzers report the cases they can see at build time; this exception is the runtime guard for the rest.
+A `default(Effect<...>)`, an unset array element, and a field that was never assigned have no run function.
+Composing or running one throws `UninitializedEffectException`, and `EffectRuntime.Run` returns it as `Defected`.
+The analyzers report the cases they can see at build time; this exception is the runtime guard for the rest.
+
+EFFSYS008 accepts a class instance field or auto-property without a declaration initializer when it can prove that every constructor assigns it before use or publication of the instance, on every normally completing path.
+The proof follows constructor delegation and compiler-generated record copies; reads of generic fields through getters and methods use the same initialization facts.
+Writing another instance's field does not initialize the current one.
+An overridable setter does not establish a direct storage write; constructor assignment to a get-only auto-property writes its backing field without calling the getter.
+Constructor-only initialization of structs, static storage, and assignments hidden in helper methods or other assemblies are not proven by this check.
 
 ## Analyzers and architecture tests
 

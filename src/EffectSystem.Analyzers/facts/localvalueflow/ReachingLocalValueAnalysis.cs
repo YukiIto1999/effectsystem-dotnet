@@ -7,12 +7,10 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Facts.LocalValueFlow;
 
-/// <summary>指定位置へ到達するローカル変数か引数の値の制御フロー解析</summary>
-/// <param name="target">解析対象のローカル変数か引数</param>
+/// <summary>指定位置へ到達する変数か自身の storage の値の制御フロー解析</summary>
+/// <param name="target">解析対象の変数か自身の storage</param>
 /// <param name="beforePosition">解析を打ち切る構文位置</param>
-internal sealed class ReachingLocalValueAnalysis(
-    ISymbol target,
-    int beforePosition)
+internal sealed class ReachingLocalValueAnalysis(ISymbol target, int beforePosition)
 {
     /// <summary>現在の例外領域が収集する throw 状態</summary>
     private readonly Stack<List<FlowState>> _throwCollectors = new();
@@ -26,9 +24,7 @@ internal sealed class ReachingLocalValueAnalysis(
     /// <param name="controlFlowGraph">解析対象の制御フローグラフ</param>
     /// <returns>指定位置へ到達する operation の一覧</returns>
     internal List<IOperation> Analyze(ControlFlowGraph controlFlowGraph) =>
-        AnalyzeOperation(
-            controlFlowGraph.OriginalOperation,
-            StartState()).Values;
+        AnalyzeOperation(controlFlowGraph.OriginalOperation, StartState()).Values;
 
     /// <summary>operation の到達状態解析</summary>
     /// <param name="operation">解析対象の operation</param>
@@ -37,10 +33,9 @@ internal sealed class ReachingLocalValueAnalysis(
     [SuppressMessage(
         "Critical Code Smell",
         "S3776",
-        Justification = "基線台帳 docs/conformance-baseline.json の S3776-003(複雑さ 23)。operation の種類ごとの到達状態の遷移を一つの分岐列で処理")]
-    internal FlowState AnalyzeOperation(
-        IOperation operation,
-        FlowState incoming)
+        Justification = "基線台帳 docs/conformance-baseline.json の S3776-003(複雑さ 23)。operation の種類ごとの到達状態の遷移を一つの分岐列で処理"
+    )]
+    internal FlowState AnalyzeOperation(IOperation operation, FlowState incoming)
     {
         if (operation.Syntax.SpanStart >= beforePosition)
             return incoming;
@@ -54,41 +49,38 @@ internal sealed class ReachingLocalValueAnalysis(
 
         if (operation is ILocalFunctionOperation localFunction)
         {
-            return localFunction.Syntax.Span.Contains(beforePosition) &&
-                localFunction.Body is { } body
+            return
+                localFunction.Syntax.Span.Contains(beforePosition) && localFunction.Body is { } body
                 ? AnalyzeOperation(body, incoming)
                 : incoming;
         }
 
-        if (ReachingLocalValueTransfer.TryApply(
-                target,
-                operation,
-                incoming,
-                out var transferred))
+        if (ReachingLocalValueTransfer.TryApply(target, operation, incoming, out var transferred))
         {
             return transferred;
         }
 
-        if (operation is IThrowOperation &&
-            !operation.Syntax.Span.Contains(beforePosition))
+        if (operation is IThrowOperation && !operation.Syntax.Span.Contains(beforePosition))
         {
             if (_throwCollectors.Count > 0)
                 _throwCollectors.Peek().Add(incoming.Copy());
             return new FlowState([], canContinue: false);
         }
 
-        if (operation is IReturnOperation &&
-            !operation.Syntax.Span.Contains(beforePosition))
+        if (operation is IReturnOperation && !operation.Syntax.Span.Contains(beforePosition))
         {
             return new FlowState([], canContinue: false);
         }
 
-        if (ReachingLocalBranchAnalysis.TryAnalyze(
+        if (
+            ReachingLocalBranchAnalysis.TryAnalyze(
                 this,
                 operation,
                 incoming,
                 beforePosition,
-                out var branched))
+                out var branched
+            )
+        )
         {
             return branched;
         }
@@ -113,15 +105,12 @@ internal sealed class ReachingLocalValueAnalysis(
     /// <param name="operations">解析対象の operation 列</param>
     /// <param name="incoming">先頭 operation 直前の状態</param>
     /// <returns>末尾 operation 直後の状態</returns>
-    internal FlowState AnalyzeSequence(
-        ImmutableArray<IOperation> operations,
-        FlowState incoming)
+    internal FlowState AnalyzeSequence(ImmutableArray<IOperation> operations, FlowState incoming)
     {
         var state = incoming;
         foreach (var operation in operations)
         {
-            if (!state.CanContinue ||
-                operation.Syntax.SpanStart >= beforePosition)
+            if (!state.CanContinue || operation.Syntax.SpanStart >= beforePosition)
             {
                 break;
             }
@@ -136,9 +125,7 @@ internal sealed class ReachingLocalValueAnalysis(
     /// <param name="operation">解析対象の try operation</param>
     /// <param name="incoming">try operation 直前の状態</param>
     /// <returns>try operation 直後の状態</returns>
-    private FlowState AnalyzeTry(
-        ITryOperation operation,
-        FlowState incoming)
+    private FlowState AnalyzeTry(ITryOperation operation, FlowState incoming)
     {
         var thrown = new List<FlowState>();
         _throwCollectors.Push(thrown);
@@ -155,9 +142,8 @@ internal sealed class ReachingLocalValueAnalysis(
             {
                 result = FlowStateMerger.Merge(
                     result,
-                    AnalyzeOperation(
-                        catchClause.Handler,
-                        catchInput.Copy()));
+                    AnalyzeOperation(catchClause.Handler, catchInput.Copy())
+                );
             }
         }
 

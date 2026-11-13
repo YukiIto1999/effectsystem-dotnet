@@ -199,7 +199,15 @@ runtime が所有する期限用 timer や取り消し通知の解放に失敗�
 
 ## 未初期化の Effect
 
-`default(Effect<...>)`、既定のままの配列要素、代入されていない field は実行関数を持たない。合成または実行すると `UninitializedEffectException` を送出し、`EffectRuntime.Run` は `Defected` として返す。Analyzer が build 時に見つけられる場合は報告し、この例外はそれ以外を止める実行時の防御。
+`default(Effect<...>)`、既定のままの配列要素、代入されていない field は実行関数を持たない。
+合成または実行すると `UninitializedEffectException` を送出し、`EffectRuntime.Run` は `Defected` として返す。
+Analyzer が build 時に見つけられる場合は報告し、この例外はそれ以外を止める実行時の防御となる。
+
+EFFSYS008 は、class の instance field と自動 property に宣言時の初期化子がなくても、全 constructor の正常終了経路で使用や instance の公開より前に代入されることを証明できれば許可する。
+constructor の委譲と compiler が生成する record の複写も調べ、generic field を getter や method 経由で読む場合にも同じ初期化の判定を使う。
+別の instance の field への代入は、自身の初期化として扱わない。
+override され得る setter は直接の書込みと扱わず、get-only 自動 property への構築時の代入は getter を呼ばない backing field への書込みとして扱う。
+struct と static storage の constructor 内だけでの初期化や、helper method と別 assembly の内部に隠れた代入は、この検査では証明しない。
 
 ## Analyzer と architecture test の導入
 
