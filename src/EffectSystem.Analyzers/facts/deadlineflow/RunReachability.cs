@@ -33,8 +33,30 @@ internal sealed partial class RunReachability(DeadlineFlowModel model)
     /// <param name="unit">探索する単位</param>
     /// <param name="visited">循環を打ち切る探索済みの単位の symbol の集合</param>
     /// <returns>全ての呼出しが Run へ到達しないと証明できた場合に true</returns>
+    /// <remarks>
+    /// 利用側の async method builder を未知として除外する解析範囲
+    /// 反射による属性の構築を含めない単位の実行範囲
+    /// </remarks>
     private bool Explore(DeadlineUnit unit, HashSet<ISymbol> visited) =>
-        !visited.Add(unit.Symbol) || unit.Operations().All(operation => IsOperationRunFree(operation, visited));
+        !visited.Add(unit.Symbol)
+        || (
+            UsesFrameworkBuilder(unit)
+            && ExecutedOperations(unit).All(operation => IsOperationRunFree(operation, visited))
+        );
+
+    /// <summary>単位の async state machine が標準 framework の builder だけで駆動されるかの判定</summary>
+    /// <param name="unit">判定する単位</param>
+    /// <returns>非 async か実際の builder が署名付き framework のものなら true</returns>
+    private static bool UsesFrameworkBuilder(DeadlineUnit unit) =>
+        unit.Symbol is not IMethodSymbol method || AsyncMethodBuilders.UsesFrameworkBuilder(method);
+
+    /// <summary>単位が実行時に評価する本体の全 operation</summary>
+    /// <param name="unit">対象の単位</param>
+    /// <returns>属性の適用を除いた本体と入れ子の関数の全ての operation</returns>
+    private static IEnumerable<IOperation> ExecutedOperations(DeadlineUnit unit) =>
+        unit
+            .Roots.Where(root => root is not IAttributeOperation)
+            .SelectMany(root => root.DescendantsAndSelf());
 
     /// <summary>operation が暗黙の呼出しを含めて Run へ到達しないことの判定</summary>
     /// <param name="operation">判定する operation</param>
@@ -49,13 +71,15 @@ internal sealed partial class RunReachability(DeadlineFlowModel model)
                     ? IsDelegateRunFree(invocation.Instance, visited)
                     : IsMethodRunFree(invocation.TargetMethod, visited);
             case IObjectCreationOperation creation:
-                return creation.Constructor is null || IsMethodRunFree(creation.Constructor, visited);
+                return creation.Constructor is null
+                    || IsMethodRunFree(creation.Constructor, visited);
             case IPropertyReferenceOperation property:
                 return IsAccessorRunFree(property, visited);
             case IBinaryOperation binary:
                 return IsOperatorRunFree(binary.OperatorMethod, visited) && IsTextRunFree(binary);
             case ICompoundAssignmentOperation compound:
-                return IsOperatorRunFree(compound.OperatorMethod, visited) && IsTextRunFree(compound);
+                return IsOperatorRunFree(compound.OperatorMethod, visited)
+                    && IsTextRunFree(compound);
             case IUnaryOperation unary:
                 return IsOperatorRunFree(unary.OperatorMethod, visited);
             case IConversionOperation conversion:
@@ -65,18 +89,26 @@ internal sealed partial class RunReachability(DeadlineFlowModel model)
             case IForEachLoopOperation loop:
                 return IsEnumerationRunFree(loop, visited);
             case IUsingOperation usingOperation:
-                return IsDisposalRunFree(usingOperation.Resources, usingOperation.IsAsynchronous, visited);
+                return IsDisposalRunFree(
+                    usingOperation.Resources,
+                    usingOperation.IsAsynchronous,
+                    visited
+                );
             case IUsingDeclarationOperation declaration:
-                return IsDisposalRunFree(declaration.DeclarationGroup, declaration.IsAsynchronous, visited);
+                return IsDisposalRunFree(
+                    declaration.DeclarationGroup,
+                    declaration.IsAsynchronous,
+                    visited
+                );
             case IDeconstructionAssignmentOperation deconstruction:
                 return deconstruction.Value.Type is INamedTypeSymbol { IsTupleType: true };
             case IEventAssignmentOperation eventAssignment:
                 return IsEventRunFree(eventAssignment, visited);
             case IDynamicInvocationOperation
-                or IDynamicMemberReferenceOperation
-                or IDynamicObjectCreationOperation
-                or IDynamicIndexerAccessOperation
-                or IInvalidOperation:
+            or IDynamicMemberReferenceOperation
+            or IDynamicObjectCreationOperation
+            or IDynamicIndexerAccessOperation
+            or IInvalidOperation:
                 return false;
             default:
                 return IsTextRunFree(operation);
@@ -88,9 +120,9 @@ internal sealed partial class RunReachability(DeadlineFlowModel model)
     /// <param name="visited">探索済みの単位の symbol</param>
     /// <returns>組み込みの演算子か呼出し先を証明できた演算子なら true</returns>
     private bool IsOperatorRunFree(IMethodSymbol? operatorMethod, HashSet<ISymbol> visited) =>
-        operatorMethod is null ||
-        operatorMethod.MethodKind == MethodKind.BuiltinOperator ||
-        IsMethodRunFree(operatorMethod, visited);
+        operatorMethod is null
+        || operatorMethod.MethodKind == MethodKind.BuiltinOperator
+        || IsMethodRunFree(operatorMethod, visited);
 
     /// <summary>delegate 呼出しの全ての呼出し先が Run へ到達しないことの判定</summary>
     /// <param name="instance">呼び出す delegate 値</param>
@@ -99,7 +131,8 @@ internal sealed partial class RunReachability(DeadlineFlowModel model)
     private bool IsDelegateRunFree(IOperation? instance, HashSet<ISymbol> visited)
     {
         var targets = _delegates.Resolve(instance);
-        return !targets.Unresolved && targets.Targets.All(target => IsMethodRunFree(target.Method, visited));
+        return !targets.Unresolved
+            && targets.Targets.All(target => IsMethodRunFree(target.Method, visited));
     }
 
     /// <summary>property の getter か setter が Run へ到達しないことの判定</summary>
@@ -108,8 +141,9 @@ internal sealed partial class RunReachability(DeadlineFlowModel model)
     /// <returns>参照が使う accessor を証明できた場合に true</returns>
     private bool IsAccessorRunFree(IPropertyReferenceOperation reference, HashSet<ISymbol> visited)
     {
-        var isWrite = reference.Parent is IAssignmentOperation assignment &&
-            ReferenceEquals(assignment.Target, reference);
+        var isWrite =
+            reference.Parent is IAssignmentOperation assignment
+            && ReferenceEquals(assignment.Target, reference);
         var accessor = isWrite ? reference.Property.SetMethod : reference.Property.GetMethod;
         return accessor is null || IsMethodRunFree(accessor, visited);
     }
@@ -136,11 +170,11 @@ internal sealed partial class RunReachability(DeadlineFlowModel model)
     /// <param name="method">判定する accessor</param>
     /// <returns>実行時の型で決まらない自動実装 accessor なら true</returns>
     private static bool IsAutoPropertyAccessor(IMethodSymbol method) =>
-        method.MethodKind is MethodKind.PropertyGet or MethodKind.PropertySet &&
-        method.AssociatedSymbol is IPropertySymbol property &&
-        !property.IsVirtual &&
-        !property.IsAbstract &&
-        !property.IsOverride &&
-        property.ContainingType.TypeKind != TypeKind.Interface &&
-        !method.DeclaringSyntaxReferences.IsEmpty;
+        method.MethodKind is MethodKind.PropertyGet or MethodKind.PropertySet
+        && method.AssociatedSymbol is IPropertySymbol property
+        && !property.IsVirtual
+        && !property.IsAbstract
+        && !property.IsOverride
+        && property.ContainingType.TypeKind != TypeKind.Interface
+        && !method.DeclaringSyntaxReferences.IsEmpty;
 }

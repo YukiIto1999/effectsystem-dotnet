@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+using System.Linq;
 using Microsoft.CodeAnalysis;
 
 namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
@@ -53,9 +55,13 @@ internal sealed record FlowValue
     /// <value>同一性を保つ Deadline 型の引数</value>
     internal ParameterSet Exact { get; init; } = ParameterSet.Empty;
 
-    /// <summary>戻り値へ結果が流れる delegate 引数の集合</summary>
-    /// <value>呼出し側が渡した delegate の結果で置き換える引数</value>
-    internal ParameterSet Invoked { get; init; } = ParameterSet.Empty;
+    /// <summary>戻り値へ結果が流れる delegate 呼出しの箇所の集合</summary>
+    /// <value>呼出し側が渡した delegate の結果で置き換える呼出しの箇所</value>
+    internal SiteSet Invoked { get; init; } = SiteSet.Empty;
+
+    /// <summary>delegate 引数の呼出しの箇所ごとに呼出しへ渡した実引数の由来</summary>
+    /// <value>箇所ごとの呼出す delegate 引数と位置順の実引数の由来を持つ表</value>
+    internal CallSet Calls { get; init; } = CallSet.Empty;
 
     /// <summary>実引数の値をそのまま運ぶ型引数か待機結果の引数の集合</summary>
     /// <value>実引数に束縛されるまで同一性を証明できない引数</value>
@@ -67,11 +73,16 @@ internal sealed record FlowValue
 
     /// <summary>値が受け取った Deadline そのものと言える真偽</summary>
     /// <value>いずれかの引数の呼出し時の値だけから成り未解決の delegate 引数と型引数の値を含まない場合に true</value>
-    internal bool PreservesIdentity => Exact.Count > 0 && !Inexact && Invoked.Count == 0 && Carried.Count == 0;
+    internal bool PreservesIdentity =>
+        Exact.Count > 0 && !Inexact && Invoked.Count == 0 && Carried.Count == 0;
 
     /// <summary>欠如し得る値の判定</summary>
     /// <value>欠如を含むか欠如し得る引数に依存すれば true</value>
     internal bool MayBeAbsent => Absent || Optional.Count > 0;
+
+    /// <summary>実引数で置き換える必要のある引数の集合</summary>
+    /// <value>直接の依存と呼び出した delegate 引数と呼出しへ渡した実引数の依存を合わせた集合</value>
+    internal ParameterSet ReferencedParameters => Depends.Union(Calls.ReferencedParameters);
 
     /// <summary>引数の値の由来</summary>
     /// <param name="parameter">値が参照する引数</param>
@@ -83,20 +94,51 @@ internal sealed record FlowValue
         return new FlowValue
         {
             Depends = own,
-            Exact = shape is ParameterShape.Deadline or ParameterShape.NullableDeadline ? own : ParameterSet.Empty,
+            Exact = shape is ParameterShape.Deadline or ParameterShape.NullableDeadline
+                ? own
+                : ParameterSet.Empty,
             Carried = shape == ParameterShape.Carrier ? own : ParameterSet.Empty,
             Optional = shape == ParameterShape.NullableDeadline ? own : ParameterSet.Empty,
         };
     }
 
-    /// <summary>delegate 引数を呼び出した結果の由来</summary>
-    /// <param name="parameter">呼び出す delegate 引数</param>
-    /// <returns>引数に依存し呼出し先の結果が流れる値</returns>
-    internal static FlowValue OfInvokedParameter(IParameterSymbol parameter) =>
+    /// <summary>delegate 引数への呼出しの記録</summary>
+    /// <param name="site">呼出しの箇所</param>
+    /// <param name="callees">呼出す delegate 値が依存する引数</param>
+    /// <param name="arguments">呼出しの位置順の実引数の由来</param>
+    /// <returns>呼出しの実引数の由来だけを持ち結果を表す箇所への参照を持たない値</returns>
+    internal static FlowValue OfCall(
+        CallSite site,
+        ParameterSet callees,
+        ImmutableArray<FlowValue> arguments
+    ) =>
         new()
         {
-            Depends = ParameterSet.Empty.Add(parameter),
-            Invoked = ParameterSet.Empty.Add(parameter),
+            Calls = arguments
+                .Aggregate(CallSet.Empty, (calls, argument) => calls.Union(argument.Calls))
+                .Add(
+                    site,
+                    new CallRecord(
+                        callees,
+                        [.. arguments.Select(argument => argument.WithoutCalls())]
+                    )
+                ),
+        };
+
+    /// <summary>delegate 引数を呼び出した結果の由来</summary>
+    /// <param name="site">呼出しの箇所</param>
+    /// <param name="callees">呼出す delegate 値が依存する引数</param>
+    /// <param name="arguments">呼出しの位置順の実引数の由来</param>
+    /// <returns>引数に依存し呼出しの実引数の由来を持ち呼出し先の結果が流れる値</returns>
+    internal static FlowValue OfInvokedCall(
+        CallSite site,
+        ParameterSet callees,
+        ImmutableArray<FlowValue> arguments
+    ) =>
+        OfCall(site, callees, arguments) with
+        {
+            Depends = callees,
+            Invoked = SiteSet.Empty.Add(site),
         };
 
     /// <summary>二つの値の由来の合流</summary>
@@ -120,6 +162,7 @@ internal sealed record FlowValue
             Depends = Depends.Union(other.Depends),
             Exact = Exact.Union(other.Exact),
             Invoked = Invoked.Union(other.Invoked),
+            Calls = Calls.Union(other.Calls),
             Carried = Carried.Union(other.Carried),
             Optional = Optional.Union(other.Optional),
         };
@@ -128,17 +171,41 @@ internal sealed record FlowValue
     /// <summary>この Deadline の値から計算した遅延か時刻の値</summary>
     /// <returns>Deadline 由来で同一性を持たない値</returns>
     internal FlowValue AsDerived() =>
-        new() { Derived = true, Created = Created, Foreign = Foreign, Depends = Depends, Invoked = Invoked };
+        new()
+        {
+            Derived = true,
+            Created = Created,
+            Foreign = Foreign,
+            Depends = Depends,
+            Invoked = Invoked,
+            Calls = Calls,
+        };
 
     /// <summary>この値を材料に新しく作った Deadline の値</summary>
     /// <returns>呼出しの範囲で作られ材料の出所を引き継ぐ Deadline</returns>
     internal FlowValue AsCreation() =>
-        new() { Created = true, Foreign = Foreign, Inexact = true, Depends = Depends, Invoked = Invoked };
+        new()
+        {
+            Created = true,
+            Foreign = Foreign,
+            Inexact = true,
+            Depends = Depends,
+            Invoked = Invoked,
+            Calls = Calls,
+        };
 
     /// <summary>この Deadline の値を書き換えて複製した値</summary>
     /// <returns>元の出所を引き継ぎ同一性を失った Deadline</returns>
     internal FlowValue AsCopy() =>
-        new() { Created = Created, Foreign = Foreign, Inexact = true, Depends = Depends, Invoked = Invoked };
+        new()
+        {
+            Created = Created,
+            Foreign = Foreign,
+            Inexact = true,
+            Depends = Depends,
+            Invoked = Invoked,
+            Calls = Calls,
+        };
 
     /// <summary>この値を引数として呼ばれた関数が返す結果の値</summary>
     /// <returns>引数の由来を引き継ぎ Deadline 引数の同一性だけを失った値</returns>
@@ -151,7 +218,25 @@ internal sealed record FlowValue
             Inexact = Inexact || Exact.Count > 0 || Carried.Count > 0,
             Depends = Depends,
             Invoked = Invoked,
+            Calls = Calls,
         };
+
+    /// <summary>呼出しの記録を除いた値</summary>
+    /// <returns>呼出しの実引数の由来の表だけを空にした値</returns>
+    internal FlowValue WithoutCalls() =>
+        Calls.Count == 0 ? this : this with { Calls = CallSet.Empty };
+
+    /// <summary>追跡できない delegate 引数の呼出しを実引数の由来を結果へ運ぶものとして扱った値</summary>
+    /// <returns>呼出しの記録が無ければ同じ値となる結果に届く全ての呼出しの実引数の由来を合流した値</returns>
+    internal FlowValue Closed() =>
+        Calls.Count == 0
+            ? this
+            : Join(
+                Calls
+                    .ArgumentsReachableFrom(Invoked)
+                    .Aggregate(None, (value, argument) => value.Join(argument))
+                    .AsResult()
+            );
 
     /// <summary>欠如を除いた値</summary>
     /// <returns>欠如の可能性を取り除き他の由来を保つ値</returns>
@@ -159,21 +244,27 @@ internal sealed record FlowValue
         MayBeAbsent ? this with { Absent = false, Optional = ParameterSet.Empty } : this;
 
     /// <summary>引数への依存だけを残した値</summary>
-    /// <returns>呼出し先の要約に保存する引数と delegate 引数の依存だけを持つ値</returns>
+    /// <returns>呼出し先の要約に保存する引数と delegate 引数の依存と呼出しの実引数の依存だけを持つ値</returns>
     internal FlowValue DependenciesOnly() =>
-        Depends.Count == 0 && Invoked.Count == 0
+        Depends.Count == 0 && Invoked.Count == 0 && Calls.Count == 0
             ? None
-            : new FlowValue { Depends = Depends, Invoked = Invoked };
+            : new FlowValue
+            {
+                Depends = Depends,
+                Invoked = Invoked,
+                Calls = Calls.DependenciesOnly(),
+            };
 
     /// <summary>呼出し先の引数への依存から呼出し先自身の引数を除いた値</summary>
     /// <param name="own">呼出し先自身の引数</param>
-    /// <returns>呼出し先の外側の引数への依存だけを残した値</returns>
+    /// <returns>呼出し先の外側の引数への依存だけを残し呼出しの記録を持たない値</returns>
     internal FlowValue WithoutOwn(ParameterSet own) =>
         this with
         {
             Depends = Depends.Except(own),
             Exact = Exact.Except(own),
-            Invoked = Invoked.Except(own),
+            Invoked = SiteSet.Empty,
+            Calls = CallSet.Empty,
             Carried = Carried.Except(own),
             Optional = Optional.Except(own),
         };
@@ -195,6 +286,7 @@ internal sealed record FlowValue
             Depends = argument.Depends,
             Exact = carries ? argument.Exact : ParameterSet.Empty,
             Invoked = argument.Invoked,
+            Calls = argument.Calls,
             Carried = carries ? argument.Carried : ParameterSet.Empty,
             Optional = carries ? argument.Optional : ParameterSet.Empty,
         };

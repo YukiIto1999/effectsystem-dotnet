@@ -15,15 +15,18 @@ internal sealed partial class FlowValueEvaluator
         if (viaMethod is not null)
             return viaMethod;
 
-        if (conversion.Operand.ConstantValue is { HasValue: true, Value: null } &&
-            Model.Symbols.IsNullableDeadline(conversion.Type))
+        if (
+            conversion.Operand.ConstantValue is { HasValue: true, Value: null }
+            && Model.Symbols.IsNullableDeadline(conversion.Type)
+        )
         {
             return FlowValue.AbsentValue;
         }
 
         var operand = Evaluate(conversion.Operand);
-        return Model.Symbols.IsNullableDeadline(conversion.Operand.Type) &&
-            !Model.Symbols.IsNullableDeadline(conversion.Type)
+        return
+            Model.Symbols.IsNullableDeadline(conversion.Operand.Type)
+            && !Model.Symbols.IsNullableDeadline(conversion.Type)
             ? operand.WithoutAbsent()
             : operand;
     }
@@ -34,11 +37,15 @@ internal sealed partial class FlowValueEvaluator
     /// <returns>組み込みか信頼する framework の値演算なら null となる source の要約の結果か未知の呼出しの結果</returns>
     private FlowValue? ThroughOperator(IOperation operation, IMethodSymbol? method)
     {
-        if (method is null || method.MethodKind == MethodKind.BuiltinOperator || FrameworkCallFacts.CarriesValue(method))
+        if (
+            method is null
+            || method.MethodKind == MethodKind.BuiltinOperator
+            || FrameworkCallFacts.CarriesValue(method)
+        )
             return null;
 
         return Model.TryGetUnit(method, out var callee)
-            ? Apply(callee, method, CallArgument.Operands(operation, method))
+            ? Apply(callee, operation, method, CallArgument.Operands(operation, method))
             : Unknown(operation.Type);
     }
 

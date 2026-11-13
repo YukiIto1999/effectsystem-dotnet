@@ -62,7 +62,10 @@ internal sealed partial class FlowValueEvaluator(DeadlineFlowModel model, Deadli
     /// <param name="arguments">評価する引数列</param>
     /// <returns>全ての引数の由来を合成した値</returns>
     internal FlowValue EvaluateArguments(ImmutableArray<CallArgument> arguments) =>
-        arguments.Aggregate(FlowValue.None, (value, argument) => value.Join(Evaluate(argument.Value)));
+        arguments.Aggregate(
+            FlowValue.None,
+            (value, argument) => value.Join(Evaluate(argument.Value))
+        );
 
     /// <summary>出所を特定できない式の由来</summary>
     /// <param name="type">式の型</param>
@@ -80,8 +83,8 @@ internal sealed partial class FlowValueEvaluator(DeadlineFlowModel model, Deadli
             case IBinaryOperation binary:
                 return IsBoolean(binary.Type)
                     ? FlowValue.None
-                    : ThroughOperator(binary, binary.OperatorMethod) ??
-                        Evaluate(binary.LeftOperand).Join(Evaluate(binary.RightOperand));
+                    : ThroughOperator(binary, binary.OperatorMethod)
+                        ?? Evaluate(binary.LeftOperand).Join(Evaluate(binary.RightOperand));
             case IUnaryOperation unary:
                 return IsBoolean(unary.Type)
                     ? FlowValue.None
@@ -95,10 +98,13 @@ internal sealed partial class FlowValueEvaluator(DeadlineFlowModel model, Deadli
             case ISimpleAssignmentOperation assignment:
                 return Evaluate(assignment.Value);
             case ICompoundAssignmentOperation compound:
-                return ThroughOperator(compound, compound.OperatorMethod) ??
-                    Evaluate(compound.Target).Join(Evaluate(compound.Value));
+                return ThroughOperator(compound, compound.OperatorMethod)
+                    ?? Evaluate(compound.Target).Join(Evaluate(compound.Value));
             case ISwitchExpressionOperation switchExpression:
-                return switchExpression.Arms.Aggregate(FlowValue.None, (value, arm) => value.Join(Evaluate(arm.Value)));
+                return switchExpression.Arms.Aggregate(
+                    FlowValue.None,
+                    (value, arm) => value.Join(Evaluate(arm.Value))
+                );
             case IObjectCreationOperation creation:
                 return EvaluateCreation(creation);
             case IWithOperation cloning:
@@ -111,7 +117,8 @@ internal sealed partial class FlowValueEvaluator(DeadlineFlowModel model, Deadli
     /// <summary>型が真偽値である判定</summary>
     /// <param name="type">判定する型</param>
     /// <returns>真偽値なら true</returns>
-    private static bool IsBoolean(ITypeSymbol? type) => type?.SpecialType == SpecialType.System_Boolean;
+    private static bool IsBoolean(ITypeSymbol? type) =>
+        type?.SpecialType == SpecialType.System_Boolean;
 
     /// <summary>構築式の値の由来の評価</summary>
     /// <param name="creation">評価する構築式</param>
@@ -122,7 +129,9 @@ internal sealed partial class FlowValueEvaluator(DeadlineFlowModel model, Deadli
         if (model.Symbols.IsDeadline(creation.Type))
             return EvaluateArguments(arguments).AsCreation();
 
-        return FrameworkCallFacts.IsValueType(creation.Type) ? EvaluateArguments(arguments) : FlowValue.None;
+        return FrameworkCallFacts.IsValueType(creation.Type)
+            ? EvaluateArguments(arguments)
+            : FlowValue.None;
     }
 
     /// <summary><c>with</c> 式で複製した値の由来の評価</summary>
@@ -131,8 +140,12 @@ internal sealed partial class FlowValueEvaluator(DeadlineFlowModel model, Deadli
     private FlowValue EvaluateWith(IWithOperation cloning)
     {
         ImmutableArray<IOperation> initializers = cloning.Initializer?.Initializers ?? [];
-        return initializers.OfType<ISimpleAssignmentOperation>()
-            .Aggregate(Evaluate(cloning.Operand), (value, assignment) => value.Join(Evaluate(assignment.Value)))
+        return initializers
+            .OfType<ISimpleAssignmentOperation>()
+            .Aggregate(
+                Evaluate(cloning.Operand),
+                (value, assignment) => value.Join(Evaluate(assignment.Value))
+            )
             .AsCopy();
     }
 
@@ -151,14 +164,18 @@ internal sealed partial class FlowValueEvaluator(DeadlineFlowModel model, Deadli
         if (method.MethodKind == MethodKind.DelegateInvoke)
             return EvaluateDelegate(invocation);
 
-        if (FrameworkCallFacts.IsNullable(method.ContainingType) && method.Name == "GetValueOrDefault")
+        if (
+            FrameworkCallFacts.IsNullable(method.ContainingType)
+            && method.Name == "GetValueOrDefault"
+        )
             return EvaluateValueOrDefault(invocation);
 
         if (FrameworkCallFacts.CarriesValue(method))
-            return Evaluate(invocation.Instance).Join(EvaluateArguments(CallArgument.From(invocation.Arguments)));
+            return Evaluate(invocation.Instance)
+                .Join(EvaluateArguments(CallArgument.From(invocation.Arguments)));
 
         return model.TryGetUnit(method, out var callee)
-            ? Apply(callee, method, CallArgument.From(invocation.Arguments))
+            ? Apply(callee, invocation, method, CallArgument.From(invocation.Arguments))
             : Unknown(invocation.Type);
     }
 
@@ -195,7 +212,7 @@ internal sealed partial class FlowValueEvaluator(DeadlineFlowModel model, Deadli
             return FlowValue.DerivedForeign;
 
         return property.GetMethod is { } getter && model.TryGetUnit(getter, out var callee)
-            ? Apply(callee, getter, ImmutableArray<CallArgument>.Empty)
+            ? Apply(callee, reference, getter, ImmutableArray<CallArgument>.Empty)
             : FlowValue.None;
     }
 }
