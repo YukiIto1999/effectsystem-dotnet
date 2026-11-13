@@ -75,6 +75,21 @@ internal static class AnalyzerScope
         return isDomain;
     }
 
+    /// <summary>Deadline を自分で作る境界になり得る外側の入口の識別</summary>
+    /// <param name="containingNamespace">判定対象の名前空間</param>
+    /// <returns>Domain、Application、Infrastructure の区分を持たない名前空間、または global 名前空間なら true</returns>
+    internal static bool IsOuterEntry(string containingNamespace)
+    {
+        var segments = containingNamespace.Split('.');
+        for (var index = 0; index < segments.Length; index++)
+        {
+            if (segments[index] is "Domain" or "Application" or "Infrastructure")
+                return false;
+        }
+
+        return true;
+    }
+
     /// <summary>runtime 実行を禁じるライブラリ層の識別</summary>
     /// <param name="containingNamespace">判定対象の名前空間</param>
     /// <returns>実行禁止層に属する名前空間なら true</returns>

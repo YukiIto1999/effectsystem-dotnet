@@ -206,6 +206,18 @@ runtime が所有する期限用 timer や取り消し通知の解放に失敗�
 Analyzer は `Domain`・`Application`・`Infrastructure`・`Composition` の名前空間の区分で検査範囲を決める。Composition Root は依存関係を組み立ててアプリケーションを起動する箇所で、`EffectRuntime.Run` はそこに置く。
 `TimeProvider.CreateTimer` と `ITimer.Change` も原始効果として検査し、利用側の Domain からの直接呼び出しを拒否する。
 このライブラリ内の時計の観測と timer の設定も、期限を所有する特定の method だけで許可し、Domain 全体を検査から除外しない。
+EFFSYS014 は `Deadline` から別の timeout を作ることを拒否する。
+`Deadline.Remaining` か `Deadline.At` から導いた遅延が、`CancellationTokenSource` の構築や `CancelAfter`、`Task.WaitAsync`・`Delay`・`Wait`、`TimeProvider.CreateTimer`、`ITimer.Change`、`Timer`、`PeriodicTimer`、`SemaphoreSlim`・`WaitHandle` の時間付き待機、`Thread.Sleep` へ届く形を対象にする。
+遅延の由来は、local、算術、`Math.Min`・`Math.Max`、source の見える helper、field、既知の delegate を経て追跡する。
+test 以外の全ての層を generated code も含めて検査し、EFFSYS001 とは独立に報告する。
+例外は、runtime 自身の通知 owner と、自分で `Deadline` を作り `EffectRuntime.Run` へ到達しないと証明できた外側の入口だけである。
+外側の入口は、`Domain`・`Application`・`Infrastructure` の区分を持たない名前空間の method を指す。
+adapter が期限と無関係に所有する上限は拒否しない。
+EFFSYS015 は受け取った `Deadline` を下流で置き換えることを拒否する。
+構築、`default`、`with`、`FromBudget`、別の `Deadline` の引数、helper や delegate を経て相対時間から作り直す形を対象にする。
+どちらの規則も、同じ compilation の source と署名付き framework の timeout 生成面だけを追う。
+interface、virtual、abstract、delegate 引数、他の assembly を経る呼出しは追わず、Run を呼ばない境界の例外も与えない。
+build に診断が無いことは、全体の適合の証明ではない。
 
 Analyzer だけでは、参照先ライブラリの実装、ソリューション全体の型階層、Analyzer 参照の欠落を確認できない。architecture test 用 project から `EffectSystem.Testing` を参照し、コンパイル済みコード、ソースコード、ソリューション構造を検査する。許可項目は空から始め、確認した項目だけを理由とともに追加する。
 

@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using EffectSystem.Analyzers.Diagnostics;
 using EffectSystem.Analyzers.Diagnostics.CapabilityMaterial;
 using EffectSystem.Analyzers.Diagnostics.CapturedRequirementBypass;
+using EffectSystem.Analyzers.Diagnostics.DeadlineFlow;
 using EffectSystem.Analyzers.Diagnostics.MutableDurableStorage;
 using EffectSystem.Analyzers.Diagnostics.PrimitiveEffectCall;
 using EffectSystem.Analyzers.Diagnostics.RequirementInclusion;
@@ -28,7 +29,8 @@ internal static partial class DisciplineAnalyzerTestHarness
             new CapabilityMaterialAnalyzer(),
             new RawThunkFactoryAnalyzer(),
             new MutableDurableStorageAnalyzer(),
-            new EffectShapedDelegateInvocationAnalyzer());
+            new EffectShapedDelegateInvocationAnalyzer(),
+            new DeadlineFlowAnalyzer());
 
     internal static async Task<ImmutableArray<Diagnostic>> RunAnalyzer(params string[] sources)
     {
@@ -173,7 +175,7 @@ internal static partial class DisciplineAnalyzerTestHarness
         ImmutableArray<Diagnostic> diagnostics,
         IReadOnlyCollection<string> expectedIds)
     {
-        var optionalRuleIds = new[] { "EFFSYS010", "EFFSYS011", "EFFSYS012", "EFFSYS013" };
+        var optionalRuleIds = new[] { "EFFSYS010", "EFFSYS011", "EFFSYS012", "EFFSYS013", "EFFSYS014", "EFFSYS015" };
         return [.. diagnostics.Where(diagnostic =>
             !optionalRuleIds.Contains(diagnostic.Id, StringComparer.Ordinal) ||
             expectedIds.Contains(diagnostic.Id, StringComparer.Ordinal))];

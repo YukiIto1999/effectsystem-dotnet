@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- EFFSYS014 rejects additional framework timeouts derived from a `Deadline` across non-test layers, including generated code. It follows source-visible data flow and exempts only the runtime notification owner and a proven Run-free outer entry. Independent adapter limits remain legal; unresolved calls withhold the entry exemption, and a clean build is not proof of whole-program conformance.
+- EFFSYS015 rejects replacing a received `Deadline` in a downstream argument (a constructed, `default`, `with`, `FromBudget`, or different value) and rebuilding one from a relative duration through source-visible helpers and delegates.
+
 ### Changed
 
 - Verification is split into acceptance entries `devenv shell verify` (T1) and `devenv shell verify-push` (T2), and the separate analysis entry `devenv shell verify-full` (T3). T2 includes the repository's `SelfAuditTests`; T3 runs the complete `EffectSystem.Testing.Tests` suite.
