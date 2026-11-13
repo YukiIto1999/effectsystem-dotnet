@@ -240,10 +240,15 @@ test 以外の全ての層を generated code も含めて検査し、EFFSYS001 �
 `Deadline` の所有は、timeout を作る実際の `Deadline` の出所で判定する。
 呼出し元から受け取った `Deadline` や field、そこから作り直した `Deadline` は、自分で作った `Deadline` と見なさない。
 Run への到達は、source の呼出し、`using`・`foreach`・`await` が暗黙に起動するコード、補間文字列と文字列連結の `ToString`、`dynamic` を含めて探す。
+property の読み書き、複合代入、分解代入、増減が実際に起動する accessor と演算子を追い、ref を返す property では getter を追う。
 暗黙の呼出しには、compiler が選ぶ await の継続登録、foreach の要素変換と解放、using の解放を含む。
+解放は、compiler が選んだ pattern の member または解決できた interface 実装を追い、同名の別の解放 method へ置き換えない。
 interface を経る暗黙の呼出しは、実装と実行時の受信側の型を確定できる場合だけ証明する。
 非 sealed な framework の基底型であることだけでは、実行時の型を確定しない。
 async method は framework の async method builder を使う場合だけ証明し、利用側の builder と、暗黙の await が使う extension `GetAwaiter` は証明しない。
+`ValueTask` 系の await は、値の由来も証明できる場合だけ例外を与える。
+受け取った値、field の読取り、ref の別名の読取り、または書換え可能な ref の別名が作られた変数は、その証明にならない。
+暗黙の `MoveNextAsync`・`DisposeAsync` が返す値にも、明示的な await と同じ条件を課す。
 framework の呼出しは、明示的な一覧にある member だけを Run へ届かないと扱い、登録済みの callback を起動する `Cancel`・`SetResult`・`Lazy.Value` は含めない。
 通常の method 呼出しで interface、virtual、abstract、delegate 引数(呼出し元が渡した実引数でしか決まらない delegate を含む)、`dynamic`、他の assembly を経る呼出し先と、本体を持たない constructor は証明できないものとして、例外を与えない。
 framework の collection や comparer が呼ぶ `Equals`・`GetHashCode`・`ToString` は追わない。

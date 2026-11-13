@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - EFFSYS008 no longer reports class instance fields and auto-properties assigned by every constructor before use or instance publication on all normal exits. Constructor delegation, record copy constructors, and generic field reads share the same proof. Missing branches, early returns, writes to another instance, use through a local function before assignment, and overridable setters remain unproven. A constructor assignment to a get-only auto-property remains a direct backing-field write, even when the getter is virtual.
 - Initialization and deadline provenance now follow `break`, `continue`, `goto`, loop back edges, short-circuit expressions, and `finally` before pending returns and jumps. Skipped assignments no longer prove initialization, and values written later in a loop remain visible on the next iteration.
 - Higher-order deadline analysis now keeps invocation arguments distinct from closure-creation bindings across composed helpers, nested factories, and curried callbacks. Captured results retain their origin, and unresolved returned delegates retain known argument origins without proving incoming-deadline identity.
+- EFFSYS014's outer-entry exemption now follows the compiler-selected disposal member, the actual property accessors and increment operators, and the origin of awaited `ValueTask`-family values. Without origin proof, the exemption is withheld instead of trusting only the framework awaiter type.
 
 ## [0.2.0] - 2026-08-25
 

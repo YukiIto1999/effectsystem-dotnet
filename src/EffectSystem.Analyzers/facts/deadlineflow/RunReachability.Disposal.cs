@@ -19,44 +19,44 @@ internal sealed partial class RunReachability
         HashSet<ISymbol> visited
     ) =>
         ResourceReceivers(resources)
-            .All(receiver =>
-                receiver.Type is { } type and not IDynamicTypeSymbol
-                && IsResourceDisposalRunFree(type, receiver.Exact, asynchronous, visited)
-            );
+            .All(receiver => IsResourceDisposalRunFree(receiver, asynchronous, visited));
 
-    /// <summary>資源の型に対して compiler が選ぶ解放が Run へ到達しないことの判定</summary>
-    /// <param name="resource">資源の型</param>
-    /// <param name="exact">資源の実行時の型が <paramref name="resource"/> に確定している真偽</param>
+    /// <summary>資源に対して compiler が選ぶ解放が Run へ到達しないことの判定</summary>
+    /// <param name="resource">資源の静的な型と実行時の型と解放 pattern を束縛する位置</param>
     /// <param name="asynchronous">非同期の解放の真偽</param>
     /// <param name="visited">探索済みの単位の symbol</param>
-    /// <returns>ref struct の解放 pattern か実装する interface の解放を証明できた場合に true</returns>
+    /// <returns>compiler が選ぶ pattern か interface の解放の実装と待機を証明できた場合に true</returns>
+    /// <remarks>
+    /// 静的な型で選ばれる解放 method
+    /// 実行時の型が確定した場合だけ決まる呼出し先
+    /// </remarks>
     private bool IsResourceDisposalRunFree(
-        ITypeSymbol resource,
-        bool exact,
+        ResourceReceiver resource,
         bool asynchronous,
         HashSet<ISymbol> visited
     )
     {
-        if (resource.IsRefLikeType)
-        {
-            var candidates = PatternDisposals(resource, asynchronous).ToList();
-            return candidates.Count > 0
-                && candidates.All(candidate => IsDisposeRunFree(candidate, asynchronous, visited));
-        }
+        if (
+            resource is not { Declared: { } declared, Dispatch: { } dispatch }
+            || declared is IDynamicTypeSymbol
+            || !DisposalPattern.TrySelect(resource, declared, asynchronous, out var pattern)
+        )
+            return false;
 
-        return FrameworkInterfaces.Disposal(resource, asynchronous) is { } disposal
-            && IsDisposeThroughInterfaceRunFree(resource, exact, disposal, asynchronous, visited);
+        var disposal = pattern ?? FrameworkInterfaces.Disposal(dispatch, asynchronous);
+        return disposal is not null
+            && IsDisposeCallRunFree(dispatch, resource.Exact, disposal, asynchronous, visited);
     }
 
     /// <summary>foreach が列挙子に対して compiler が選ぶ解放が Run へ到達しないことの判定</summary>
     /// <param name="enumerator">GetEnumerator が返す列挙子の型</param>
-    /// <param name="selectedPattern">ref struct の列挙子で compiler が選んだ解放 method</param>
+    /// <param name="selectedDispose">compiler が選んだ解放 method で解放が不要なら <c>null</c></param>
     /// <param name="asynchronous">await foreach の真偽</param>
     /// <param name="visited">探索済みの単位の symbol</param>
     /// <returns>解放による Run への非到達を選ばれた解放か解放の不在から証明できた場合に true</returns>
     private bool IsEnumeratorDisposalRunFree(
         ITypeSymbol enumerator,
-        IMethodSymbol? selectedPattern,
+        IMethodSymbol? selectedDispose,
         bool asynchronous,
         HashSet<ISymbol> visited
     )
@@ -64,69 +64,30 @@ internal sealed partial class RunReachability
         if (enumerator is IDynamicTypeSymbol)
             return false;
 
-        if (enumerator.IsRefLikeType)
-        {
-            var candidates = selectedPattern is null
-                ? PatternDisposals(enumerator, asynchronous)
-                : new[] { selectedPattern };
-            return candidates.All(candidate => IsDisposeRunFree(candidate, asynchronous, visited));
-        }
+        if (selectedDispose is { ContainingType.TypeKind: not TypeKind.Interface })
+            return IsDisposeCallRunFree(enumerator, false, selectedDispose, asynchronous, visited);
 
         if (FrameworkInterfaces.Disposal(enumerator, asynchronous) is { } disposal)
-            return IsDisposeThroughInterfaceRunFree(
-                enumerator,
-                false,
-                disposal,
-                asynchronous,
-                visited
-            );
+            return IsDisposeCallRunFree(enumerator, false, disposal, asynchronous, visited);
 
         return enumerator is INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct }
             && (enumerator.IsSealed || enumerator.IsValueType);
     }
 
-    /// <summary>interface の解放 member の型による実装と非同期の解放の待機が Run へ到達しないことの判定</summary>
+    /// <summary>選ばれた解放 method の呼出し先と非同期の解放の待機が Run へ到達しないことの判定</summary>
     /// <param name="receiver">解放される値の型</param>
     /// <param name="exact">値の実行時の型が <paramref name="receiver"/> に確定している真偽</param>
-    /// <param name="disposal">compiler が呼ぶ interface の解放 member</param>
+    /// <param name="dispose">compiler が選んだ pattern か interface の解放 method</param>
     /// <param name="asynchronous">非同期の解放の真偽</param>
     /// <param name="visited">探索済みの単位の symbol</param>
     /// <returns>型が確定する解放の実装と待機する戻り値を証明できた場合に true</returns>
-    private bool IsDisposeThroughInterfaceRunFree(
+    private bool IsDisposeCallRunFree(
         ITypeSymbol receiver,
         bool exact,
-        IMethodSymbol disposal,
-        bool asynchronous,
-        HashSet<ISymbol> visited
-    ) =>
-        IsInterfaceCallRunFree(receiver, exact, disposal, visited)
-        && (!asynchronous || IsAwaitableRunFree(disposal.ReturnType, visited));
-
-    /// <summary>選ばれた解放 method と非同期の解放の待機が Run へ到達しないことの判定</summary>
-    /// <param name="dispose">解放 method</param>
-    /// <param name="asynchronous">非同期の解放の真偽</param>
-    /// <param name="visited">探索済みの単位の symbol</param>
-    /// <returns>method と待機する戻り値を証明できた場合に true</returns>
-    private bool IsDisposeRunFree(
         IMethodSymbol dispose,
         bool asynchronous,
         HashSet<ISymbol> visited
     ) =>
-        IsMethodRunFree(dispose, visited)
-        && (!asynchronous || IsAwaitableRunFree(dispose.ReturnType, visited));
-
-    /// <summary>ref struct の解放を pattern で呼び得る method</summary>
-    /// <param name="type">ref struct の型</param>
-    /// <param name="asynchronous">非同期の解放の真偽</param>
-    /// <returns>引数なしで呼べる静的でない Dispose か DisposeAsync</returns>
-    private static IEnumerable<IMethodSymbol> PatternDisposals(
-        ITypeSymbol type,
-        bool asynchronous
-    ) =>
-        type.GetMembers(asynchronous ? "DisposeAsync" : "Dispose")
-            .OfType<IMethodSymbol>()
-            .Where(method =>
-                !method.IsStatic
-                && method.Parameters.All(parameter => parameter.IsOptional || parameter.IsParams)
-            );
+        IsMemberCallRunFree(receiver, exact, dispose, visited, out var target)
+        && (!asynchronous || IsAwaitableRunFree(dispose.ReturnType, target, visited));
 }

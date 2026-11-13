@@ -22,6 +22,9 @@ internal sealed partial class RunReachability
         if (RunFreeFrameworkCatalog.IsRunFreeAwaitable(type))
             return true;
 
+        if (RunFreeFrameworkCatalog.IsSourceBackedAwaitable(type))
+            return _origins.IsOperandProven(awaited.Operation);
+
         if (
             awaited.Syntax is not AwaitExpressionSyntax syntax
             || awaited.SemanticModel is not { } semanticModel
@@ -40,15 +43,24 @@ internal sealed partial class RunReachability
 
     /// <summary>構文を持たない暗黙の await の対象の型が Run へ到達しないことの判定</summary>
     /// <param name="type">暗黙に待機する値の型</param>
+    /// <param name="producer">待機する値を返す実行時に確定した method で確定できなければ <c>null</c></param>
     /// <param name="visited">探索済みの単位の symbol</param>
     /// <returns>型が持つ awaiter の全ての呼出し先を証明できた場合に true</returns>
-    private bool IsAwaitableRunFree(ITypeSymbol? type, HashSet<ISymbol> visited)
+    /// <remarks>framework の ValueTask 系の型を型だけでなく <paramref name="producer"/> の戻り値の起源から証明する扱い</remarks>
+    private bool IsAwaitableRunFree(
+        ITypeSymbol? type,
+        IMethodSymbol? producer,
+        HashSet<ISymbol> visited
+    )
     {
         if (type is null or IDynamicTypeSymbol)
             return false;
 
         if (RunFreeFrameworkCatalog.IsRunFreeAwaitable(type))
             return true;
+
+        if (RunFreeFrameworkCatalog.IsSourceBackedAwaitable(type))
+            return producer is not null && _origins.IsProducerProven(producer);
 
         var getAwaiter = FindCallable(type, "GetAwaiter", 0);
         var awaiter = getAwaiter?.ReturnType;

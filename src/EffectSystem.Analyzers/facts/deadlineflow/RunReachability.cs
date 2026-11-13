@@ -12,6 +12,9 @@ internal sealed partial class RunReachability(DeadlineFlowModel model)
     /// <summary>全ての呼出し元を証明できないので呼出し元の実引数を辿らない delegate の呼出し先の解決器</summary>
     private readonly DelegateTargetResolver _delegates = new(model, followCallSites: false);
 
+    /// <summary>framework の ValueTask 系の await が利用側の IValueTaskSource を起動しないことを値の起源から証明する器</summary>
+    private readonly AwaitableOrigin _origins = new(model);
+
     /// <summary>入口ごとの証明の結果</summary>
     private readonly Dictionary<ISymbol, bool> _proofs = new(SymbolEqualityComparer.Default);
 
@@ -82,6 +85,8 @@ internal sealed partial class RunReachability(DeadlineFlowModel model)
                     && IsTextRunFree(compound);
             case IUnaryOperation unary:
                 return IsOperatorRunFree(unary.OperatorMethod, visited);
+            case IIncrementOrDecrementOperation increment:
+                return IsOperatorRunFree(increment.OperatorMethod, visited);
             case IConversionOperation conversion:
                 return IsOperatorRunFree(conversion.OperatorMethod, visited);
             case IAwaitOperation awaited:
@@ -135,24 +140,19 @@ internal sealed partial class RunReachability(DeadlineFlowModel model)
             && targets.Targets.All(target => IsMethodRunFree(target.Method, visited));
     }
 
-    /// <summary>property の getter か setter が Run へ到達しないことの判定</summary>
-    /// <param name="reference">property 参照</param>
-    /// <param name="visited">探索済みの単位の symbol</param>
-    /// <returns>参照が使う accessor を証明できた場合に true</returns>
-    private bool IsAccessorRunFree(IPropertyReferenceOperation reference, HashSet<ISymbol> visited)
-    {
-        var isWrite =
-            reference.Parent is IAssignmentOperation assignment
-            && ReferenceEquals(assignment.Target, reference);
-        var accessor = isWrite ? reference.Property.SetMethod : reference.Property.GetMethod;
-        return accessor is null || IsMethodRunFree(accessor, visited);
-    }
-
     /// <summary>method の呼出しが Run へ到達しないことの判定</summary>
     /// <param name="method">呼び出す method か constructor</param>
     /// <param name="visited">探索済みの単位の symbol</param>
     /// <returns>Run 以外の本体か framework の明示的な一覧で証明できた場合に true</returns>
-    private bool IsMethodRunFree(IMethodSymbol method, HashSet<ISymbol> visited)
+    private bool IsMethodRunFree(IMethodSymbol method, HashSet<ISymbol> visited) =>
+        IsTargetRunFree(method, DeadlineOperationFacts.IsDispatched(method), visited);
+
+    /// <summary>呼出し先の method が Run へ到達しないことの判定</summary>
+    /// <param name="method">呼び出す method か constructor</param>
+    /// <param name="dispatched">実行時の型で呼出し先が決まり <paramref name="method"/> が確定した実装でない真偽</param>
+    /// <param name="visited">探索済みの単位の symbol</param>
+    /// <returns>確定した実装の本体か framework の明示的な一覧で証明できた場合に true</returns>
+    private bool IsTargetRunFree(IMethodSymbol method, bool dispatched, HashSet<ISymbol> visited)
     {
         if (DeadlineOperationFacts.IsEffectRun(method))
             return false;
@@ -161,7 +161,7 @@ internal sealed partial class RunReachability(DeadlineFlowModel model)
             return true;
 
         if (model.TryGetUnit(method, out var unit))
-            return !DeadlineOperationFacts.IsDispatched(method) && Explore(unit, visited);
+            return !dispatched && Explore(unit, visited);
 
         return IsAutoPropertyAccessor(method) || RunFreeFrameworkCatalog.IsRunFree(method);
     }

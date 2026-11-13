@@ -35,18 +35,24 @@ internal static class RunFreeFrameworkCatalog
         "System.Console::WriteLine"
     );
 
-    /// <summary>await しても利用側のコードを起動しないと扱う framework の awaitable 型</summary>
+    /// <summary>await しても利用側のコードを起動しないと扱う framework の Task を基にした awaitable 型</summary>
     private static readonly ImmutableHashSet<string> Awaitables = ImmutableHashSet.Create(
         StringComparer.Ordinal,
         "System.Threading.Tasks.Task",
         "System.Threading.Tasks.Task`1",
-        "System.Threading.Tasks.ValueTask",
-        "System.Threading.Tasks.ValueTask`1",
         "System.Runtime.CompilerServices.ConfiguredTaskAwaitable",
-        "System.Runtime.CompilerServices.ConfiguredTaskAwaitable`1",
-        "System.Runtime.CompilerServices.ConfiguredValueTaskAwaitable",
-        "System.Runtime.CompilerServices.ConfiguredValueTaskAwaitable`1"
+        "System.Runtime.CompilerServices.ConfiguredTaskAwaitable`1"
     );
+
+    /// <summary>利用側の IValueTaskSource を包み得るので値の起源を証明できる場合だけ await を Run へ届かないと扱う framework の awaitable 型</summary>
+    private static readonly ImmutableHashSet<string> SourceBackedAwaitables =
+        ImmutableHashSet.Create(
+            StringComparer.Ordinal,
+            "System.Threading.Tasks.ValueTask",
+            "System.Threading.Tasks.ValueTask`1",
+            "System.Runtime.CompilerServices.ConfiguredValueTaskAwaitable",
+            "System.Runtime.CompilerServices.ConfiguredValueTaskAwaitable`1"
+        );
 
     /// <summary>戻り値の実行時型が framework 内で固定される資源の factory</summary>
     private static readonly ImmutableHashSet<string> ResourceFactories = ImmutableHashSet.Create(
@@ -67,13 +73,21 @@ internal static class RunFreeFrameworkCatalog
             || Members.Contains(FrameworkMemberKey.Of(method))
         );
 
-    /// <summary>await しても利用側のコードを起動しない framework の awaitable かの判定</summary>
+    /// <summary>型の値によらず await しても利用側のコードを起動しない framework の awaitable かの判定</summary>
     /// <param name="type">await する式の型</param>
-    /// <returns>署名付き framework の Task 系の型なら true</returns>
+    /// <returns>署名付き framework の Task を基にした型なら true</returns>
     internal static bool IsRunFreeAwaitable(ITypeSymbol? type) =>
         type is INamedTypeSymbol named
         && FrameworkAssemblies.IsFramework(type.ContainingAssembly)
         && Awaitables.Contains(FrameworkMemberKey.TypeKey(named));
+
+    /// <summary>値の起源によって await が利用側の IValueTaskSource を起動し得る framework の awaitable かの判定</summary>
+    /// <param name="type">await する式の型</param>
+    /// <returns>署名付き framework の ValueTask 系の型なら true</returns>
+    internal static bool IsSourceBackedAwaitable(ITypeSymbol? type) =>
+        type is INamedTypeSymbol named
+        && FrameworkAssemblies.IsFramework(type.ContainingAssembly)
+        && SourceBackedAwaitables.Contains(FrameworkMemberKey.TypeKey(named));
 
     /// <summary>framework が自分で作る型の resource を返す factory の判定</summary>
     /// <param name="method">呼び出す method</param>

@@ -36,7 +36,7 @@ internal sealed class VariableWrites
     internal IReadOnlyList<VariableWrite> Items { get; }
 
     /// <summary>到達定義で位置を追えない書込みを含む真偽</summary>
-    /// <value>複合代入・参照渡し・増減・分解のいずれかを含む場合に true</value>
+    /// <value>複合代入・参照渡し・参照の別名・増減・分解のいずれかを含む場合に true</value>
     internal bool HasUntrackedWrite { get; }
 
     /// <summary>宣言した関数の外の入れ子の関数からの書込みを含む真偽</summary>

@@ -1,12 +1,11 @@
 using System.Collections.Generic;
-using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
 
 /// <summary>本体の起点ごとに集めたローカル変数と引数への全ての書込みの索引</summary>
-internal sealed class VariableWriteIndex
+internal sealed partial class VariableWriteIndex
 {
     /// <summary>本体の起点ごとの書込み</summary>
     private readonly Dictionary<IOperation, RootWrites> _roots = new();
@@ -27,7 +26,7 @@ internal sealed class VariableWriteIndex
     }
 
     /// <summary>一つの本体を一度だけ走査して集めた書込み</summary>
-    private sealed class RootWrites : OperationWalker
+    private sealed partial class RootWrites : OperationWalker
     {
         /// <summary>変数ごとの書込み</summary>
         private readonly Dictionary<ISymbol, List<VariableWrite>> _writes = new(
@@ -63,87 +62,6 @@ internal sealed class VariableWriteIndex
                 return VariableWrites.NoWrites;
 
             return new VariableWrites(items, DeclaringFunctionOf(variable));
-        }
-
-        /// <inheritdoc />
-        public override void VisitAnonymousFunction(IAnonymousFunctionOperation operation)
-        {
-            _functions[operation.Symbol] = operation;
-            base.VisitAnonymousFunction(operation);
-        }
-
-        /// <inheritdoc />
-        public override void VisitLocalFunction(ILocalFunctionOperation operation)
-        {
-            _functions[operation.Symbol] = operation;
-            base.VisitLocalFunction(operation);
-        }
-
-        /// <inheritdoc />
-        public override void VisitVariableDeclarator(IVariableDeclaratorOperation operation)
-        {
-            _declaring[operation.Symbol] = DeadlineOperationFacts.EnclosingFunction(operation);
-            if (operation.Initializer?.Value is { } initializer)
-                Add(operation.Symbol, new VariableWrite(initializer, operation, flowable: true));
-
-            base.VisitVariableDeclarator(operation);
-        }
-
-        /// <inheritdoc />
-        public override void VisitSimpleAssignment(ISimpleAssignmentOperation operation)
-        {
-            if (VariableOf(operation.Target) is { } variable)
-                Add(variable, new VariableWrite(operation.Value, operation, flowable: true));
-
-            base.VisitSimpleAssignment(operation);
-        }
-
-        /// <inheritdoc />
-        public override void VisitCompoundAssignment(ICompoundAssignmentOperation operation)
-        {
-            if (VariableOf(operation.Target) is { } variable)
-                Add(variable, new VariableWrite(operation.Value, operation, flowable: false));
-
-            base.VisitCompoundAssignment(operation);
-        }
-
-        /// <inheritdoc />
-        public override void VisitIncrementOrDecrement(IIncrementOrDecrementOperation operation)
-        {
-            if (VariableOf(operation.Target) is { } variable)
-                Add(variable, new VariableWrite(null, operation, flowable: false));
-
-            base.VisitIncrementOrDecrement(operation);
-        }
-
-        /// <inheritdoc />
-        public override void VisitArgument(IArgumentOperation operation)
-        {
-            if (
-                operation.Parameter is { RefKind: RefKind.Ref or RefKind.Out }
-                && VariableOf(operation.Value) is { } variable
-            )
-            {
-                Add(variable, new VariableWrite(null, operation, flowable: false));
-            }
-
-            base.VisitArgument(operation);
-        }
-
-        /// <inheritdoc />
-        public override void VisitDeconstructionAssignment(
-            IDeconstructionAssignmentOperation operation
-        )
-        {
-            foreach (
-                var variable in operation
-                    .Target.DescendantsAndSelf()
-                    .Select(VariableOf)
-                    .OfType<ISymbol>()
-            )
-                Add(variable, new VariableWrite(null, operation, flowable: false));
-
-            base.VisitDeconstructionAssignment(operation);
         }
 
         /// <summary>代入先の operation が指す変数</summary>

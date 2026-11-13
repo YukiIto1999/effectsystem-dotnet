@@ -44,7 +44,7 @@ internal sealed partial class RunReachability
         return conversionsFree
             && IsMethodRunFree(getEnumerator.ReducedFrom ?? getEnumerator, visited)
             && IsMethodRunFree(moveNext, visited)
-            && (!loop.IsAsynchronous || IsAwaitableRunFree(moveNext.ReturnType, visited))
+            && (!loop.IsAsynchronous || IsAwaitableRunFree(moveNext.ReturnType, moveNext, visited))
             && IsMethodRunFree(current, visited)
             && IsEnumeratorDisposalRunFree(
                 getEnumerator.ReturnType,

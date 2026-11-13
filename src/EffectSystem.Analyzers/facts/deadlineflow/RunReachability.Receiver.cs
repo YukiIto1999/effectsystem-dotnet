@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
@@ -24,12 +26,25 @@ internal sealed partial class RunReachability
         IMethodSymbol interfaceMember,
         HashSet<ISymbol> visited
     ) =>
-        receiver is INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } named
-        && (exact || named.IsSealed || named.IsValueType)
+        InterfaceImplementation(receiver, exact, interfaceMember) is { } implementation
+        && IsMethodRunFree(implementation, visited);
+
+    /// <summary>compiler が選んだ interface の member を受信側の型が実行時に実装する method</summary>
+    /// <param name="receiver">呼び出される値の静的な型</param>
+    /// <param name="exact">値の実行時の型が <paramref name="receiver"/> に確定している真偽</param>
+    /// <param name="interfaceMember">compiler が呼ぶ interface の member</param>
+    /// <returns>受信側の型が確定せず利用側の型が framework の実装を継承する場合は <c>null</c> となる実装</returns>
+    private static IMethodSymbol? InterfaceImplementation(
+        ITypeSymbol receiver,
+        bool exact,
+        IMethodSymbol interfaceMember
+    ) =>
+        DeterminedType(receiver, exact) is { } named
         && named.FindImplementationForInterfaceMember(interfaceMember)
             is IMethodSymbol implementation
         && !InheritsFrameworkImplementation(named, implementation)
-        && IsMethodRunFree(implementation, visited);
+            ? implementation
+            : null;
 
     /// <summary>利用側の型が framework の基底型から実装を継承する判定</summary>
     /// <param name="receiver">受信側の型</param>
@@ -42,19 +57,48 @@ internal sealed partial class RunReachability
         FrameworkAssemblies.IsFramework(implementation.ContainingAssembly)
         && !FrameworkAssemblies.IsFramework(receiver.ContainingAssembly);
 
-    /// <summary>using の資源ごとの実行時型の確定</summary>
+    /// <summary>using の資源ごとの静的な型と実行時型と解放 pattern の束縛位置の確定</summary>
     /// <param name="resources">資源を宣言した operation か資源の式</param>
-    /// <returns>宣言した変数か式ごとの型と確定の真偽</returns>
-    private static IEnumerable<(ITypeSymbol? Type, bool Exact)> ResourceReceivers(
-        IOperation resources
-    ) =>
+    /// <returns>宣言した変数か式ごとの資源の記録</returns>
+    private static IEnumerable<ResourceReceiver> ResourceReceivers(IOperation resources) =>
         resources is IVariableDeclarationGroupOperation declarationGroup
             ? declarationGroup
                 .Declarations.SelectMany(declaration => declaration.Declarators)
-                .Select(declarator =>
-                    ReceiverOf(declarator.Symbol.Type, declarator.Initializer?.Value)
-                )
-            : new[] { ReceiverOf(resources.Type, resources) };
+                .Select(declarator => DeclaredReceiver(declarator))
+            : new[] { ExpressionReceiver(resources) };
+
+    /// <summary>宣言した変数の資源の記録</summary>
+    /// <param name="declarator">資源を宣言した変数</param>
+    /// <returns>変数の型を静的な型とし変数の名前で解放 pattern を束縛する資源の記録</returns>
+    private static ResourceReceiver DeclaredReceiver(IVariableDeclaratorOperation declarator)
+    {
+        var declared = declarator.Symbol.Type;
+        var (dispatch, exact) = ReceiverOf(declared, declarator.Initializer?.Value);
+        return new ResourceReceiver(
+            declared,
+            dispatch,
+            exact,
+            SyntaxFactory.IdentifierName(declarator.Symbol.Name),
+            declarator.SemanticModel,
+            declarator.Syntax.SpanStart
+        );
+    }
+
+    /// <summary>式で与えた資源の記録</summary>
+    /// <param name="resource">資源の式</param>
+    /// <returns>式の型を静的な型とし式の source で解放 pattern を束縛する資源の記録</returns>
+    private static ResourceReceiver ExpressionReceiver(IOperation resource)
+    {
+        var (dispatch, exact) = ReceiverOf(resource.Type, resource);
+        return new ResourceReceiver(
+            resource.Type,
+            dispatch,
+            exact,
+            resource.Syntax as ExpressionSyntax,
+            resource.SemanticModel,
+            resource.Syntax.SpanStart
+        );
+    }
 
     /// <summary>資源の値の実行時の型が確定する場合の受信側の型</summary>
     /// <param name="declared">宣言した変数か式の静的な型</param>
