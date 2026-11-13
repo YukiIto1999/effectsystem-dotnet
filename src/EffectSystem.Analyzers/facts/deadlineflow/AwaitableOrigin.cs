@@ -112,13 +112,17 @@ internal sealed class AwaitableOrigin(DeadlineFlowModel model)
     /// <param name="variable">参照されるローカル変数か引数</param>
     /// <param name="reference">変数の参照</param>
     /// <param name="walk">辿り中の変数の参照と method</param>
-    /// <returns>到達する全ての書込みの値の起源を証明でき呼出し時の引数の値が残らない場合に true</returns>
+    /// <returns>参照の別名でなく到達する全ての書込みの値の起源を証明でき呼出し時の引数の値が残らない場合に true</returns>
     /// <remarks>
     /// 参照渡し・複合代入・分解・入れ子の関数からの書込みでは全ての書込みを調べる規則
     /// 書込みの無い変数と引数の呼出し時の値を出所不明とする規則
+    /// 参照の別名の変数は別名を通らない書込みが指す storage の値を読むため位置で追えず証明しない規則
     /// </remarks>
     private bool IsVariableProven(ISymbol variable, IOperation reference, Walk walk)
     {
+        if (IsAlias(variable))
+            return false;
+
         if (!walk.References.Add(reference))
             return true;
 
@@ -144,6 +148,14 @@ internal sealed class AwaitableOrigin(DeadlineFlowModel model)
             && reaching.Values.Count > 0
             && reaching.Values.All(value => IsValueProven(value, walk));
     }
+
+    /// <summary>変数が別の storage への参照の別名かの判定</summary>
+    /// <param name="variable">参照されるローカル変数か引数</param>
+    /// <returns>ref・out・in・ref readonly の引数か ref・ref readonly のローカル変数の場合に true</returns>
+    private static bool IsAlias(ISymbol variable) =>
+        variable
+            is ILocalSymbol { RefKind: not RefKind.None }
+                or IParameterSymbol { RefKind: not RefKind.None };
 
     /// <summary>一回の証明で辿り中の変数の参照と method の記録</summary>
     private sealed class Walk

@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Higher-order deadline analysis now keeps invocation arguments distinct from closure-creation bindings across composed helpers, nested factories, and curried callbacks. Captured results retain their origin, and unresolved returned delegates retain known argument origins without proving incoming-deadline identity.
 - EFFSYS014's outer-entry exemption now follows the compiler-selected disposal member, the actual property accessors and increment operators, and the origin of awaited `ValueTask`-family values. Without origin proof, the exemption is withheld instead of trusting only the framework awaiter type.
 - Reaching-value analysis now preserves both paths of `??=` and the state changes made before a call, constructor, or enumeration step throws. Constructor initialization and deadline-derived timeout checks no longer miss these paths; captured conditional assignments are included in the write index.
+- `ValueTask` origin proof no longer treats an overwritten `ref` or `out` parameter as independent storage. Reading through a by-reference parameter or local withholds the outer-entry exemption even after an assignment of `default`; ordinary by-value copies and producers that do not read the alias remain provable.
 
 ## [0.2.0] - 2026-08-25
 
