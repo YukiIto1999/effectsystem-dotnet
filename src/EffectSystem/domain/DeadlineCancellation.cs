@@ -2,7 +2,7 @@ using System.Runtime.ExceptionServices;
 
 namespace EffectSystem.Domain;
 
-/// <summary>一つの絶対期限を通知する timer と取り消し元の所有</summary>
+/// <summary>一つの絶対期限の timer と親の取り消しの中継を所有する、実行境界で唯一の取り消し元の所有者</summary>
 internal sealed partial class DeadlineCancellation : IAsyncDisposable
 {
     /// <summary>native timer が受け付ける一回の最大待機時間</summary>
@@ -17,14 +17,20 @@ internal sealed partial class DeadlineCancellation : IAsyncDisposable
     /// <summary>期限の観測と通知に使用する時計</summary>
     private readonly TimeProvider _timeProvider;
 
-    /// <summary>この期限だけを表す取り消し元</summary>
+    /// <summary>親の取り消しと期限超過と所有者の欠陥の全ての停止要求を集約する、下流が観測する唯一の取り消し元</summary>
     private readonly CancellationTokenSource _source = new();
 
     /// <summary>native の上限内で再設定する一つの timer</summary>
     private readonly ITimer? _timer;
 
+    /// <summary>親の取り消しを所有する通知へ中継する登録</summary>
+    private readonly CancellationTokenRegistration _parentRegistration;
+
     /// <summary>再設定を終了する解放の開始状態</summary>
     private bool _disposed;
+
+    /// <summary>期限と親のうち先着の要求が開始した一回限りの通知</summary>
+    private bool _notified;
 
     /// <summary>所有者が完了まで待機する一回限りの取り消し通知</summary>
     private Task _notificationCompletion = Task.CompletedTask;
@@ -44,13 +50,15 @@ internal sealed partial class DeadlineCancellation : IAsyncDisposable
     /// <summary>解放と競合した再設定の終了通知</summary>
     private TaskCompletionSource? _rearmStopped;
 
-    /// <summary>境界で一度だけ作る期限の通知元</summary>
+    /// <summary>境界で一度だけ作る期限と親の取り消しの通知元</summary>
     /// <param name="deadline">通知の原因となる絶対期限</param>
     /// <param name="timeProvider">期限を観測する時計</param>
-    internal DeadlineCancellation(Deadline deadline, TimeProvider timeProvider)
+    /// <param name="parent">所有する通知へ中継する親の取り消し</param>
+    internal DeadlineCancellation(Deadline deadline, TimeProvider timeProvider, CancellationToken parent)
     {
         _deadline = deadline;
         _timeProvider = timeProvider;
+        _parentRegistration = parent.UnsafeRegister(HandleParent, this);
         try
         {
             _timer = timeProvider.CreateTimer(HandleTimer, this, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
@@ -58,15 +66,15 @@ internal sealed partial class DeadlineCancellation : IAsyncDisposable
         catch (Exception exception)
         {
             _failure = exception;
-            _notificationCompletion = _source.CancelAsync();
+            Notify();
             return;
         }
 
         Rearm();
     }
 
-    /// <summary>期限超過か所有者の欠陥による停止の通知</summary>
-    /// <value>下流の token へ合流する所有者の token</value>
+    /// <summary>親の取り消し、期限超過、所有者の欠陥のいずれかによる停止の通知</summary>
+    /// <value>下流がそのまま観測する、所有者が集約した唯一の token</value>
     internal CancellationToken Token => _source.Token;
 
     /// <summary>所有者の欠陥と区別した期限超過の状態</summary>
@@ -106,6 +114,7 @@ internal sealed partial class DeadlineCancellation : IAsyncDisposable
                 : Task.CompletedTask;
         }
 
+        await _parentRegistration.DisposeAsync().ConfigureAwait(false);
         await rearmStopped.ConfigureAwait(false);
         Task notificationCompletion;
         Exception? failure;

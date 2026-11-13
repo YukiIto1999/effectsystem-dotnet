@@ -23,7 +23,7 @@ public sealed class DeadlineDiagnosticsContract
     {
         var clock = new ManualTimeProvider();
         var deadline = Deadline.FromBudget(clock, TimeSpan.FromSeconds(1));
-        var completed = TerminalExit(outcome);
+        var completed = DeadlineOwnerFaultAssertions.TerminalExit(outcome);
         Exception sinkFailure = throwCancellation ? new OperationCanceledException() : new InvalidOperationException();
         var diagnostics = new ThrowingDiagnostics(sinkFailure);
         Effect<NoRequirements, string, int> effect = new((_, _, _) =>
@@ -62,7 +62,7 @@ public sealed class DeadlineDiagnosticsContract
     {
         var clock = new ManualTimeProvider();
         var deadline = Deadline.FromBudget(clock, TimeSpan.FromSeconds(1));
-        var completed = TerminalExit(outcome);
+        var completed = DeadlineOwnerFaultAssertions.TerminalExit(outcome);
         Exception failure = throwCancellation ? new OperationCanceledException() : new InvalidOperationException("completion clock");
         var diagnostics = new RecordingDeadlineDiagnostics();
         Effect<NoRequirements, string, int> effect = new((_, _, _) =>
@@ -86,18 +86,6 @@ public sealed class DeadlineDiagnosticsContract
         await Assert.That(diagnostics.Overruns.Count).IsEqualTo(0);
         await Assert.That(clock.Timers.Single().IsDisposed).IsTrue();
     }
-
-    /// <summary>Independent original terminal outcome</summary>
-    /// <param name="outcome">Succeeded failed or defected outcome selector</param>
-    /// <returns>Original exit instance for reference identity assertions</returns>
-    /// <exception cref="ArgumentOutOfRangeException">Unknown test outcome selector</exception>
-    private static EffectExit<string, int> TerminalExit(int outcome) => outcome switch
-    {
-        0 => new EffectExit<string, int>.Succeeded(7),
-        1 => new EffectExit<string, int>.Failed("business failure"),
-        2 => new EffectExit<string, int>.Defected(new InvalidOperationException()),
-        _ => throw new ArgumentOutOfRangeException(nameof(outcome)),
-    };
 
     /// <summary>Recording sink with a controlled failure after observation</summary>
     /// <param name="failure">Original exception thrown by the sink</param>

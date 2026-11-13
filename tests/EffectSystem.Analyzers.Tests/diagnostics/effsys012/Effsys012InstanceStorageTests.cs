@@ -80,6 +80,7 @@ public sealed class Effsys012InstanceStorageTests
             internal sealed class DeadlineCancellation
             {
                 private bool _disposed;
+                private bool _notified;
                 private bool _expired;
                 private System.Exception? _failure;
                 private System.Threading.Tasks.Task _notificationCompletion =
@@ -93,6 +94,7 @@ public sealed class Effsys012InstanceStorageTests
             internal sealed class Consumer
             {
                 private bool _disposed;
+                private bool _notified;
                 private bool _expired;
                 private System.Exception? _failure;
                 private System.Threading.Tasks.Task _notificationCompletion =
@@ -110,7 +112,7 @@ public sealed class Effsys012InstanceStorageTests
             .ToArray();
         await Assert.That(names).IsEquivalentTo(
             ["_other", "_disposed", "_expired", "_failure", "_notificationCompletion",
-                "_rearming", "_rearmRequested", "_rearmStopped"]);
+                "_notified", "_rearming", "_rearmRequested", "_rearmStopped"]);
     }
 
     /// <summary>利用側アセンブリで偽装した期限所有者の可変格納の拒否</summary>
@@ -125,6 +127,7 @@ public sealed class Effsys012InstanceStorageTests
             internal sealed class DeadlineCancellation
             {
                 private bool _disposed;
+                private bool _notified;
                 private bool _expired;
                 private System.Exception? _failure;
                 private System.Threading.Tasks.Task _notificationCompletion =
@@ -142,7 +145,7 @@ public sealed class Effsys012InstanceStorageTests
             .ToArray();
         await Assert.That(names).IsEquivalentTo(
             ["_disposed", "_expired", "_failure", "_notificationCompletion",
-                "_rearming", "_rearmRequested", "_rearmStopped"]);
+                "_notified", "_rearming", "_rearmRequested", "_rearmStopped"]);
     }
 
     /// <summary>期限所有者の可変状態の宣言形から外れる格納の拒否</summary>
@@ -156,6 +159,7 @@ public sealed class Effsys012InstanceStorageTests
             internal sealed class DeadlineCancellation
             {
                 private int _disposed;
+                private static bool _notified;
                 public bool _expired;
                 private static System.Exception? _failure;
                 private System.Threading.Tasks.Task<int> _notificationCompletion =
@@ -173,6 +177,6 @@ public sealed class Effsys012InstanceStorageTests
             .ToArray();
         await Assert.That(names).IsEquivalentTo(
             ["_disposed", "_expired", "_failure", "_notificationCompletion",
-                "_rearming", "_rearmRequested", "_rearmStopped"]);
+                "_notified", "_rearming", "_rearmRequested", "_rearmStopped"]);
     }
 }

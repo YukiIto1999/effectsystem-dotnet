@@ -43,7 +43,7 @@ internal static class DurableStorageCandidateFacts
         } &&
         (field.Name switch
         {
-            "_disposed" or "_expired" or "_rearming" or "_rearmRequested" =>
+            "_disposed" or "_expired" or "_notified" or "_rearming" or "_rearmRequested" =>
                 field.Type.SpecialType == SpecialType.System_Boolean,
             "_notificationCompletion" =>
                 field.Type.ToDisplayString() == "System.Threading.Tasks.Task",

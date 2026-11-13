@@ -159,9 +159,12 @@ request・message・job の境界で `Deadline.FromBudget(timeProvider, budget)`
 runtime の構築には時計と `IDeadlineDiagnostics` の実装が必須であり、既定値はない。
 `Run(effect, deadline, onDeadlineExceeded, cancellationToken)` へ同じ期限を渡し、取り消し token は最後の引数に置く。
 
-runtime が期限用の timer と取り消し元を所有して親の token に合流させ、既に期限切れなら Effect を開始しない。
+runtime が期限用の timer と Effect が観測する唯一の取り消し元を所有して親の token をその取り消し元へ中継し、既に期限切れなら Effect を開始しない。
 長い期限は native timer の上限以内の区間へ分けて再設定するため、絶対時刻を変更せず、期限の最大値も狭めない。
-期限の通知には所有する `CancelAsync` の task を使い、callback が例外を送出しても、その完了を待って timer と取り消し元を解放してから返す。
+期限と親の取り消しはどちらもその取り消し元が所有する `CancelAsync` の task で通知するため、Effect の callback が例外を送出しても、親の token の `Cancel`・`CancelAsync`・`CancelAfter` の呼出側や native timer の thread へ漏れない。
+runtime は親の token の中継を止め、所有する通知の完了と資源の解放を待ってから返す。
+callback の欠陥は、元の終了を `UseOutcome` に保持する `Defected(ResourceReleaseException<TFailure, TValue>)` として返る。
+解放の開始後に要求された親の取り消しは、完了した Effect へ通知しない。
 時計の観測と timer の操作は所有者の排他区間外で実行し、再設定の欠陥による停止を期限超過とは分類しない。
 全ての combinator は同じ絶対期限を下流へ渡す。
 `Try` の body は `(requirements, deadline, cancellationToken)` を受け取って `ValueTask<TValue>` を返す。

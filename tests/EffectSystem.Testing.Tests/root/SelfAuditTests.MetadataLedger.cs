@@ -47,6 +47,10 @@ public sealed partial class SelfAuditTests
             "System.Threading.Tasks.TaskCompletionSource",
             "System.Runtime.CompilerServices.ConfiguredTaskAwaitable",
             "System.Runtime.CompilerServices.ConfiguredTaskAwaitable+ConfiguredTaskAwaiter",
+            // 親の取り消しの中継 callback を static method group から構築する面だけを許可する型
+            "System.Action`1",
+            // 親の取り消しの中継登録の非取消な解放面だけを許可する型
+            "System.Threading.CancellationTokenRegistration",
         ],
         mixedTypeMembers:
         [
@@ -88,8 +92,13 @@ public sealed partial class SelfAuditTests
             "System.Threading.CancellationToken::ThrowIfCancellationRequested",
             "System.Threading.CancellationTokenSource::.ctor",
             "System.Threading.CancellationTokenSource::CancelAsync",
-            "System.Threading.CancellationTokenSource::CreateLinkedTokenSource",
             "System.Threading.CancellationTokenSource::Dispose",
             "System.Threading.CancellationTokenSource::get_Token",
+            // 親の token の取り消しを所有する通知元へ中継する登録
+            "System.Threading.CancellationToken::UnsafeRegister",
+            // 中継 callback の static method group を delegate へ変換するコンパイラ発行の構築
+            "System.Action`1::.ctor",
+            // 解放の開始時に中継登録を実行中の callback の完了まで待って外す呼び出し
+            "System.Threading.CancellationTokenRegistration::DisposeAsync",
         ]);
 }

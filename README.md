@@ -159,9 +159,11 @@ Construct one `Deadline` at the request, message, or job boundary with `Deadline
 The runtime requires the clock and an `IDeadlineDiagnostics` implementation explicitly; neither has a default.
 Pass the same deadline into `Run(effect, deadline, onDeadlineExceeded, cancellationToken)`, with the cancellation token last.
 
-The runtime owns the deadline's timer and cancellation source, links it with the parent token, and does not start an already-expired effect.
+The runtime owns the deadline's timer and the single cancellation source that the effect observes, relays the parent token into that source, and does not start an already-expired effect.
 Long deadlines are rearmed in native-timer-sized slices without changing the absolute instant or imposing a maximum deadline.
-Deadline notifications use owned `CancelAsync` tasks: the runtime waits for callbacks and disposes the timer and cancellation source before returning, even when a callback throws.
+Deadline and parent notifications both use that source's owned `CancelAsync` task, so a throwing effect callback never reaches the caller of the parent's `Cancel` or `CancelAsync`, nor the native timer thread that delivers its `CancelAfter`.
+Runtime teardown stops relaying the parent token and waits for owned notifications and resource release before returning. A callback fault is returned as `Defected(ResourceReleaseException<TFailure, TValue>)`, whose `UseOutcome` retains the original exit.
+Parent cancellation requested after teardown begins does not notify the completed effect.
 Clock and timer operations run outside the owner's lock; a scheduling fault stops the effect as a defect, not as an expired deadline.
 All combinators forward that same deadline.
 `Try` receives `(requirements, deadline, cancellationToken)` and returns a `ValueTask<TValue>`; it checks cancellation before calling the body and leaves thrown `OperationCanceledException` for runtime attribution.

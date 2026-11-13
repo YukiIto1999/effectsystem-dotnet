@@ -2,10 +2,10 @@ namespace EffectSystem.Domain;
 
 /// <summary>使用の終了を保ったままの資源の解放の失敗を表す欠陥</summary>
 /// <remarks>
-/// <see cref="EffectContext{TRequirements, TFailure}.AcquireRelease{TResource, TValue}"/> の資源か実行境界が所有する期限通知の解放失敗による <c>Defected</c> の内容
+/// <see cref="EffectContext{TRequirements, TFailure}.AcquireRelease{TResource, TValue}"/> の資源か実行境界が所有する期限と親の取り消しの通知の解放失敗による <c>Defected</c> の内容
 /// <see cref="UseOutcome"/> による使用の終了の観測
 /// <see cref="Exception.InnerException"/> による解放例外の観測
-/// 資源の取得と使用を組み立てた箇所か、期限通知を所有する実行境界に固定される型引数
+/// 資源の取得と使用を組み立てた箇所か、期限と親の取り消しの通知を所有する実行境界に固定される型引数
 /// </remarks>
 /// <typeparam name="TFailure">使用が返す想定内の失敗を表す型</typeparam>
 /// <typeparam name="TValue">使用が成功したときに返す値の型</typeparam>

@@ -62,10 +62,7 @@ internal sealed partial class DeadlineCancellation
                 _failure = exception;
         }
 
-        // 利用側 callback の同期送出を timer thread へ漏らさないため Cancel は不可
-        var notificationCompletion = _source.CancelAsync();
-        lock (_gate)
-            _notificationCompletion = notificationCompletion;
+        Notify();
     }
 
     /// <summary>timer の通知時点の絶対期限の再評価</summary>

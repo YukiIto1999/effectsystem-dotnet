@@ -30,6 +30,7 @@ public sealed class EffectRuntime<TRequirements>
     /// 親の取り消しを優先する中断原因の帰属
     /// 期限超過後も書き換えない確定済みの成功・想定内失敗・欠陥
     /// 期限超過後も完了まで待機する非取消の後始末
+    /// 親の取り消しを runtime が所有する単一の通知元から非同期に伝え、利用側 callback の欠陥を取り消しを要求した側へ漏らさない所有
     /// </remarks>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <typeparam name="TValue">成功の値の型</typeparam>
@@ -45,16 +46,14 @@ public sealed class EffectRuntime<TRequirements>
         CancellationToken cancellationToken)
     {
         EffectExit<TFailure, TValue>? exit = null;
-        CancellationTokenSource? linked = null;
         try
         {
-            var owner = new DeadlineCancellation(deadline, _timeProvider);
+            var owner = new DeadlineCancellation(deadline, _timeProvider, cancellationToken);
             await using (owner.ConfigureAwait(false))
             {
                 try
                 {
-                    linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, owner.Token);
-                    exit = await Execute(effect, deadline, onDeadlineExceeded, owner, cancellationToken, linked.Token)
+                    exit = await Execute(effect, deadline, onDeadlineExceeded, owner, cancellationToken, owner.Token)
                         .ConfigureAwait(false);
                 }
                 catch (Exception exception)
@@ -75,10 +74,6 @@ public sealed class EffectRuntime<TRequirements>
                         new ResourceUseOutcome<TFailure, TValue>.Returned(exit), exception));
             }
         }
-        finally
-        {
-            linked?.Dispose();
-        }
 
         return ObserveOverrun(exit, deadline);
     }
@@ -89,9 +84,9 @@ public sealed class EffectRuntime<TRequirements>
     /// <param name="effect">実行する効果</param>
     /// <param name="deadline">下流へ渡す絶対期限</param>
     /// <param name="onDeadlineExceeded">期限超過時の失敗を作る関数</param>
-    /// <param name="owner">この境界の期限用の通知元</param>
+    /// <param name="owner">この境界の期限と親の取り消しを集約する通知元</param>
     /// <param name="parentToken">親の取り消しの状態</param>
-    /// <param name="cancellationToken">期限用の通知を合流した取り消し</param>
+    /// <param name="cancellationToken">通知元が親と期限の取り消しを集約した取り消し</param>
     /// <returns>使用の終了を分類した結果</returns>
     private async ValueTask<EffectExit<TFailure, TValue>> Execute<TFailure, TValue>(
         Effect<TRequirements, TFailure, TValue> effect,

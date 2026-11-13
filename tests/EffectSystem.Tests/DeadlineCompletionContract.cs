@@ -33,7 +33,7 @@ public sealed class DeadlineCompletionContract
         using var parent = new CancellationTokenSource();
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var expected = TerminalExit(outcome);
+        var expected = DeadlineOwnerFaultAssertions.TerminalExit(outcome);
         Effect<NoRequirements, string, int> effect = new(async (_, _, _) =>
         {
             entered.SetResult();
@@ -105,16 +105,4 @@ public sealed class DeadlineCompletionContract
         await Assert.That(callbacks).IsEqualTo(0);
         await Assert.That(diagnostics.Overruns.Single()).IsEqualTo((deadline, TimeSpan.FromSeconds(3)));
     }
-
-    /// <summary>Independently constructed noncanceled terminal outcome</summary>
-    /// <param name="outcome">Succeeded failed or defected outcome selector</param>
-    /// <returns>Expected terminal exit instance</returns>
-    /// <exception cref="ArgumentOutOfRangeException">Unknown test outcome selector</exception>
-    private static EffectExit<string, int> TerminalExit(int outcome) => outcome switch
-    {
-        0 => new EffectExit<string, int>.Succeeded(7),
-        1 => new EffectExit<string, int>.Failed("business failure"),
-        2 => new EffectExit<string, int>.Defected(new InvalidOperationException()),
-        _ => throw new ArgumentOutOfRangeException(nameof(outcome)),
-    };
 }

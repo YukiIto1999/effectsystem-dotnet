@@ -31,7 +31,7 @@ public sealed class Effsys001DeadlineOwnerTests
             {
                 private readonly ITimer? _timer;
 
-                internal DeadlineCancellation(Deadline deadline, TimeProvider timeProvider)
+                internal DeadlineCancellation(Deadline deadline, TimeProvider timeProvider, CancellationToken parent)
                 {
                     _timer = timeProvider.CreateTimer(HandleTimer, this,
                         Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
