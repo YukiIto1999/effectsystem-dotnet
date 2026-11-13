@@ -46,6 +46,20 @@ internal sealed class DeadlineUnit(
     /// <value>local function か匿名関数なら true</value>
     internal bool IsNested => Function is not null;
 
+    /// <summary>operation が単位の本体の起点の子孫か自身である判定</summary>
+    /// <param name="operation">所属を調べる operation</param>
+    /// <returns>単位の本体に入れ子の関数の本体を含めて含まれる場合に true</returns>
+    internal bool Contains(IOperation operation)
+    {
+        for (IOperation? current = operation; current is not null; current = current.Parent)
+        {
+            if (Roots.Contains(current))
+                return true;
+        }
+
+        return false;
+    }
+
     /// <summary>入れ子の関数を含む本体の全 operation</summary>
     /// <returns>評価順に並べた本体と全ての子孫</returns>
     internal IEnumerable<IOperation> Operations() =>

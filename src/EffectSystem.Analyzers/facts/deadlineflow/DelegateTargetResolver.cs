@@ -20,17 +20,18 @@ internal sealed partial class DelegateTargetResolver(DeadlineFlowModel model, bo
 
     /// <summary>delegate 値から source で追跡できる呼出し先の収集</summary>
     /// <param name="value">呼び出す delegate 値</param>
+    /// <param name="frame">値を含む本体の呼出し文脈で値の本体が評価の起点なら <c>null</c></param>
     /// <returns>未解決の値の有無を含む呼出し先の解決結果</returns>
-    internal DelegateTargets Resolve(IOperation? value)
+    internal DelegateTargets Resolve(IOperation? value, DelegateFrame? frame = null)
     {
         var targets = new DelegateTargets();
-        Collect(value, null, targets, new DelegateVisits());
+        Collect(value, frame, targets, new DelegateVisits());
         return targets;
     }
 
     /// <summary>delegate 値の形に応じた呼出し先の再帰的な収集</summary>
     /// <param name="value">呼出し先を解決する delegate 値</param>
-    /// <param name="frame">値を含む factory の呼出し文脈で最上位の式なら null</param>
+    /// <param name="frame">値を含む本体の呼出し文脈で最上位の式なら null</param>
     /// <param name="targets">収集結果の格納先</param>
     /// <param name="visits">循環を防ぐ訪問記録</param>
     private void Collect(
@@ -123,7 +124,7 @@ internal sealed partial class DelegateTargetResolver(DeadlineFlowModel model, bo
 
     /// <summary>ローカル変数へ到達する delegate 値の収集</summary>
     /// <param name="reference">ローカル変数の参照</param>
-    /// <param name="frame">参照を含む factory の呼出し文脈で最上位の式なら null</param>
+    /// <param name="frame">参照を含む本体の呼出し文脈で最上位の式なら null</param>
     /// <param name="targets">収集結果の格納先</param>
     /// <param name="visits">循環を防ぐ訪問記録</param>
     private void CollectLocal(
@@ -150,7 +151,7 @@ internal sealed partial class DelegateTargetResolver(DeadlineFlowModel model, bo
 
     /// <summary>引数の参照が指す delegate 値の収集</summary>
     /// <param name="reference">引数の参照</param>
-    /// <param name="frame">参照を含む factory の呼出し文脈で最上位の式なら null</param>
+    /// <param name="frame">参照を含む本体の呼出し文脈で最上位の式なら null</param>
     /// <param name="targets">収集結果の格納先</param>
     /// <param name="visits">循環を防ぐ訪問記録</param>
     private void CollectParameter(
@@ -180,7 +181,7 @@ internal sealed partial class DelegateTargetResolver(DeadlineFlowModel model, bo
     /// <summary>本体の全ての書込みと呼出し時の値の収集</summary>
     /// <param name="parameter">書き込まれる引数</param>
     /// <param name="writes">引数への本体の全ての書込み</param>
-    /// <param name="frame">参照を含む factory の呼出し文脈で最上位の式なら null</param>
+    /// <param name="frame">参照を含む本体の呼出し文脈で最上位の式なら null</param>
     /// <param name="targets">収集結果の格納先</param>
     /// <param name="visits">循環を防ぐ訪問記録</param>
     private void CollectWrites(
@@ -206,7 +207,7 @@ internal sealed partial class DelegateTargetResolver(DeadlineFlowModel model, bo
     /// <summary>参照の位置へ到達する定義と残る呼出し時の値の収集</summary>
     /// <param name="reference">引数の参照</param>
     /// <param name="root">引数を含む本体の起点</param>
-    /// <param name="frame">参照を含む factory の呼出し文脈で最上位の式なら null</param>
+    /// <param name="frame">参照を含む本体の呼出し文脈で最上位の式なら null</param>
     /// <param name="targets">収集結果の格納先</param>
     /// <param name="visits">循環を防ぐ訪問記録</param>
     private void CollectReaching(
@@ -233,7 +234,7 @@ internal sealed partial class DelegateTargetResolver(DeadlineFlowModel model, bo
 
     /// <summary>引数へ呼出し時に渡された delegate 値の収集</summary>
     /// <param name="parameter">参照された引数</param>
-    /// <param name="frame">参照を含む factory の呼出し文脈で最上位の式なら null</param>
+    /// <param name="frame">参照を含む本体の呼出し文脈で最上位の式なら null</param>
     /// <param name="targets">収集結果の格納先</param>
     /// <param name="visits">循環を防ぐ訪問記録</param>
     private void CollectIncoming(
@@ -243,14 +244,14 @@ internal sealed partial class DelegateTargetResolver(DeadlineFlowModel model, bo
         DelegateVisits visits
     )
     {
-        for (var current = frame; current is not null; current = current.Caller)
+        if (frame?.BindingOf(parameter) is { } binding)
         {
-            if (current.ArgumentFor(parameter) is { } argument)
-            {
-                Collect(argument.Value, current.Caller, targets, visits);
-                return;
-            }
+            Collect(binding.Argument.Value, binding.Scope.Caller, targets, visits);
+            return;
         }
+
+        if (frame is not null)
+            targets.NoteUnbound(parameter);
 
         CollectMember(parameter, false, targets, visits);
     }

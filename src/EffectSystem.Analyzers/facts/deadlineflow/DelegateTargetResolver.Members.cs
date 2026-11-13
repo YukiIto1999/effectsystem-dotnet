@@ -33,7 +33,7 @@ internal sealed partial class DelegateTargetResolver
 
     /// <summary>property の参照が返す delegate 値の収集</summary>
     /// <param name="reference">property の参照</param>
-    /// <param name="frame">参照を含む factory の呼出し文脈で最上位の式なら null</param>
+    /// <param name="frame">参照を含む本体の呼出し文脈で最上位の式なら null</param>
     /// <param name="targets">収集結果の格納先</param>
     /// <param name="visits">循環を防ぐ訪問記録</param>
     private void CollectProperty(
@@ -57,14 +57,15 @@ internal sealed partial class DelegateTargetResolver
             getter,
             CallArgument.From(reference.Arguments),
             frame,
+            null,
             targets,
             visits
         );
     }
 
-    /// <summary>source の factory の呼出しが返す delegate 値の収集</summary>
-    /// <param name="invocation">factory の呼出し</param>
-    /// <param name="frame">呼出しを含む factory の呼出し文脈で最上位の式なら null</param>
+    /// <summary>source の factory の呼出しか delegate の呼出しが返す delegate 値の収集</summary>
+    /// <param name="invocation">factory か delegate の呼出し</param>
+    /// <param name="frame">呼出しを含む本体の呼出し文脈で最上位の式なら null</param>
     /// <param name="targets">収集結果の格納先</param>
     /// <param name="visits">循環を防ぐ訪問記録</param>
     private void CollectInvocation(
@@ -75,6 +76,12 @@ internal sealed partial class DelegateTargetResolver
     )
     {
         var method = invocation.TargetMethod;
+        if (method.MethodKind == MethodKind.DelegateInvoke)
+        {
+            CollectDelegateReturns(invocation, frame, targets, visits);
+            return;
+        }
+
         if (!TryGetFactory(method, out var unit))
         {
             targets.MarkUnresolved();
@@ -87,6 +94,7 @@ internal sealed partial class DelegateTargetResolver
             method,
             CallArgument.From(invocation.Arguments),
             frame,
+            null,
             targets,
             visits
         );
@@ -95,7 +103,7 @@ internal sealed partial class DelegateTargetResolver
     /// <summary>source の演算子と変換の呼出しが返す delegate 値の収集</summary>
     /// <param name="operation">演算子か変換の operation</param>
     /// <param name="method">operation が呼ぶ演算子の method</param>
-    /// <param name="frame">operation を含む factory の呼出し文脈で最上位の式なら null</param>
+    /// <param name="frame">operation を含む本体の呼出し文脈で最上位の式なら null</param>
     /// <param name="targets">収集結果の格納先</param>
     /// <param name="visits">循環を防ぐ訪問記録</param>
     private void CollectOperator(
@@ -118,6 +126,7 @@ internal sealed partial class DelegateTargetResolver
             method,
             CallArgument.Operands(operation, method),
             frame,
+            null,
             targets,
             visits
         );
@@ -125,10 +134,11 @@ internal sealed partial class DelegateTargetResolver
 
     /// <summary>factory の全ての戻り値の呼出し文脈つきの収集</summary>
     /// <param name="unit">factory の単位</param>
-    /// <param name="call">factory を呼ぶ呼出しか getter の参照</param>
-    /// <param name="method">呼び出される factory の method か getter</param>
+    /// <param name="call">factory を呼ぶ呼出しか getter の参照か delegate の呼出し</param>
+    /// <param name="method">呼び出される factory の method か getter か呼び出される匿名関数か local function</param>
     /// <param name="arguments">呼出しの実引数</param>
-    /// <param name="frame">呼出しを含む factory の呼出し文脈で最上位の式なら null</param>
+    /// <param name="frame">呼出しを含む本体の呼出し文脈で最上位の式なら null</param>
+    /// <param name="lexical">呼び出される関数を作った本体の呼出し文脈で method なら null</param>
     /// <param name="targets">収集結果の格納先</param>
     /// <param name="visits">循環を防ぐ訪問記録</param>
     private void CollectReturns(
@@ -137,17 +147,19 @@ internal sealed partial class DelegateTargetResolver
         IMethodSymbol method,
         ImmutableArray<CallArgument> arguments,
         DelegateFrame? frame,
+        DelegateFrame? lexical,
         DelegateTargets targets,
         DelegateVisits visits
     )
     {
-        if (IsActive(frame, call))
+        if (DelegateFrame.Involves(frame, call))
         {
             targets.MarkUnresolved();
+            targets.Capture(arguments, frame);
             return;
         }
 
-        var inner = new DelegateFrame(call, method, arguments, frame);
+        var inner = new DelegateFrame(call, method, arguments, frame, lexical);
         var returns = unit.Operations()
             .OfType<IReturnOperation>()
             .Where(returned =>
@@ -160,21 +172,6 @@ internal sealed partial class DelegateTargetResolver
             );
         foreach (var returned in returns)
             Collect(returned.ReturnedValue, inner, targets, visits);
-    }
-
-    /// <summary>同じ呼出しを展開中の再帰の判定</summary>
-    /// <param name="frame">展開中の呼出し文脈</param>
-    /// <param name="call">展開しようとする呼出しか getter の参照</param>
-    /// <returns>展開中の文脈の連鎖に同じ呼出しがある場合に true</returns>
-    private static bool IsActive(DelegateFrame? frame, IOperation call)
-    {
-        for (var current = frame; current is not null; current = current.Caller)
-        {
-            if (ReferenceEquals(current.Call, call))
-                return true;
-        }
-
-        return false;
     }
 
     /// <summary>戻り値を source の本体から求められる factory の判定</summary>

@@ -102,44 +102,64 @@ internal sealed record FlowValue
         };
     }
 
-    /// <summary>delegate 引数への呼出しの記録</summary>
+    /// <summary>delegate 引数を呼び出した結果の由来</summary>
     /// <param name="site">呼出しの箇所</param>
     /// <param name="callees">呼出す delegate 値が依存する引数</param>
     /// <param name="arguments">呼出しの位置順の実引数の由来</param>
-    /// <returns>呼出しの実引数の由来だけを持ち結果を表す箇所への参照を持たない値</returns>
-    internal static FlowValue OfCall(
+    /// <param name="origin">実引数の式と式を含む本体を呼び出した文脈で特定できなければ <c>null</c> となる由来</param>
+    /// <returns>引数に依存し呼出しの実引数の由来を持ち呼出し先の結果が流れる値</returns>
+    internal static FlowValue OfInvokedCall(
         CallSite site,
         ParameterSet callees,
-        ImmutableArray<FlowValue> arguments
+        ImmutableArray<FlowValue> arguments,
+        CallOrigin? origin
+    ) =>
+        OfRecord(
+            site,
+            arguments,
+            new CallRecord(callees, ArgumentsOnly(arguments), origin, false)
+        ) with
+        {
+            Depends = callees,
+            Invoked = SiteSet.Empty.Add(site),
+        };
+
+    /// <summary>呼出し先を特定できない呼出しの結果の由来</summary>
+    /// <param name="site">呼出しの箇所</param>
+    /// <param name="arguments">呼出しの位置順の実引数の由来</param>
+    /// <returns>どの引数にも依存せず渡した実引数を結果へ運び得るものとして呼出しを記録した値</returns>
+    internal static FlowValue OfOpaqueCall(CallSite site, ImmutableArray<FlowValue> arguments) =>
+        OfRecord(
+            site,
+            arguments,
+            new CallRecord(ParameterSet.Empty, ArgumentsOnly(arguments), null, true)
+        ) with
+        {
+            Invoked = SiteSet.Empty.Add(site),
+        };
+
+    /// <summary>呼出しの記録を一つ持つ値の作成</summary>
+    /// <param name="site">呼出しの箇所</param>
+    /// <param name="arguments">呼出しの位置順の実引数の由来</param>
+    /// <param name="record">箇所の呼出しの記録</param>
+    /// <returns>実引数が持つ呼出しの記録と箇所の記録だけを持ち結果を表す箇所への参照を持たない値</returns>
+    private static FlowValue OfRecord(
+        CallSite site,
+        ImmutableArray<FlowValue> arguments,
+        CallRecord record
     ) =>
         new()
         {
             Calls = arguments
                 .Aggregate(CallSet.Empty, (calls, argument) => calls.Union(argument.Calls))
-                .Add(
-                    site,
-                    new CallRecord(
-                        callees,
-                        [.. arguments.Select(argument => argument.WithoutCalls())]
-                    )
-                ),
+                .Add(site, record),
         };
 
-    /// <summary>delegate 引数を呼び出した結果の由来</summary>
-    /// <param name="site">呼出しの箇所</param>
-    /// <param name="callees">呼出す delegate 値が依存する引数</param>
+    /// <summary>実引数の由来から呼出しの記録を除いた配列</summary>
     /// <param name="arguments">呼出しの位置順の実引数の由来</param>
-    /// <returns>引数に依存し呼出しの実引数の由来を持ち呼出し先の結果が流れる値</returns>
-    internal static FlowValue OfInvokedCall(
-        CallSite site,
-        ParameterSet callees,
-        ImmutableArray<FlowValue> arguments
-    ) =>
-        OfCall(site, callees, arguments) with
-        {
-            Depends = callees,
-            Invoked = SiteSet.Empty.Add(site),
-        };
+    /// <returns>各位置の呼出しの記録だけを空にした実引数の由来</returns>
+    private static ImmutableArray<FlowValue> ArgumentsOnly(ImmutableArray<FlowValue> arguments) =>
+        [.. arguments.Select(argument => argument.WithoutCalls())];
 
     /// <summary>二つの値の由来の合流</summary>
     /// <param name="other">合流する値</param>

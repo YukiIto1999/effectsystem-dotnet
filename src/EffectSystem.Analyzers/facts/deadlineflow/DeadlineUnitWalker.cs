@@ -152,7 +152,14 @@ internal sealed partial class DeadlineUnitWalker(
         FlowValue value
     ) =>
         _evaluator.ThroughFrames(
-            _evaluator.Substitute(callee.Summary, call, callee.Method, arguments, value),
+            _evaluator.Substitute(
+                callee.Summary,
+                call,
+                callee.Method,
+                arguments,
+                callee.Frame,
+                value
+            ),
             callee.Frame
         );
 

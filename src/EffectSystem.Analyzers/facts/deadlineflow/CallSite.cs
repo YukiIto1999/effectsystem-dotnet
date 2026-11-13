@@ -16,6 +16,15 @@ internal sealed class CallSite : IEquatable<CallSite>
     /// <param name="path">箇所の operation に続いて要約を適用した呼出しを内側から外側へ並べた operation</param>
     private CallSite(ImmutableArray<IOperation> path) => _path = path;
 
+    /// <summary>箇所を表す呼出しの operation</summary>
+    /// <value>要約を適用した呼出しの文脈を含まず箇所自身だけを指す operation</value>
+    internal IOperation Operation => _path[0];
+
+    /// <summary>箇所の連鎖が operation を含む判定</summary>
+    /// <param name="operation">連鎖に含まれるか調べる operation</param>
+    /// <returns>箇所自身か要約を適用した呼出しに同じ operation がある場合に true</returns>
+    internal bool Contains(IOperation operation) => _path.Contains(operation);
+
     /// <summary>要約を適用していない箇所の識別子の作成</summary>
     /// <param name="operation">delegate 引数を呼び出す operation</param>
     /// <returns>箇所の operation だけを持つ識別子</returns>

@@ -227,6 +227,9 @@ delegate 引数への再代入を反映した呼出し先に、実際の引数�
 field や primary constructor の引数に保存された delegate は、source で見える呼出し元が渡した実引数から解決する。
 source で見える virtual でない factory の method や getter が返す delegate は、factory の引数を呼出し元の値へ束縛して追い、入口が自分で作った `Deadline` の所有も factory を通して保つ。
 同じ factory の入れ子や繰り返しの呼出しは、本物の再帰と区別し、深さの上限を設けない。
+高階 callback でも、呼出しごとの実引数と closure を作った時点の束縛を区別して追う。
+別の delegate を返す callback やカリー化した呼出し、closure の生成前に計算して捕捉した結果も、この束縛を保つ。
+delegate の呼出しが返す delegate を解決できない場合は、既知の実引数を結果の由来の候補として残すが、受け取った `Deadline` の同一性は証明しない。
 record の positional な delegate property も、constructor と `with` で渡された実引数から解決する。
 source に本体がある利用側の演算子と変換は、Roslyn が選んだ method の呼出しとして、被演算子を引数へ束縛して追う。
 他の assembly の演算子と変換と、信頼する値型以外の framework の演算子と変換は、被演算子を素通しせず未知の結果とする。
