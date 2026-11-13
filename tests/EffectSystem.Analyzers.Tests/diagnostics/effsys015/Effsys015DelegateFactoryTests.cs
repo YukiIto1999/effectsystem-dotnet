@@ -67,6 +67,7 @@ public sealed class Effsys015DelegateFactoryTests
             "EFFSYS015",
             "Fresh(clock)()",
             "source()",
-            "Pass(() => Deadline.FromBudget(clock, TimeSpan.FromSeconds(1)))()");
+            "Pass(() => Deadline.FromBudget(clock, TimeSpan.FromSeconds(1)))()"
+        );
     }
 }

@@ -14,8 +14,8 @@ public sealed class ResourceReleaseReturnedContract
     /// <returns>runtime が分類した終了</returns>
     private static ValueTask<EffectExit<string, int>> Run(
         Effect<NoRequirements, string, int> effect,
-        CancellationToken cancellationToken) =>
-        EffectTestExecution.Run(effect, NoRequirements.Shared, cancellationToken);
+        CancellationToken cancellationToken
+    ) => EffectTestExecution.Run(effect, NoRequirements.Shared, cancellationToken);
 
     /// <summary>成功する資源利用の記述</summary>
     /// <param name="value">使用の成功値</param>
@@ -44,18 +44,12 @@ public sealed class ResourceReleaseReturnedContract
                 releases++;
                 throw releaseFailure;
             },
-            _ => Return(useExit));
+            _ => Return(useExit)
+        );
 
         var exit = await Run(effect, CancellationToken.None);
 
-        await Assert.That(exit is EffectExit<string, int>.Defected
-        {
-            Exception: ResourceReleaseException<string, int>
-            {
-                UseOutcome: ResourceUseOutcome<string, int>.Returned { Exit: var original },
-                InnerException: var inner,
-            },
-        } && ReferenceEquals(original, useExit) && ReferenceEquals(inner, releaseFailure)).IsTrue();
+        await AssertPreservedUseOutcome(exit, useExit, releaseFailure);
         await Assert.That(releases).IsEqualTo(1);
     }
 
@@ -69,18 +63,12 @@ public sealed class ResourceReleaseReturnedContract
         var effect = fx.AcquireRelease(
             fx.Succeed("resource"),
             (_, _) => throw releaseFailure,
-            _ => Return(useExit));
+            _ => Return(useExit)
+        );
 
         var exit = await Run(effect, CancellationToken.None);
 
-        await Assert.That(exit is EffectExit<string, int>.Defected
-        {
-            Exception: ResourceReleaseException<string, int>
-            {
-                UseOutcome: ResourceUseOutcome<string, int>.Returned { Exit: var original },
-                InnerException: var inner,
-            },
-        } && ReferenceEquals(original, useExit) && ReferenceEquals(inner, releaseFailure)).IsTrue();
+        await AssertPreservedUseOutcome(exit, useExit, releaseFailure);
     }
 
     /// <summary>取り消された使用の終了を保持する解放失敗の診断記録</summary>
@@ -93,18 +81,12 @@ public sealed class ResourceReleaseReturnedContract
         var effect = fx.AcquireRelease(
             fx.Succeed("resource"),
             (_, _) => throw releaseFailure,
-            _ => Return(useExit));
+            _ => Return(useExit)
+        );
 
         var exit = await Run(effect, CancellationToken.None);
 
-        await Assert.That(exit is EffectExit<string, int>.Defected
-        {
-            Exception: ResourceReleaseException<string, int>
-            {
-                UseOutcome: ResourceUseOutcome<string, int>.Returned { Exit: var original },
-                InnerException: var inner,
-            },
-        } && ReferenceEquals(original, useExit) && ReferenceEquals(inner, releaseFailure)).IsTrue();
+        await AssertPreservedUseOutcome(exit, useExit, releaseFailure);
     }
 
     /// <summary>欠陥で終えた使用の終了を保持する解放失敗の診断記録</summary>
@@ -118,18 +100,12 @@ public sealed class ResourceReleaseReturnedContract
         var effect = fx.AcquireRelease(
             fx.Succeed("resource"),
             (_, _) => throw releaseFailure,
-            _ => Return(useExit));
+            _ => Return(useExit)
+        );
 
         var exit = await Run(effect, CancellationToken.None);
 
-        await Assert.That(exit is EffectExit<string, int>.Defected
-        {
-            Exception: ResourceReleaseException<string, int>
-            {
-                UseOutcome: ResourceUseOutcome<string, int>.Returned { Exit: var original },
-                InnerException: var inner,
-            },
-        } && ReferenceEquals(original, useExit) && ReferenceEquals(inner, releaseFailure)).IsTrue();
+        await AssertPreservedUseOutcome(exit, useExit, releaseFailure);
     }
 
     /// <summary>解放の取り消し例外の欠陥としての保持</summary>
@@ -141,14 +117,24 @@ public sealed class ResourceReleaseReturnedContract
         var effect = fx.AcquireRelease(
             fx.Succeed("resource"),
             (_, _) => throw releaseFailure,
-            _ => Succeed(5));
+            _ => Succeed(5)
+        );
 
         var exit = await Run(effect, CancellationToken.None);
 
-        await Assert.That(exit is EffectExit<string, int>.Defected
-        {
-            Exception: ResourceReleaseException<string, int> { InnerException: var inner },
-        } && ReferenceEquals(inner, releaseFailure)).IsTrue();
+        await Assert
+            .That(
+                exit
+                    is EffectExit<string, int>.Defected
+                    {
+                        Exception: ResourceReleaseException<string, int>
+                        {
+                            InnerException: var inner
+                        },
+                    }
+                    && ReferenceEquals(inner, releaseFailure)
+            )
+            .IsTrue();
     }
 
     /// <summary>解放の成功後も同一インスタンスのまま返る使用の終了</summary>
@@ -173,13 +159,48 @@ public sealed class ResourceReleaseReturnedContract
                     releases++;
                     return ValueTask.CompletedTask;
                 },
-                _ => Return(useExit));
+                _ => Return(useExit)
+            );
 
-            var exit = await effect.Run(NoRequirements.Shared, EffectTestExecution.Deadline, CancellationToken.None);
+            var exit = await effect.Run(
+                NoRequirements.Shared,
+                EffectTestExecution.Deadline,
+                CancellationToken.None
+            );
 
             await Assert.That(ReferenceEquals(exit, useExit)).IsTrue();
             await Assert.That(releases).IsEqualTo(1);
         }
     }
 
+    /// <summary>使用の終了と解放の例外の同一 instance の保持</summary>
+    /// <param name="exit">資源利用の終了</param>
+    /// <param name="useExit">使用が返した元の終了</param>
+    /// <param name="releaseFailure">解放が送出した元の例外</param>
+    /// <returns>元の終了と例外の保持の確認完了</returns>
+    private static async Task AssertPreservedUseOutcome(
+        EffectExit<string, int> exit,
+        EffectExit<string, int> useExit,
+        Exception releaseFailure
+    )
+    {
+        await Assert
+            .That(
+                exit
+                    is EffectExit<string, int>.Defected
+                    {
+                        Exception: ResourceReleaseException<string, int>
+                        {
+                            UseOutcome: ResourceUseOutcome<string, int>.Returned
+                            {
+                                Exit: var original
+                            },
+                            InnerException: var inner,
+                        },
+                    }
+                    && ReferenceEquals(original, useExit)
+                    && ReferenceEquals(inner, releaseFailure)
+            )
+            .IsTrue();
+    }
 }

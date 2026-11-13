@@ -76,6 +76,7 @@ public sealed class Effsys014OperatorTests
             "Task.Delay(window - deadline, token)",
             "Task.Delay(window, token)",
             "Task.Delay(deadline.Remaining(clock) - TimeSpan.FromSeconds(1), token)",
-            "waiter + deadline.Remaining(clock)");
+            "waiter + deadline.Remaining(clock)"
+        );
     }
 }

@@ -9,7 +9,9 @@ internal static class PlatformMetadata
     /// <summary>プロセス内で再利用する不変の参照列</summary>
     /// <value>信頼済み platform assembly から一度だけ作る metadata 参照</value>
     internal static ImmutableArray<MetadataReference> References { get; } =
-        [.. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
+    [
+        .. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
             .Split(Path.PathSeparator)
-            .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))];
+            .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path)),
+    ];
 }

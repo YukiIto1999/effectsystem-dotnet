@@ -11,5 +11,6 @@ internal sealed class RecordingDeadlineDiagnostics : IDeadlineDiagnostics
     internal ConcurrentQueue<(Deadline Deadline, TimeSpan Overrun)> Overruns { get; } = new();
 
     /// <inheritdoc />
-    public void RecordOverrun(Deadline deadline, TimeSpan overrun) => Overruns.Enqueue((deadline, overrun));
+    public void RecordOverrun(Deadline deadline, TimeSpan overrun) =>
+        Overruns.Enqueue((deadline, overrun));
 }

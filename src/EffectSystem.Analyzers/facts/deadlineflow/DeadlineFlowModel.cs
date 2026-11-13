@@ -13,16 +13,22 @@ namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
 internal sealed class DeadlineFlowModel(DeadlineSymbols symbols)
 {
     /// <summary>記録した呼出し単位</summary>
-    private readonly ConcurrentDictionary<ISymbol, DeadlineUnit> _units = new(SymbolEqualityComparer.Default);
+    private readonly ConcurrentDictionary<ISymbol, DeadlineUnit> _units = new(
+        SymbolEqualityComparer.Default
+    );
 
     /// <summary>単位ごとの現在の要約</summary>
-    private readonly Dictionary<ISymbol, UnitSummary> _summaries = new(SymbolEqualityComparer.Default);
+    private readonly Dictionary<ISymbol, UnitSummary> _summaries = new(
+        SymbolEqualityComparer.Default
+    );
 
     /// <summary>Deadline 由来の遅延を書き込まれた field と property</summary>
     private readonly HashSet<ISymbol> _derivedMembers = new(SymbolEqualityComparer.Default);
 
     /// <summary>記録済みの呼出し元の delegate 実引数の重複排除</summary>
-    private readonly Dictionary<ISymbol, HashSet<IOperation>> _recordedCallSites = new(SymbolEqualityComparer.Default);
+    private readonly Dictionary<ISymbol, HashSet<IOperation>> _recordedCallSites = new(
+        SymbolEqualityComparer.Default
+    );
 
     /// <summary>直近の反復で member の由来か定義値が増えた真偽</summary>
     private bool _membersChanged;
@@ -63,7 +69,8 @@ internal sealed class DeadlineFlowModel(DeadlineSymbols symbols)
         var owners = context.Operation switch
         {
             IFieldInitializerOperation field => field.InitializedFields.Cast<ISymbol>(),
-            IPropertyInitializerOperation property => property.InitializedProperties.Cast<ISymbol>(),
+            IPropertyInitializerOperation property =>
+                property.InitializedProperties.Cast<ISymbol>(),
             _ => [],
         };
         foreach (var owner in owners)
@@ -73,8 +80,8 @@ internal sealed class DeadlineFlowModel(DeadlineSymbols symbols)
     /// <summary>記録した本体に含まれる入れ子の関数の単位としての登録</summary>
     internal void Prepare()
     {
-        var functions = _units.Values
-            .SelectMany(unit => unit.Operations())
+        var functions = _units
+            .Values.SelectMany(unit => unit.Operations())
             .Where(operation => operation is IAnonymousFunctionOperation or ILocalFunctionOperation)
             .ToList();
         foreach (var function in functions)
@@ -98,8 +105,7 @@ internal sealed class DeadlineFlowModel(DeadlineSymbols symbols)
                 _summaries[unit.Symbol] = summary;
                 changed = true;
             }
-        }
-        while (changed || _membersChanged);
+        } while (changed || _membersChanged);
     }
 
     /// <summary>symbol に対応する記録済みの単位の取得</summary>
@@ -118,7 +124,8 @@ internal sealed class DeadlineFlowModel(DeadlineSymbols symbols)
     /// <summary>member が Deadline 由来の遅延を保持する真偽の判定</summary>
     /// <param name="member">field か property</param>
     /// <returns>由来を持つ値が書き込まれていれば true</returns>
-    internal bool IsMemberDerived(ISymbol member) => _derivedMembers.Contains(member.OriginalDefinition);
+    internal bool IsMemberDerived(ISymbol member) =>
+        _derivedMembers.Contains(member.OriginalDefinition);
 
     /// <summary>member への書込みの由来の記録</summary>
     /// <param name="member">書き込まれる field か property</param>
@@ -155,7 +162,11 @@ internal sealed class DeadlineFlowModel(DeadlineSymbols symbols)
         switch (function)
         {
             case IAnonymousFunctionOperation anonymous:
-                _units[MethodBodyKey(anonymous.Symbol)] = new DeadlineUnit(anonymous.Symbol, [anonymous.Body], anonymous);
+                _units[MethodBodyKey(anonymous.Symbol)] = new DeadlineUnit(
+                    anonymous.Symbol,
+                    [anonymous.Body],
+                    anonymous
+                );
                 break;
             case ILocalFunctionOperation { Body: { } body } local:
                 _units[MethodBodyKey(local.Symbol)] = new DeadlineUnit(local.Symbol, [body], local);

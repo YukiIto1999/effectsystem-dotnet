@@ -1,8 +1,8 @@
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
-using static EffectSystem.Analyzers.Tests.DisciplineAnalyzerTestHarness;
 using static EffectSystem.Analyzers.Tests.Diagnostics.Effsys014.DeadlineAnalyzerSupport;
+using static EffectSystem.Analyzers.Tests.DisciplineAnalyzerTestHarness;
 
 namespace EffectSystem.Analyzers.Tests.Diagnostics.Effsys014;
 
@@ -14,7 +14,9 @@ public sealed class Effsys014OwnerTests
     [Test]
     public async Task Effsys014_allows_the_exact_runtime_notification_owner()
     {
-        var diagnostics = await RunAnalyzer(DeadlineApi, """
+        var diagnostics = await RunAnalyzer(
+            DeadlineApi,
+            """
             using System;
             using System.Threading;
 
@@ -42,10 +44,13 @@ public sealed class Effsys014OwnerTests
                     _timer!.Change(remaining > MaximumTimerSlice ? MaximumTimerSlice : remaining, Timeout.InfiniteTimeSpan);
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics);
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id is "EFFSYS014" or "EFFSYS015")).IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id is "EFFSYS014" or "EFFSYS015"))
+            .IsEqualTo(0);
     }
 
     /// <summary>owner の名前だけを借りた near miss と owner 内の無役割 helper の拒否</summary>
@@ -53,7 +58,9 @@ public sealed class Effsys014OwnerTests
     [Test]
     public async Task Effsys014_rejects_owner_near_misses_and_unlisted_roles_inside_the_owner()
     {
-        var diagnostics = await RunAnalyzer(DeadlineApi, """
+        var diagnostics = await RunAnalyzer(
+            DeadlineApi,
+            """
             using System;
             using System.Threading;
             using EffectSystem.Domain;
@@ -97,7 +104,8 @@ public sealed class Effsys014OwnerTests
                         _timer!.Change(_deadline.Remaining(_timeProvider), Timeout.InfiniteTimeSpan);
                 }
             }
-            """);
+            """
+        );
 
         await AssertSites(
             diagnostics,
@@ -107,7 +115,8 @@ public sealed class Effsys014OwnerTests
             "_timer!.Change(_deadline.Remaining(_timeProvider), Timeout.InfiniteTimeSpan)",
             "_timer!.Change(_deadline.Remaining(_timeProvider), Timeout.InfiniteTimeSpan)",
             "new CancellationTokenSource(_deadline.Remaining(_timeProvider))",
-            "_timer!.Change(_deadline.Remaining(_timeProvider), Timeout.InfiniteTimeSpan)");
+            "_timer!.Change(_deadline.Remaining(_timeProvider), Timeout.InfiniteTimeSpan)"
+        );
     }
 
     /// <summary>利用側 assembly が偽装した owner の拒否</summary>
@@ -115,7 +124,8 @@ public sealed class Effsys014OwnerTests
     [Test]
     public async Task Effsys014_rejects_the_owner_shape_in_consumer_assemblies()
     {
-        var diagnostics = await RunConsumer("""
+        var diagnostics = await RunConsumer(
+            """
             using System;
             using System.Threading;
 
@@ -130,11 +140,13 @@ public sealed class Effsys014OwnerTests
                 private void RearmOnce() =>
                     _timer!.Change(_deadline.Remaining(_timeProvider), Timeout.InfiniteTimeSpan);
             }
-            """);
+            """
+        );
 
         await AssertSites(
             diagnostics,
             "EFFSYS014",
-            "_timer!.Change(_deadline.Remaining(_timeProvider), Timeout.InfiniteTimeSpan)");
+            "_timer!.Change(_deadline.Remaining(_timeProvider), Timeout.InfiniteTimeSpan)"
+        );
     }
 }

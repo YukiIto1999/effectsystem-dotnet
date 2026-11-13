@@ -60,7 +60,8 @@ public sealed class Effsys011ConstructionTests
                             new ValueTask<EffectExit<string, int>>(new EffectExit<string, int>.Succeeded(1)));
                 }
             }
-            """);
+            """
+        );
 
         var diagnostic = diagnostics.Single(candidate => candidate.Id == "EFFSYS011");
         var source = await DiagnosticSourceAsync(diagnostic, CancellationToken.None);
@@ -71,7 +72,6 @@ public sealed class Effsys011ConstructionTests
     [Test]
     public async Task Effsys011_allows_effect_run_delegate_construction_in_test_assemblies()
     {
-
         var testDiagnostics = await RunAnalyzerWithEffectSystemReference(
             "Probe.Tests",
             """
@@ -86,7 +86,10 @@ public sealed class Effsys011ConstructionTests
                     new Effect<NoRequirements, string, int>((_, _, _) =>
                         new ValueTask<EffectExit<string, int>>(new EffectExit<string, int>.Succeeded(1)));
             }
-            """);
-        await Assert.That(testDiagnostics.Count(candidate => candidate.Id == "EFFSYS011")).IsEqualTo(0);
+            """
+        );
+        await Assert
+            .That(testDiagnostics.Count(candidate => candidate.Id == "EFFSYS011"))
+            .IsEqualTo(0);
     }
 }

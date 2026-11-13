@@ -10,9 +10,7 @@ internal static class FlowStateMerger
     /// <param name="first">先行する到達状態</param>
     /// <param name="second">後続する到達状態</param>
     /// <returns>重複値を除いた到達状態</returns>
-    internal static FlowState Merge(
-        FlowState first,
-        FlowState second)
+    internal static FlowState Merge(FlowState first, FlowState second)
     {
         if (!first.CanContinue)
             return second;
@@ -23,12 +21,12 @@ internal static class FlowStateMerger
         foreach (var candidate in second.Values)
         {
             var duplicate = false;
-            foreach (var existingSyntax in result.Select(
-                existing => existing.Syntax))
+            foreach (var existingSyntax in result.Select(existing => existing.Syntax))
             {
-                if (existingSyntax.SyntaxTree ==
-                        candidate.Syntax.SyntaxTree &&
-                    existingSyntax.Span == candidate.Syntax.Span)
+                if (
+                    existingSyntax.SyntaxTree == candidate.Syntax.SyntaxTree
+                    && existingSyntax.Span == candidate.Syntax.Span
+                )
                 {
                     duplicate = true;
                     break;
@@ -42,6 +40,7 @@ internal static class FlowStateMerger
         return new FlowState(
             result,
             canContinue: true,
-            incomingReaches: first.IncomingReaches || second.IncomingReaches);
+            incomingReaches: first.IncomingReaches || second.IncomingReaches
+        );
     }
 }

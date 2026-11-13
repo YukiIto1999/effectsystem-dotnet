@@ -72,6 +72,7 @@ public sealed class Effsys014FrameworkCallbackTests
             "EFFSYS014",
             "new CancellationTokenSource(deadline.Remaining(clock))",
             "new CancellationTokenSource(deadline.Remaining(clock))",
-            "new CancellationTokenSource(deadline.Remaining(clock))");
+            "new CancellationTokenSource(deadline.Remaining(clock))"
+        );
     }
 }

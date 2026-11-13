@@ -19,31 +19,58 @@ public sealed class DeadlineDiagnosticsContract
     [Arguments(1, true)]
     [Arguments(2, true)]
     public async Task A_throwing_sink_preserves_the_completed_exit_and_original_exception(
-        int outcome, bool throwCancellation)
+        int outcome,
+        bool throwCancellation
+    )
     {
         var clock = new ManualTimeProvider();
         var deadline = Deadline.FromBudget(clock, TimeSpan.FromSeconds(1));
         var completed = DeadlineOwnerFaultAssertions.TerminalExit(outcome);
-        Exception sinkFailure = throwCancellation ? new OperationCanceledException() : new InvalidOperationException();
+        Exception sinkFailure = throwCancellation
+            ? new OperationCanceledException()
+            : new InvalidOperationException();
         var diagnostics = new ThrowingDiagnostics(sinkFailure);
-        Effect<NoRequirements, string, int> effect = new((_, _, _) =>
-        {
-            clock.Advance(TimeSpan.FromSeconds(3));
-            return new ValueTask<EffectExit<string, int>>(completed);
-        });
-        var callbacks = 0;
-        var exit = await new EffectRuntime<NoRequirements>(NoRequirements.Shared, clock, diagnostics)
-            .Run(effect, deadline, _ => { callbacks++; return "expired"; }, CancellationToken.None);
-
-        await Assert.That(exit is EffectExit<string, int>.Defected
-        {
-            Exception: DeadlineDiagnosticsException<string, int>
+        Effect<NoRequirements, string, int> effect = new(
+            (_, _, _) =>
             {
-                CompletedExit: var original,
-                InnerException: var inner,
+                clock.Advance(TimeSpan.FromSeconds(3));
+                return new ValueTask<EffectExit<string, int>>(completed);
+            }
+        );
+        var callbacks = 0;
+        var exit = await new EffectRuntime<NoRequirements>(
+            NoRequirements.Shared,
+            clock,
+            diagnostics
+        ).Run(
+            effect,
+            deadline,
+            _ =>
+            {
+                callbacks++;
+                return "expired";
             },
-        } && ReferenceEquals(original, completed) && ReferenceEquals(inner, sinkFailure)).IsTrue();
-        await Assert.That(diagnostics.Overruns.Single()).IsEqualTo((deadline, TimeSpan.FromSeconds(2)));
+            CancellationToken.None
+        );
+
+        await Assert
+            .That(
+                exit
+                    is EffectExit<string, int>.Defected
+                    {
+                        Exception: DeadlineDiagnosticsException<string, int>
+                        {
+                            CompletedExit: var original,
+                            InnerException: var inner,
+                        },
+                    }
+                    && ReferenceEquals(original, completed)
+                    && ReferenceEquals(inner, sinkFailure)
+            )
+            .IsTrue();
+        await Assert
+            .That(diagnostics.Overruns.Single())
+            .IsEqualTo((deadline, TimeSpan.FromSeconds(2)));
         await Assert.That(callbacks).IsEqualTo(0);
     }
 
@@ -58,30 +85,56 @@ public sealed class DeadlineDiagnosticsContract
     [Arguments(0, true)]
     [Arguments(1, true)]
     [Arguments(2, true)]
-    public async Task A_throwing_completion_clock_preserves_the_completed_exit(int outcome, bool throwCancellation)
+    public async Task A_throwing_completion_clock_preserves_the_completed_exit(
+        int outcome,
+        bool throwCancellation
+    )
     {
         var clock = new ManualTimeProvider();
         var deadline = Deadline.FromBudget(clock, TimeSpan.FromSeconds(1));
         var completed = DeadlineOwnerFaultAssertions.TerminalExit(outcome);
-        Exception failure = throwCancellation ? new OperationCanceledException() : new InvalidOperationException("completion clock");
+        Exception failure = throwCancellation
+            ? new OperationCanceledException()
+            : new InvalidOperationException("completion clock");
         var diagnostics = new RecordingDeadlineDiagnostics();
-        Effect<NoRequirements, string, int> effect = new((_, _, _) =>
-        {
-            clock.ClockFailure = failure;
-            return new ValueTask<EffectExit<string, int>>(completed);
-        });
-        var mapped = 0;
-        var exit = await new EffectRuntime<NoRequirements>(NoRequirements.Shared, clock, diagnostics)
-            .Run(effect, deadline, _ => { mapped++; return "expired"; }, CancellationToken.None);
-
-        await Assert.That(exit is EffectExit<string, int>.Defected
-        {
-            Exception: DeadlineDiagnosticsException<string, int>
+        Effect<NoRequirements, string, int> effect = new(
+            (_, _, _) =>
             {
-                CompletedExit: var original,
-                InnerException: var inner,
+                clock.ClockFailure = failure;
+                return new ValueTask<EffectExit<string, int>>(completed);
+            }
+        );
+        var mapped = 0;
+        var exit = await new EffectRuntime<NoRequirements>(
+            NoRequirements.Shared,
+            clock,
+            diagnostics
+        ).Run(
+            effect,
+            deadline,
+            _ =>
+            {
+                mapped++;
+                return "expired";
             },
-        } && ReferenceEquals(original, completed) && ReferenceEquals(inner, failure)).IsTrue();
+            CancellationToken.None
+        );
+
+        await Assert
+            .That(
+                exit
+                    is EffectExit<string, int>.Defected
+                    {
+                        Exception: DeadlineDiagnosticsException<string, int>
+                        {
+                            CompletedExit: var original,
+                            InnerException: var inner,
+                        },
+                    }
+                    && ReferenceEquals(original, completed)
+                    && ReferenceEquals(inner, failure)
+            )
+            .IsTrue();
         await Assert.That(mapped).IsEqualTo(0);
         await Assert.That(diagnostics.Overruns.Count).IsEqualTo(0);
         await Assert.That(clock.Timers.Single().IsDisposed).IsTrue();

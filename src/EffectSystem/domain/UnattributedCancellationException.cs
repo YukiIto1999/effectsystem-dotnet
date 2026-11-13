@@ -7,7 +7,5 @@ public sealed class UnattributedCancellationException : Exception
     /// <summary>実行境界が帰属できなかった取り消しの記録</summary>
     /// <param name="cancellation">終了値だけの取り消しでは null となる元の送出例外</param>
     internal UnattributedCancellationException(OperationCanceledException? cancellation)
-        : base("取り消しの原因を実行境界へ帰属できない。", cancellation)
-    {
-    }
+        : base("取り消しの原因を実行境界へ帰属できない。", cancellation) { }
 }

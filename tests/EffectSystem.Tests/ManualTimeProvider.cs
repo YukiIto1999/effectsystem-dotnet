@@ -58,7 +58,12 @@ internal sealed partial class ManualTimeProvider : TimeProvider
 
     /// <inheritdoc />
     /// <exception cref="Exception">Configured original timer allocation failure</exception>
-    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+    public override ITimer CreateTimer(
+        TimerCallback callback,
+        object? state,
+        TimeSpan dueTime,
+        TimeSpan period
+    )
     {
         if (CreateFailure is { } failure)
             throw failure;
@@ -67,5 +72,4 @@ internal sealed partial class ManualTimeProvider : TimeProvider
         Timers.Add(timer);
         return timer;
     }
-
 }

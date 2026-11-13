@@ -10,6 +10,5 @@ public sealed class UninitializedEffectException : Exception
     /// <summary>未初期化の <c>Effect</c> が操作されたことを示す欠陥の構築</summary>
     internal UninitializedEffectException()
         : base("default(Effect) は実行できない。効果の生成には EffectContext の生成関数を用いる。")
-    {
-    }
+    { }
 }

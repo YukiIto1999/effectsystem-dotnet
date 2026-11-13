@@ -74,7 +74,8 @@ public sealed class Effsys014DelegateProvenanceTests
             diagnostics,
             "EFFSYS014",
             "Task.Delay(remaining(clock), token)",
-            "Task.Delay(_remaining!(clock), token)");
+            "Task.Delay(_remaining!(clock), token)"
+        );
     }
 
     /// <summary>helper の delegate 引数として渡した既知の Remaining の helper の戻り値を経た timeout への流入の判定</summary>
@@ -84,6 +85,10 @@ public sealed class Effsys014DelegateProvenanceTests
     {
         var diagnostics = await RunConsumer(HelperDelegateSource);
 
-        await AssertSites(diagnostics, "EFFSYS014", "Task.Delay(Invoke(deadline.Remaining, clock), token)");
+        await AssertSites(
+            diagnostics,
+            "EFFSYS014",
+            "Task.Delay(Invoke(deadline.Remaining, clock), token)"
+        );
     }
 }

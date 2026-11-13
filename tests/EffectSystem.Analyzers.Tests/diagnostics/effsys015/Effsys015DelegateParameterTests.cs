@@ -60,6 +60,7 @@ public sealed class Effsys015DelegateParameterTests
             "EFFSYS015",
             "Forward(() => Deadline.FromBudget(clock, TimeSpan.FromSeconds(1)), token)",
             "Rebuild(deadline.Remaining, clock, token)",
-            "Choose(() => Deadline.FromBudget(clock, TimeSpan.FromSeconds(1)))");
+            "Choose(() => Deadline.FromBudget(clock, TimeSpan.FromSeconds(1)))"
+        );
     }
 }

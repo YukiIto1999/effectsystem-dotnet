@@ -68,6 +68,7 @@ public sealed class Effsys015OperatorTests
             diagnostics,
             "EFFSYS015",
             "(Deadline)(Carrier)deadline",
-            "deadline - budget");
+            "deadline - budget"
+        );
     }
 }

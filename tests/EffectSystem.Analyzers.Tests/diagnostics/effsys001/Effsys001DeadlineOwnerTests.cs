@@ -12,7 +12,8 @@ public sealed class Effsys001DeadlineOwnerTests
     [Test]
     public async Task Effsys001_allows_exact_deadline_clock_and_timer_owners()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using System;
             using System.Threading;
 
@@ -43,17 +44,21 @@ public sealed class Effsys001DeadlineOwnerTests
                 private void RearmOnce() =>
                     _timer?.Change(TimeSpan.FromSeconds(1), Timeout.InfiniteTimeSpan);
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics);
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS010")).IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS010"))
+            .IsEqualTo(0);
     }
 
     /// <summary>同一 Domain 内の非所有者に対する時刻操作の拒否</summary>
     [Test]
     public async Task Effsys001_rejects_domain_time_provider_misuse_and_owner_near_misses()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using System;
             using System.Threading;
 
@@ -84,7 +89,8 @@ public sealed class Effsys001DeadlineOwnerTests
                     provider.CreateTimer(_ => { }, null, TimeSpan.Zero, Timeout.InfiniteTimeSpan);
                 internal static bool Rearm(ITimer timer) => timer.Change(TimeSpan.Zero, Timeout.InfiniteTimeSpan);
             }
-            """);
+            """
+        );
 
         await AssertCounts(diagnostics, ("EFFSYS001", 9));
     }
@@ -118,7 +124,8 @@ public sealed class Effsys001DeadlineOwnerTests
                 }
                 private void RearmOnce() => _timer?.Change(TimeSpan.Zero, Timeout.InfiniteTimeSpan);
             }
-            """);
+            """
+        );
 
         await AssertCounts(diagnostics, ("EFFSYS001", 4));
     }
@@ -127,7 +134,8 @@ public sealed class Effsys001DeadlineOwnerTests
     [Test]
     public async Task Effsys001_rejects_deferred_clock_reads_and_unowned_time_operations()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using System;
 
             namespace EffectSystem.Domain;
@@ -160,7 +168,8 @@ public sealed class Effsys001DeadlineOwnerTests
             {
                 internal static DateTimeOffset Read(CustomProvider provider) => provider.GetUtcNow();
             }
-            """);
+            """
+        );
 
         await AssertCounts(diagnostics, ("EFFSYS001", 5));
     }
@@ -170,7 +179,8 @@ public sealed class Effsys001DeadlineOwnerTests
     [Test]
     public async Task Effsys010_rejects_deadline_timer_storage_near_misses()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using System.Threading;
 
             namespace EffectSystem.Domain
@@ -189,8 +199,11 @@ public sealed class Effsys001DeadlineOwnerTests
                     private readonly ITimer? _timer;
                 }
             }
-            """);
+            """
+        );
 
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS010")).IsEqualTo(3);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS010"))
+            .IsEqualTo(3);
     }
 }

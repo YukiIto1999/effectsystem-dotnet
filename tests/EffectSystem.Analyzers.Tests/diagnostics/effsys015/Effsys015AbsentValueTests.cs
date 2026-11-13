@@ -104,6 +104,7 @@ public sealed class Effsys015AbsentValueTests
             "flag ? deadline : source()",
             "(Deadline)(object)other",
             "flag ? deadline : await pending",
-            "await Relay(pending)");
+            "await Relay(pending)"
+        );
     }
 }

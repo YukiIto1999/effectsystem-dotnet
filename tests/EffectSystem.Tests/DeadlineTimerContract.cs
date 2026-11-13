@@ -16,8 +16,13 @@ public sealed class DeadlineTimerContract
     public async Task A_budget_above_the_native_limit_rearms_one_timer_without_expiring_early()
     {
         var clock = new ManualTimeProvider();
-        var deadline = Deadline.FromBudget(clock, NativeSlice + NativeSlice + TimeSpan.FromSeconds(17));
-        var entered = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var deadline = Deadline.FromBudget(
+            clock,
+            NativeSlice + NativeSlice + TimeSpan.FromSeconds(17)
+        );
+        var entered = new TaskCompletionSource<CancellationToken>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
         var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var run = Start(clock, deadline, entered, finish);
         await ExecutionBarrier.WaitFor(entered.Task, run);
@@ -41,7 +46,9 @@ public sealed class DeadlineTimerContract
         await Assert.That(firstSlice).IsEqualTo(NativeSlice);
         await Assert.That(secondSlice).IsEqualTo(NativeSlice);
         await Assert.That(finalSlice).IsEqualTo(TimeSpan.FromSeconds(17));
-        await Assert.That(canceledAfterFirstSlice || canceledAfterSecondSlice || canceledBeforeDeadline).IsFalse();
+        await Assert
+            .That(canceledAfterFirstSlice || canceledAfterSecondSlice || canceledBeforeDeadline)
+            .IsFalse();
         await Assert.That(canceledAtDeadline).IsTrue();
         await Assert.That(exit is EffectExit<string, int>.Failed { Failure: "expired" }).IsTrue();
         await AssertSchedule(clock, timer);
@@ -52,11 +59,15 @@ public sealed class DeadlineTimerContract
     [Test]
     [Arguments(false)]
     [Arguments(true)]
-    public async Task Early_or_backward_clock_wakeups_do_not_cancel_before_the_absolute_deadline(bool moveBackward)
+    public async Task Early_or_backward_clock_wakeups_do_not_cancel_before_the_absolute_deadline(
+        bool moveBackward
+    )
     {
         var clock = new ManualTimeProvider();
         var deadline = Deadline.FromBudget(clock, TimeSpan.FromSeconds(10));
-        var entered = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var entered = new TaskCompletionSource<CancellationToken>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
         var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var run = Start(clock, deadline, entered, finish);
         await ExecutionBarrier.WaitFor(entered.Task, run);
@@ -87,7 +98,9 @@ public sealed class DeadlineTimerContract
     {
         var clock = new ManualTimeProvider();
         var deadline = new Deadline(DateTimeOffset.MaxValue);
-        var entered = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var entered = new TaskCompletionSource<CancellationToken>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
         var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var run = Start(clock, deadline, entered, finish);
         await ExecutionBarrier.WaitFor(entered.Task, run);
@@ -117,8 +130,11 @@ public sealed class DeadlineTimerContract
     /// <param name="finish">Completion barrier independent of cancellation</param>
     /// <returns>Runtime completion classified after the barrier</returns>
     private static Task<EffectExit<string, int>> Start(
-        ManualTimeProvider clock, Deadline deadline, TaskCompletionSource<CancellationToken> entered,
-        TaskCompletionSource finish)
+        ManualTimeProvider clock,
+        Deadline deadline,
+        TaskCompletionSource<CancellationToken> entered,
+        TaskCompletionSource finish
+    )
     {
         var effect = new EffectContext<NoRequirements, string>().Try(
             async (_, _, token) =>
@@ -128,23 +144,39 @@ public sealed class DeadlineTimerContract
                 token.ThrowIfCancellationRequested();
                 return 1;
             },
-            _ => throw new InvalidOperationException());
-        return new EffectRuntime<NoRequirements>(NoRequirements.Shared, clock, new RecordingDeadlineDiagnostics())
-            .Run(effect, deadline, _ => "expired", CancellationToken.None).AsTask();
+            _ => throw new InvalidOperationException()
+        );
+        return new EffectRuntime<NoRequirements>(
+            NoRequirements.Shared,
+            clock,
+            new RecordingDeadlineDiagnostics()
+        )
+            .Run(effect, deadline, _ => "expired", CancellationToken.None)
+            .AsTask();
     }
 
     /// <summary>One disposed timer with bounded nonrecurring schedules</summary>
     /// <param name="clock">Clock recording runtime timer creation</param>
     /// <param name="timer">Originally created timer instance</param>
     /// <returns>Completion of schedule assertions</returns>
-    private static async Task AssertSchedule(ManualTimeProvider clock, ManualTimeProvider.ManualTimer timer)
+    private static async Task AssertSchedule(
+        ManualTimeProvider clock,
+        ManualTimeProvider.ManualTimer timer
+    )
     {
         await Assert.That(clock.Timers.Count).IsEqualTo(1);
         await Assert.That(ReferenceEquals(clock.Timers[0], timer)).IsTrue();
         await Assert.That(timer.IsDisposed).IsTrue();
-        await Assert.That(timer.Schedules.All(schedule => schedule.Period == Timeout.InfiniteTimeSpan)).IsTrue();
-        await Assert.That(timer.Schedules.All(schedule =>
-            schedule.DueTime == Timeout.InfiniteTimeSpan ||
-            (schedule.DueTime >= TimeSpan.Zero && schedule.DueTime <= NativeSlice))).IsTrue();
+        await Assert
+            .That(timer.Schedules.All(schedule => schedule.Period == Timeout.InfiniteTimeSpan))
+            .IsTrue();
+        await Assert
+            .That(
+                timer.Schedules.All(schedule =>
+                    schedule.DueTime == Timeout.InfiniteTimeSpan
+                    || (schedule.DueTime >= TimeSpan.Zero && schedule.DueTime <= NativeSlice)
+                )
+            )
+            .IsTrue();
     }
 }

@@ -25,7 +25,11 @@ public sealed class DeadlineCompletionContract
     [Arguments(0, true, true)]
     [Arguments(1, true, true)]
     [Arguments(2, true, true)]
-    public async Task Terminal_exits_are_not_rewritten_by_late_cancellation(int outcome, bool cancelParent, bool overrun)
+    public async Task Terminal_exits_are_not_rewritten_by_late_cancellation(
+        int outcome,
+        bool cancelParent,
+        bool overrun
+    )
     {
         var clock = new ManualTimeProvider();
         var diagnostics = new RecordingDeadlineDiagnostics();
@@ -34,15 +38,27 @@ public sealed class DeadlineCompletionContract
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var expected = DeadlineOwnerFaultAssertions.TerminalExit(outcome);
-        Effect<NoRequirements, string, int> effect = new(async (_, _, _) =>
-        {
-            entered.SetResult();
-            await finish.Task.ConfigureAwait(false);
-            return expected;
-        });
+        Effect<NoRequirements, string, int> effect = new(
+            async (_, _, _) =>
+            {
+                entered.SetResult();
+                await finish.Task.ConfigureAwait(false);
+                return expected;
+            }
+        );
         var callbacks = 0;
         var run = new EffectRuntime<NoRequirements>(NoRequirements.Shared, clock, diagnostics)
-            .Run(effect, deadline, _ => { callbacks++; return "expired"; }, parent.Token).AsTask();
+            .Run(
+                effect,
+                deadline,
+                _ =>
+                {
+                    callbacks++;
+                    return "expired";
+                },
+                parent.Token
+            )
+            .AsTask();
         await ExecutionBarrier.WaitFor(entered.Task, run);
         if (overrun)
             clock.Advance(TimeSpan.FromSeconds(13));
@@ -57,7 +73,9 @@ public sealed class DeadlineCompletionContract
         await Assert.That(callbacks).IsEqualTo(0);
         await Assert.That(diagnostics.Overruns.Count).IsEqualTo(overrun ? 1 : 0);
         if (overrun)
-            await Assert.That(diagnostics.Overruns.Single()).IsEqualTo((deadline, TimeSpan.FromSeconds(3)));
+            await Assert
+                .That(diagnostics.Overruns.Single())
+                .IsEqualTo((deadline, TimeSpan.FromSeconds(3)));
         await Assert.That(clock.Timers.Count).IsEqualTo(1);
         await Assert.That(clock.Timers[0].IsDisposed).IsTrue();
     }
@@ -72,8 +90,20 @@ public sealed class DeadlineCompletionContract
         using var parent = new CancellationTokenSource();
         var effect = new EffectContext<NoRequirements, string>().Succeed(7);
         var callbacks = 0;
-        var exit = await new EffectRuntime<NoRequirements>(NoRequirements.Shared, clock, diagnostics)
-            .Run(effect, deadline, _ => { callbacks++; return "expired"; }, parent.Token);
+        var exit = await new EffectRuntime<NoRequirements>(
+            NoRequirements.Shared,
+            clock,
+            diagnostics
+        ).Run(
+            effect,
+            deadline,
+            _ =>
+            {
+                callbacks++;
+                return "expired";
+            },
+            parent.Token
+        );
         clock.Advance(TimeSpan.FromSeconds(15));
         await parent.CancelAsync();
 
@@ -96,13 +126,28 @@ public sealed class DeadlineCompletionContract
                 clock.SetUtcNow(ManualTimeProvider.Origin.AddSeconds(13));
                 return new ValueTask<int>(7);
             },
-            _ => throw new InvalidOperationException());
+            _ => throw new InvalidOperationException()
+        );
         var callbacks = 0;
-        var exit = await new EffectRuntime<NoRequirements>(NoRequirements.Shared, clock, diagnostics)
-            .Run(effect, deadline, _ => { callbacks++; return "expired"; }, CancellationToken.None);
+        var exit = await new EffectRuntime<NoRequirements>(
+            NoRequirements.Shared,
+            clock,
+            diagnostics
+        ).Run(
+            effect,
+            deadline,
+            _ =>
+            {
+                callbacks++;
+                return "expired";
+            },
+            CancellationToken.None
+        );
 
         await Assert.That(exit is EffectExit<string, int>.Succeeded { Value: 7 }).IsTrue();
         await Assert.That(callbacks).IsEqualTo(0);
-        await Assert.That(diagnostics.Overruns.Single()).IsEqualTo((deadline, TimeSpan.FromSeconds(3)));
+        await Assert
+            .That(diagnostics.Overruns.Single())
+            .IsEqualTo((deadline, TimeSpan.FromSeconds(3)));
     }
 }

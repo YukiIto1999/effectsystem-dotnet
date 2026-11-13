@@ -27,8 +27,8 @@ internal static class AnalyzerScope
     /// <param name="symbol">所属を調べるシンボル</param>
     /// <returns>EffectSystem アセンブリで定義されている場合は <c>true</c></returns>
     internal static bool IsEffectSystemDefinitionSymbol(ISymbol symbol) =>
-        symbol.ContainingAssembly?.Name == EffectSystemAssemblyName &&
-        NamespaceOf(symbol) == "EffectSystem.Domain";
+        symbol.ContainingAssembly?.Name == EffectSystemAssemblyName
+        && NamespaceOf(symbol) == "EffectSystem.Domain";
 
     /// <summary>診断を除外する test project の識別</summary>
     /// <param name="compilation">判定対象の compilation</param>
@@ -36,9 +36,9 @@ internal static class AnalyzerScope
     internal static bool IsTestProject(Compilation compilation)
     {
         var assemblyName = compilation.AssemblyName ?? string.Empty;
-        return assemblyName.IndexOf(".Tests", StringComparison.OrdinalIgnoreCase) >= 0 ||
-            assemblyName.EndsWith(".Test", StringComparison.OrdinalIgnoreCase) ||
-            assemblyName == "EffectSystem.Integration";
+        return assemblyName.IndexOf(".Tests", StringComparison.OrdinalIgnoreCase) >= 0
+            || assemblyName.EndsWith(".Test", StringComparison.OrdinalIgnoreCase)
+            || assemblyName == "EffectSystem.Integration";
     }
 
     /// <summary>純粋核として解析する名前空間の識別</summary>
@@ -94,6 +94,6 @@ internal static class AnalyzerScope
     /// <param name="containingNamespace">判定対象の名前空間</param>
     /// <returns>実行禁止層に属する名前空間なら true</returns>
     internal static bool IsLibsLayer(string containingNamespace) =>
-        IsPureCore(containingNamespace) ||
-        containingNamespace.IndexOf(".Infrastructure", StringComparison.Ordinal) >= 0;
+        IsPureCore(containingNamespace)
+        || containingNamespace.IndexOf(".Infrastructure", StringComparison.Ordinal) >= 0;
 }

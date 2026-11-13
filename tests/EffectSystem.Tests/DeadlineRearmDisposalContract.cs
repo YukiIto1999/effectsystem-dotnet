@@ -18,33 +18,39 @@ public sealed class DeadlineRearmDisposalContract
     {
         var clock = new ManualTimeProvider();
         var deadline = Deadline.FromBudget(clock, TimeSpan.FromSeconds(10));
-        var rearmEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var rearmEntered = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
         using var rearmRelease = new ManualResetEventSlim(false);
         var finish = new TaskCompletionSource<EffectExit<string, int>>();
-        var disposalRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var disposalRelease = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
         var completed = new EffectExit<string, int>.Succeeded(7);
         var wakeup = Task.CompletedTask;
-        Effect<NoRequirements, string, int> effect = new((_, _, _) =>
-        {
-            var timer = clock.Timers.Single();
-            timer.DisposeCompletion = disposalRelease.Task;
-            Action holdRearm = () =>
+        Effect<NoRequirements, string, int> effect = new(
+            (_, _, _) =>
             {
-                rearmEntered.TrySetResult();
-                if (!rearmRelease.Wait(TimeSpan.FromSeconds(30)))
-                    throw new TimeoutException();
-            };
-            if (blockClock)
-                clock.BeforeClockRead = holdRearm;
-            else
-                timer.BeforeChange = holdRearm;
-            wakeup = Task.Run(timer.FireEarly, CancellationToken.None);
-            return new ValueTask<EffectExit<string, int>>(finish.Task);
-        });
+                var timer = clock.Timers.Single();
+                timer.DisposeCompletion = disposalRelease.Task;
+                var holdRearm = BlockRearm(rearmEntered, rearmRelease);
+                if (blockClock)
+                    clock.BeforeClockRead = holdRearm;
+                else
+                    timer.BeforeChange = holdRearm;
+                wakeup = Task.Run(timer.FireEarly, CancellationToken.None);
+                return new ValueTask<EffectExit<string, int>>(finish.Task);
+            }
+        );
         try
         {
-            var run = new EffectRuntime<NoRequirements>(NoRequirements.Shared, clock, new RecordingDeadlineDiagnostics())
-                .Run(effect, deadline, _ => "expired", CancellationToken.None).AsTask();
+            var run = new EffectRuntime<NoRequirements>(
+                NoRequirements.Shared,
+                clock,
+                new RecordingDeadlineDiagnostics()
+            )
+                .Run(effect, deadline, _ => "expired", CancellationToken.None)
+                .AsTask();
             await ExecutionBarrier.WaitFor(rearmEntered.Task, run);
             finish.SetResult(completed);
             var timer = clock.Timers.Single();
@@ -70,4 +76,16 @@ public sealed class DeadlineRearmDisposalContract
             await wakeup;
         }
     }
+
+    /// <summary>Bounded synchronous rearm barrier</summary>
+    /// <param name="entered">Signal for entry into the blocked operation</param>
+    /// <param name="release">Explicit permission to finish the operation</param>
+    /// <returns>Callback blocking only after publishing its entry</returns>
+    private static Action BlockRearm(TaskCompletionSource entered, ManualResetEventSlim release) =>
+        () =>
+        {
+            entered.TrySetResult();
+            if (!release.Wait(TimeSpan.FromSeconds(30)))
+                throw new TimeoutException();
+        };
 }

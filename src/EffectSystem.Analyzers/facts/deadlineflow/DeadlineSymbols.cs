@@ -33,8 +33,12 @@ internal sealed class DeadlineSymbols
     /// <param name="type">判定する型</param>
     /// <returns><c>Nullable&lt;Deadline&gt;</c> なら true</returns>
     internal bool IsNullableDeadline(ITypeSymbol? type) =>
-        type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable &&
-        IsDeadline(nullable.TypeArguments[0]);
+        type
+            is INamedTypeSymbol
+            {
+                OriginalDefinition.SpecialType: SpecialType.System_Nullable_T
+            } nullable
+        && IsDeadline(nullable.TypeArguments[0]);
 
     /// <summary>型が運ぶ Deadline の値の形</summary>
     /// <param name="type">判定する型</param>
@@ -84,8 +88,9 @@ internal sealed class DeadlineSymbols
     /// <param name="type">判定する型</param>
     /// <returns><c>Task&lt;T&gt;</c> か <c>ValueTask&lt;T&gt;</c> で T が Deadline の値を運ぶなら true</returns>
     private bool IsDeadlineAwaitable(ITypeSymbol? type) =>
-        type is INamedTypeSymbol { IsGenericType: true, TypeArguments.Length: 1 } named &&
-        named.OriginalDefinition.ToDisplayString() is
-            "System.Threading.Tasks.Task<TResult>" or "System.Threading.Tasks.ValueTask<TResult>" &&
-        ShapeOf(named.TypeArguments[0]) != ParameterShape.Plain;
+        type is INamedTypeSymbol { IsGenericType: true, TypeArguments.Length: 1 } named
+        && named.OriginalDefinition.ToDisplayString()
+            is "System.Threading.Tasks.Task<TResult>"
+                or "System.Threading.Tasks.ValueTask<TResult>"
+        && ShapeOf(named.TypeArguments[0]) != ParameterShape.Plain;
 }

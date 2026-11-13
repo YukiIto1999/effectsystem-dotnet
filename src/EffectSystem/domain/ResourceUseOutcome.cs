@@ -13,13 +13,12 @@ namespace EffectSystem.Domain;
 public abstract record ResourceUseOutcome<TFailure, TValue>
 {
     /// <summary>定義済みの場合以外を派生させない基底の構築</summary>
-    private ResourceUseOutcome()
-    {
-    }
+    private ResourceUseOutcome() { }
 
     /// <summary>使用が終了を返したことを表す場合</summary>
     /// <param name="Exit">使用が返した終了の同一インスタンス</param>
-    public sealed record Returned(EffectExit<TFailure, TValue> Exit) : ResourceUseOutcome<TFailure, TValue>;
+    public sealed record Returned(EffectExit<TFailure, TValue> Exit)
+        : ResourceUseOutcome<TFailure, TValue>;
 
     /// <summary>使用が終了を返さず例外を送出したことを表す場合</summary>
     /// <param name="Exception">取り消し例外を含む使用例外の同一インスタンス</param>

@@ -32,7 +32,10 @@ internal sealed class ParentCancellationTrigger : IDisposable
         if (path is not (SynchronousPath or AsynchronousPath or TimerPath))
             throw new ArgumentOutOfRangeException(nameof(path));
         this.path = path;
-        source = path == TimerPath ? new CancellationTokenSource(TimerDelay, clock) : new CancellationTokenSource();
+        source =
+            path == TimerPath
+                ? new CancellationTokenSource(TimerDelay, clock)
+                : new CancellationTokenSource();
     }
 
     /// <summary>Parent cancellation notification supplied to the runtime</summary>
@@ -41,12 +44,13 @@ internal sealed class ParentCancellationTrigger : IDisposable
 
     /// <summary>Cancellation through the selected delivery path</summary>
     /// <returns>Original exception that reached the canceling caller or the timer callback boundary, otherwise null</returns>
-    internal Task<Exception?> Cancel() => path switch
-    {
-        AsynchronousPath => CancelAsynchronously(),
-        TimerPath => Task.FromResult(Capture(() => clock.Advance(TimerDelay))),
-        _ => Task.FromResult(Capture(source.Cancel)),
-    };
+    internal Task<Exception?> Cancel() =>
+        path switch
+        {
+            AsynchronousPath => CancelAsynchronously(),
+            TimerPath => Task.FromResult(Capture(() => clock.Advance(TimerDelay))),
+            _ => Task.FromResult(Capture(source.Cancel)),
+        };
 
     /// <summary>Synchronous cancellation observed at the caller boundary</summary>
     /// <param name="cancel">Synchronous cancellation delivery</param>

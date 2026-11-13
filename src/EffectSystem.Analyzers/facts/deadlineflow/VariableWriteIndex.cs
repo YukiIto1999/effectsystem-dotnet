@@ -30,13 +30,19 @@ internal sealed class VariableWriteIndex
     private sealed class RootWrites : OperationWalker
     {
         /// <summary>変数ごとの書込み</summary>
-        private readonly Dictionary<ISymbol, List<VariableWrite>> _writes = new(SymbolEqualityComparer.Default);
+        private readonly Dictionary<ISymbol, List<VariableWrite>> _writes = new(
+            SymbolEqualityComparer.Default
+        );
 
         /// <summary>ローカル変数を宣言した関数</summary>
-        private readonly Dictionary<ISymbol, IOperation?> _declaring = new(SymbolEqualityComparer.Default);
+        private readonly Dictionary<ISymbol, IOperation?> _declaring = new(
+            SymbolEqualityComparer.Default
+        );
 
         /// <summary>匿名関数と local function の symbol から operation への対応</summary>
-        private readonly Dictionary<ISymbol, IOperation> _functions = new(SymbolEqualityComparer.Default);
+        private readonly Dictionary<ISymbol, IOperation> _functions = new(
+            SymbolEqualityComparer.Default
+        );
 
         /// <summary>本体を一度だけ走査した書込みの作成</summary>
         /// <param name="root">走査する本体の起点</param>
@@ -113,8 +119,10 @@ internal sealed class VariableWriteIndex
         /// <inheritdoc />
         public override void VisitArgument(IArgumentOperation operation)
         {
-            if (operation.Parameter is { RefKind: RefKind.Ref or RefKind.Out } &&
-                VariableOf(operation.Value) is { } variable)
+            if (
+                operation.Parameter is { RefKind: RefKind.Ref or RefKind.Out }
+                && VariableOf(operation.Value) is { } variable
+            )
             {
                 Add(variable, new VariableWrite(null, operation, flowable: false));
             }
@@ -123,9 +131,16 @@ internal sealed class VariableWriteIndex
         }
 
         /// <inheritdoc />
-        public override void VisitDeconstructionAssignment(IDeconstructionAssignmentOperation operation)
+        public override void VisitDeconstructionAssignment(
+            IDeconstructionAssignmentOperation operation
+        )
         {
-            foreach (var variable in operation.Target.DescendantsAndSelf().Select(VariableOf).OfType<ISymbol>())
+            foreach (
+                var variable in operation
+                    .Target.DescendantsAndSelf()
+                    .Select(VariableOf)
+                    .OfType<ISymbol>()
+            )
                 Add(variable, new VariableWrite(null, operation, flowable: false));
 
             base.VisitDeconstructionAssignment(operation);
@@ -148,7 +163,9 @@ internal sealed class VariableWriteIndex
         private IOperation? DeclaringFunctionOf(ISymbol variable)
         {
             if (variable is IParameterSymbol parameter)
-                return _functions.TryGetValue(parameter.ContainingSymbol, out var function) ? function : null;
+                return _functions.TryGetValue(parameter.ContainingSymbol, out var function)
+                    ? function
+                    : null;
 
             return _declaring.TryGetValue(variable, out var declaring) ? declaring : null;
         }

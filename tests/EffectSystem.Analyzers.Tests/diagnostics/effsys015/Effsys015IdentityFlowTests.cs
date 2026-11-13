@@ -104,7 +104,14 @@ public sealed class Effsys015IdentityFlowTests
     {
         var diagnostics = await RunConsumer(ReassignedSource);
 
-        await AssertSites(diagnostics, "EFFSYS015", "overwritten", "maybeReplaced", "extended", "captured");
+        await AssertSites(
+            diagnostics,
+            "EFFSYS015",
+            "overwritten",
+            "maybeReplaced",
+            "extended",
+            "captured"
+        );
     }
 
     /// <summary>helper の戻り値の要約が示す同一性の保持と喪失</summary>

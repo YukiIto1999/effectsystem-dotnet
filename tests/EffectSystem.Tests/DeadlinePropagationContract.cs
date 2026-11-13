@@ -20,7 +20,10 @@ public sealed class DeadlinePropagationContract
             .Map(value => value + 10)
             .Bind(_ => Observe<NoRequirements, string>(clock, observed))
             .Select(value => value * 2)
-            .SelectMany(_ => Observe<NoRequirements, string>(clock, observed), (first, second) => first + second);
+            .SelectMany(
+                _ => Observe<NoRequirements, string>(clock, observed),
+                (first, second) => first + second
+            );
 
         var exit = await Run(effect, clock, deadline);
 
@@ -55,8 +58,10 @@ public sealed class DeadlinePropagationContract
         var deadline = Deadline.FromBudget(clock, TimeSpan.FromMinutes(1));
         var observed = new List<Deadline>();
         var effect = new EffectContext<Requirements, string>()
-            .Access(requirements => Observe<NoRequirements, string>(clock, observed)
-                .Map(value => value + requirements.Value))
+            .Access(requirements =>
+                Observe<NoRequirements, string>(clock, observed)
+                    .Map(value => value + requirements.Value)
+            )
             .Provide(new Requirements(7));
 
         var exit = await Run(effect, clock, deadline);
@@ -73,11 +78,15 @@ public sealed class DeadlinePropagationContract
         var deadline = Deadline.FromBudget(clock, TimeSpan.FromMinutes(1));
         var observed = new List<Deadline>();
         var effect = new EffectContext<NoRequirements, string>().Traverse(
-            [1, 2, 3], _ => Observe<NoRequirements, string>(clock, observed));
+            [1, 2, 3],
+            _ => Observe<NoRequirements, string>(clock, observed)
+        );
 
         var exit = await Run(effect, clock, deadline);
 
-        await Assert.That(exit is EffectExit<string, IReadOnlyList<int>>.Succeeded { Value: [1, 2, 3] }).IsTrue();
+        await Assert
+            .That(exit is EffectExit<string, IReadOnlyList<int>>.Succeeded { Value: [1, 2, 3] })
+            .IsTrue();
         await AssertDeadlines(observed, deadline, 3);
     }
 
@@ -104,7 +113,9 @@ public sealed class DeadlinePropagationContract
     /// <param name="observed">Original deadline observations in execution order</param>
     /// <returns>Effect returning its observation position</returns>
     private static Effect<TRequirements, TFailure, int> Observe<TRequirements, TFailure>(
-        ManualTimeProvider clock, List<Deadline> observed)
+        ManualTimeProvider clock,
+        List<Deadline> observed
+    )
         where TRequirements : IEffectRequirements =>
         new EffectContext<TRequirements, TFailure>().Try(
             (_, deadline, _) =>
@@ -113,7 +124,8 @@ public sealed class DeadlinePropagationContract
                 clock.Advance(TimeSpan.FromSeconds(1));
                 return new ValueTask<int>(observed.Count);
             },
-            _ => throw new InvalidOperationException());
+            _ => throw new InvalidOperationException()
+        );
 
     /// <summary>Composition execution under the original clock and deadline</summary>
     /// <typeparam name="TFailure">Composed failure type</typeparam>
@@ -123,9 +135,15 @@ public sealed class DeadlinePropagationContract
     /// <param name="deadline">Absolute execution deadline</param>
     /// <returns>Runtime classified completion</returns>
     private static ValueTask<EffectExit<TFailure, TValue>> Run<TFailure, TValue>(
-        Effect<NoRequirements, TFailure, TValue> effect, ManualTimeProvider clock, Deadline deadline) =>
-        new EffectRuntime<NoRequirements>(NoRequirements.Shared, clock, new RecordingDeadlineDiagnostics())
-            .Run(effect, deadline, _ => throw new InvalidOperationException(), CancellationToken.None);
+        Effect<NoRequirements, TFailure, TValue> effect,
+        ManualTimeProvider clock,
+        Deadline deadline
+    ) =>
+        new EffectRuntime<NoRequirements>(
+            NoRequirements.Shared,
+            clock,
+            new RecordingDeadlineDiagnostics()
+        ).Run(effect, deadline, _ => throw new InvalidOperationException(), CancellationToken.None);
 
     /// <summary>Exact original deadline at every expected observation</summary>
     /// <param name="observed">Recorded composition inputs</param>

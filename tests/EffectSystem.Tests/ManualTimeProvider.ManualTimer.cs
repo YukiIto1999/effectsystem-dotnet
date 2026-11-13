@@ -7,7 +7,11 @@ internal sealed partial class ManualTimeProvider
     /// <param name="clock">Clock supplying callback eligibility</param>
     /// <param name="callback">Runtime wakeup callback</param>
     /// <param name="state">Callback state supplied at creation</param>
-    internal sealed class ManualTimer(ManualTimeProvider clock, TimerCallback callback, object? state) : ITimer
+    internal sealed class ManualTimer(
+        ManualTimeProvider clock,
+        TimerCallback callback,
+        object? state
+    ) : ITimer
     {
         /// <summary>Schedule state synchronization</summary>
         private readonly object gate = new();
@@ -51,7 +55,8 @@ internal sealed partial class ManualTimeProvider
 
         /// <summary>Asynchronous disposal entry barrier</summary>
         /// <value>Signal before pending disposal work</value>
-        internal TaskCompletionSource DisposeStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource DisposeStarted { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         /// <inheritdoc />
         /// <exception cref="Exception">Configured original timer rearming failure</exception>

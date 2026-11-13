@@ -136,7 +136,8 @@ public sealed class Effsys014UnprovenBoundaryTests
             "new CancellationTokenSource(deadline.Remaining(clock))",
             "new CancellationTokenSource(deadline.Remaining(clock))",
             "new CancellationTokenSource(deadline.Remaining(clock))",
-            "new CancellationTokenSource(deadline.Remaining(clock))");
+            "new CancellationTokenSource(deadline.Remaining(clock))"
+        );
     }
 
     /// <summary>別 assembly の利用側コードの呼出しを持つ入口の fail-closed な扱い</summary>
@@ -146,7 +147,11 @@ public sealed class Effsys014UnprovenBoundaryTests
     {
         var diagnostics = await RunConsumerWithLibrary(VendorLibrarySource, ExternalUserCodeSource);
 
-        await AssertSites(diagnostics, "EFFSYS014", "new CancellationTokenSource(deadline.Remaining(clock))");
+        await AssertSites(
+            diagnostics,
+            "EFFSYS014",
+            "new CancellationTokenSource(deadline.Remaining(clock))"
+        );
     }
 
     /// <summary>callback を受けない framework 呼出しだけを持つ入口が境界の例外を保つ判定</summary>

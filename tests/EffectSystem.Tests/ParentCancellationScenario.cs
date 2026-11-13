@@ -6,10 +6,14 @@ namespace EffectSystem.Tests;
 internal sealed class ParentCancellationScenario : IDisposable
 {
     /// <summary>Signal after the effect registered its callback</summary>
-    private readonly TaskCompletionSource entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource entered = new(
+        TaskCreationOptions.RunContinuationsAsynchronously
+    );
 
     /// <summary>Completion gate for the effect</summary>
-    private readonly TaskCompletionSource finish = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource finish = new(
+        TaskCreationOptions.RunContinuationsAsynchronously
+    );
 
     /// <summary>Deadline failure mapping invocation count</summary>
     private int mapped;
@@ -67,16 +71,31 @@ internal sealed class ParentCancellationScenario : IDisposable
     /// <returns>Completion after the effect registered its callback</returns>
     internal async Task Start()
     {
-        Effect<NoRequirements, string, int> effect = new(async (_, _, token) =>
-        {
-            Notification.Register(token);
-            entered.SetResult();
-            await finish.Task.ConfigureAwait(false);
-            return Result;
-        });
-        run = new EffectRuntime<NoRequirements>(NoRequirements.Shared, Clock, new RecordingDeadlineDiagnostics())
-            .Run(effect, Deadline.FromBudget(Clock, TimeSpan.FromSeconds(10)),
-                _ => { Interlocked.Increment(ref mapped); return "expired"; }, Parent.Token).AsTask();
+        Effect<NoRequirements, string, int> effect = new(
+            async (_, _, token) =>
+            {
+                Notification.Register(token);
+                entered.SetResult();
+                await finish.Task.ConfigureAwait(false);
+                return Result;
+            }
+        );
+        run = new EffectRuntime<NoRequirements>(
+            NoRequirements.Shared,
+            Clock,
+            new RecordingDeadlineDiagnostics()
+        )
+            .Run(
+                effect,
+                Deadline.FromBudget(Clock, TimeSpan.FromSeconds(10)),
+                _ =>
+                {
+                    Interlocked.Increment(ref mapped);
+                    return "expired";
+                },
+                Parent.Token
+            )
+            .AsTask();
         await ExecutionBarrier.WaitFor(entered.Task, run).ConfigureAwait(false);
     }
 
@@ -86,7 +105,8 @@ internal sealed class ParentCancellationScenario : IDisposable
 
     /// <summary>Observation of the owner releasing its timer bounded by execution completion</summary>
     /// <returns>Completion after timer disposal started</returns>
-    internal Task WaitForTimerDisposal() => ExecutionBarrier.WaitFor(Timer.DisposeStarted.Task, Run);
+    internal Task WaitForTimerDisposal() =>
+        ExecutionBarrier.WaitFor(Timer.DisposeStarted.Task, Run);
 
     /// <summary>Completion of the effect with its original exit</summary>
     internal void Finish() => finish.SetResult();

@@ -21,9 +21,7 @@ public sealed partial record SequentialId
 public abstract record SequentialIdFailure
 {
     /// <summary>定義済みの失敗理由以外を派生させない基底の構築</summary>
-    private SequentialIdFailure()
-    {
-    }
+    private SequentialIdFailure() { }
 
     /// <summary>指定された値が <see cref="Guid.Empty"/> だったことを表す失敗理由</summary>
     public sealed record Empty : SequentialIdFailure;

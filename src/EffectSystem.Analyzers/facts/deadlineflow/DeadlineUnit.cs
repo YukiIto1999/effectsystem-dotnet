@@ -13,7 +13,8 @@ namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
 internal sealed class DeadlineUnit(
     ISymbol symbol,
     ImmutableArray<IOperation> roots,
-    IOperation? function)
+    IOperation? function
+)
 {
     /// <summary>単位を表す symbol</summary>
     /// <value>method・local function・匿名関数・field・property のいずれか</value>
@@ -35,8 +36,11 @@ internal sealed class DeadlineUnit(
     /// <summary>単位が宣言する引数の集合</summary>
     /// <value>呼出し側の実引数で置き換える引数の集合</value>
     internal ParameterSet OwnParameters { get; } =
-        (symbol is IMethodSymbol owner ? owner.Parameters : ImmutableArray<IParameterSymbol>.Empty)
-        .Aggregate(ParameterSet.Empty, (set, parameter) => set.Add(parameter));
+        (
+            symbol is IMethodSymbol owner
+                ? owner.Parameters
+                : ImmutableArray<IParameterSymbol>.Empty
+        ).Aggregate(ParameterSet.Empty, (set, parameter) => set.Add(parameter));
 
     /// <summary>入れ子の関数が単位かの判定</summary>
     /// <value>local function か匿名関数なら true</value>
@@ -44,5 +48,6 @@ internal sealed class DeadlineUnit(
 
     /// <summary>入れ子の関数を含む本体の全 operation</summary>
     /// <returns>評価順に並べた本体と全ての子孫</returns>
-    internal IEnumerable<IOperation> Operations() => Roots.SelectMany(root => root.DescendantsAndSelf());
+    internal IEnumerable<IOperation> Operations() =>
+        Roots.SelectMany(root => root.DescendantsAndSelf());
 }

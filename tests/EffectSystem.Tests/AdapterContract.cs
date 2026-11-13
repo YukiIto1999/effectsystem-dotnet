@@ -1,9 +1,9 @@
 using EffectSystem.Application;
 using EffectSystem.Infrastructure;
-using TypeModeling.Domain;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Domain;
 
 namespace EffectSystem.Tests;
 
@@ -32,8 +32,8 @@ public sealed class AdapterContract
 
         await Assert.That(actual.Value).IsNotEqualTo(Guid.Empty);
         await Assert.That(actual.Value.Version).IsEqualTo(7);
-        await Assert.That(
-            recreated.Value is Succeeded<SequentialId>(var value) &&
-            value == actual).IsTrue();
+        await Assert
+            .That(recreated.Value is Succeeded<SequentialId>(var value) && value == actual)
+            .IsTrue();
     }
 }

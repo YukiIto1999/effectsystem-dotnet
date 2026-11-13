@@ -13,9 +13,11 @@ internal static class DeadlineNotificationOwnerFacts
     /// <returns>EffectSystem assembly の所有者の固定された method と署名の操作との一致</returns>
     internal static bool IsOwnedInvocation(ISymbol symbol, IInvocationOperation invocation)
     {
-        if (symbol is not IMethodSymbol owner ||
-            !IsEffectSystemDefinitionSymbol(owner) ||
-            owner.Arity != 0)
+        if (
+            symbol is not IMethodSymbol owner
+            || !IsEffectSystemDefinitionSymbol(owner)
+            || owner.Arity != 0
+        )
         {
             return false;
         }
@@ -29,29 +31,48 @@ internal static class DeadlineNotificationOwnerFacts
         var target = invocation.TargetMethod;
         var ownerType = owner.ContainingType.ToDisplayString();
         var targetType = target.ContainingType.ToDisplayString();
-        if (ownerType == "EffectSystem.Domain.Deadline" &&
-            targetType == "System.TimeProvider" &&
-            target.Name == "GetUtcNow" &&
-            target.Parameters.Length == 0)
+        if (
+            ownerType == "EffectSystem.Domain.Deadline"
+            && targetType == "System.TimeProvider"
+            && target.Name == "GetUtcNow"
+            && target.Parameters.Length == 0
+        )
         {
-            return (owner is { Name: "FromBudget", IsStatic: true, Parameters.Length: 2 } &&
-                    owner.Parameters[0].Type.ToDisplayString() == "System.TimeProvider" &&
-                    owner.Parameters[1].Type.ToDisplayString() == "System.TimeSpan" &&
-                    owner.ReturnType.ToDisplayString() == "EffectSystem.Domain.Deadline") ||
-                (owner is { Name: "Remaining", IsStatic: false, Parameters.Length: 1 } &&
-                    owner.Parameters[0].Type.ToDisplayString() == "System.TimeProvider" &&
-                    owner.ReturnType.ToDisplayString() == "System.TimeSpan");
+            return (
+                    owner is { Name: "FromBudget", IsStatic: true, Parameters.Length: 2 }
+                    && owner.Parameters[0].Type.ToDisplayString() == "System.TimeProvider"
+                    && owner.Parameters[1].Type.ToDisplayString() == "System.TimeSpan"
+                    && owner.ReturnType.ToDisplayString() == "EffectSystem.Domain.Deadline"
+                )
+                || (
+                    owner is { Name: "Remaining", IsStatic: false, Parameters.Length: 1 }
+                    && owner.Parameters[0].Type.ToDisplayString() == "System.TimeProvider"
+                    && owner.ReturnType.ToDisplayString() == "System.TimeSpan"
+                );
         }
 
         if (ownerType != "EffectSystem.Domain.DeadlineCancellation")
             return false;
 
-        return (owner is { MethodKind: MethodKind.Constructor, Parameters.Length: 3 } &&
-                owner.Parameters[0].Type.ToDisplayString() == "EffectSystem.Domain.Deadline" &&
-                owner.Parameters[1].Type.ToDisplayString() == "System.TimeProvider" &&
-                owner.Parameters[2].Type.ToDisplayString() == "System.Threading.CancellationToken" &&
-                targetType == "System.TimeProvider" && target.Name == "CreateTimer") ||
-            (owner is { Name: "RearmOnce", IsStatic: false, ReturnsVoid: true, Parameters.Length: 0 } &&
-                targetType == "System.Threading.ITimer" && target.Name == "Change");
+        return (
+                owner is { MethodKind: MethodKind.Constructor, Parameters.Length: 3 }
+                && owner.Parameters[0].Type.ToDisplayString() == "EffectSystem.Domain.Deadline"
+                && owner.Parameters[1].Type.ToDisplayString() == "System.TimeProvider"
+                && owner.Parameters[2].Type.ToDisplayString()
+                    == "System.Threading.CancellationToken"
+                && targetType == "System.TimeProvider"
+                && target.Name == "CreateTimer"
+            )
+            || (
+                owner
+                    is {
+                        Name: "RearmOnce",
+                        IsStatic: false,
+                        ReturnsVoid: true,
+                        Parameters.Length: 0
+                    }
+                && targetType == "System.Threading.ITimer"
+                && target.Name == "Change"
+            );
     }
 }

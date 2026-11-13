@@ -6,7 +6,11 @@ namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
 /// <param name="method">呼び出される匿名関数・local function・method</param>
 /// <param name="instance">静的な method や匿名関数では <c>null</c> となる method group が束縛した受信側の式</param>
 /// <param name="frame">factory が返した target でなければ <c>null</c> となる target を返した factory の呼出し文脈</param>
-internal sealed class DelegateTarget(IMethodSymbol method, IOperation? instance, DelegateFrame? frame)
+internal sealed class DelegateTarget(
+    IMethodSymbol method,
+    IOperation? instance,
+    DelegateFrame? frame
+)
 {
     /// <summary>呼び出される method</summary>
     /// <value>匿名関数・local function・method group の method</value>

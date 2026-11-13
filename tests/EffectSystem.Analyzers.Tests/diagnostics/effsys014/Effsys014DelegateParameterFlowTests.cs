@@ -142,7 +142,8 @@ public sealed class Effsys014DelegateParameterFlowTests
             "Wait(deadline.Remaining, clock, token)",
             "Relay(deadline.Remaining, clock, token)",
             "WaitViaAlias(deadline.Remaining, clock, token)",
-            "WaitAdjusted(span => span, deadline.Remaining(clock), token)");
+            "WaitAdjusted(span => span, deadline.Remaining(clock), token)"
+        );
     }
 
     /// <summary>delegate 引数の結果と delegate 自体が helper の member への書込みを経て timeout へ届く流れの診断</summary>
@@ -156,7 +157,8 @@ public sealed class Effsys014DelegateParameterFlowTests
             diagnostics,
             "EFFSYS014",
             "Task.Delay(_delay, token)",
-            "Task.Delay(_remaining!(clock), token)");
+            "Task.Delay(_remaining!(clock), token)"
+        );
     }
 
     /// <summary>constructor に渡した delegate が型の状態として呼ばれて timeout へ届く流れの診断</summary>

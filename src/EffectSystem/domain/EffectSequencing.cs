@@ -12,21 +12,33 @@ public static class EffectSequencing
     /// <param name="bind">最初の成功値から次に実行する <c>Effect</c> を作る関数</param>
     /// <returns>最初の処理が失敗、例外、キャンセルで終了した場合は、その結果を引き継ぐ <c>Effect</c></returns>
     /// <exception cref="UninitializedEffectException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
-    public static Effect<TRequirements, TFailure, TResult> Bind<TRequirements, TFailure, TValue, TResult>(
+    public static Effect<TRequirements, TFailure, TResult> Bind<
+        TRequirements,
+        TFailure,
+        TValue,
+        TResult
+    >(
         this Effect<TRequirements, TFailure, TValue> effect,
-        Func<TValue, Effect<TRequirements, TFailure, TResult>> bind)
+        Func<TValue, Effect<TRequirements, TFailure, TResult>> bind
+    )
         where TRequirements : IEffectRequirements
     {
         var run = effect.RequireRun();
-        return new Effect<TRequirements, TFailure, TResult>(async (requirements, deadline, cancellationToken) =>
-        {
-            var exit = await run(requirements, deadline, cancellationToken).ConfigureAwait(false);
-            return exit is EffectExit<TFailure, TValue>.Succeeded succeeded
-                ? await bind(succeeded.Value).Run(requirements, deadline, cancellationToken).ConfigureAwait(false)
-                : EffectExitPropagation.PropagateNonSuccess<TFailure, TValue, TResult>(
-                    exit,
-                    "成功は失敗の伝播の対象でない。");
-        });
+        return new Effect<TRequirements, TFailure, TResult>(
+            async (requirements, deadline, cancellationToken) =>
+            {
+                var exit = await run(requirements, deadline, cancellationToken)
+                    .ConfigureAwait(false);
+                return exit is EffectExit<TFailure, TValue>.Succeeded succeeded
+                    ? await bind(succeeded.Value)
+                        .Run(requirements, deadline, cancellationToken)
+                        .ConfigureAwait(false)
+                    : EffectExitPropagation.PropagateNonSuccess<TFailure, TValue, TResult>(
+                        exit,
+                        "成功は失敗の伝播の対象でない。"
+                    );
+            }
+        );
     }
 
     /// <summary>LINQ クエリ式から <see cref="Bind{TRequirements, TFailure, TValue, TResult}"/> を使うための連結</summary>
@@ -39,10 +51,17 @@ public static class EffectSequencing
     /// <param name="bind">最初の成功値から次に実行する <c>Effect</c> を作る関数</param>
     /// <param name="project">元の値と中間の値から最終の値を作る関数</param>
     /// <returns>2 つの処理を順番に実行し、両方の成功値から最終値を作る <c>Effect</c></returns>
-    public static Effect<TRequirements, TFailure, TResult> SelectMany<TRequirements, TFailure, TValue, TIntermediate, TResult>(
+    public static Effect<TRequirements, TFailure, TResult> SelectMany<
+        TRequirements,
+        TFailure,
+        TValue,
+        TIntermediate,
+        TResult
+    >(
         this Effect<TRequirements, TFailure, TValue> effect,
         Func<TValue, Effect<TRequirements, TFailure, TIntermediate>> bind,
-        Func<TValue, TIntermediate, TResult> project)
+        Func<TValue, TIntermediate, TResult> project
+    )
         where TRequirements : IEffectRequirements =>
         effect.Bind(value => bind(value).Map(intermediate => project(value, intermediate)));
 
@@ -54,9 +73,15 @@ public static class EffectSequencing
     /// <param name="effect">先に実行する <c>Effect</c></param>
     /// <param name="other"><paramref name="effect"/> が成功した後に実行する <c>Effect</c></param>
     /// <returns>両方が成功した場合に、成功値を実行順の組で返す <c>Effect</c></returns>
-    public static Effect<TRequirements, TFailure, (TValue First, TOther Second)> Zip<TRequirements, TFailure, TValue, TOther>(
+    public static Effect<TRequirements, TFailure, (TValue First, TOther Second)> Zip<
+        TRequirements,
+        TFailure,
+        TValue,
+        TOther
+    >(
         this Effect<TRequirements, TFailure, TValue> effect,
-        Effect<TRequirements, TFailure, TOther> other)
+        Effect<TRequirements, TFailure, TOther> other
+    )
         where TRequirements : IEffectRequirements =>
         effect.Bind(first => other.Map(second => (first, second)));
 }

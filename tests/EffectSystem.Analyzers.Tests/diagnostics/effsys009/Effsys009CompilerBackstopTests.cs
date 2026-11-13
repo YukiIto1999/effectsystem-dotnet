@@ -16,7 +16,8 @@ public sealed class Effsys009CompilerBackstopTests
     [Test]
     public async Task Csharp_rejects_cross_requirements_execution_while_effect_is_boxed()
     {
-        var result = await RunAnalyzerAllowingCompilerErrors("""
+        var result = await RunAnalyzerAllowingCompilerErrors(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Composition;
@@ -37,15 +38,16 @@ public sealed class Effsys009CompilerBackstopTests
                     runtime.Run<string, int>(boxed, deadline, _ => "expired", cancellationToken);
                 }
             }
-            """);
+            """
+        );
 
         await Assert.That(result.CompilerDiagnostics.Length).IsEqualTo(1);
         await Assert.That(result.CompilerDiagnostics[0].Id).IsEqualTo("CS1503");
         var source = await DiagnosticSourceAsync(
             result.CompilerDiagnostics[0],
-            CancellationToken.None);
-        await Assert.That(source)
-            .IsEqualTo("boxed");
+            CancellationToken.None
+        );
+        await Assert.That(source).IsEqualTo("boxed");
         await AssertIds(result.AnalyzerDiagnostics);
     }
 }

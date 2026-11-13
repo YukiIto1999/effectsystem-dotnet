@@ -62,12 +62,14 @@ public sealed class Effsys012ImmutableValueTests
                     private static readonly SpoofClosed? _spoofClosed = null;
                 }
             }
-            """);
+            """
+        );
 
         var names = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS012")
-            .Select(diagnostic => diagnostic.Location.SourceTree!.GetText()
-                .ToString(diagnostic.Location.SourceSpan))
+            .Select(diagnostic =>
+                diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
+            )
             .Order()
             .ToArray();
         await Assert.That(names).IsEquivalentTo(["_builder", "_spoofClosed"]);

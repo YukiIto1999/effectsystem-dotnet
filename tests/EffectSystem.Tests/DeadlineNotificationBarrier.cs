@@ -12,7 +12,8 @@ internal sealed class DeadlineNotificationBarrier(Exception? failure) : IDisposa
 
     /// <summary>Callback entry barrier</summary>
     /// <value>Signal after the callback starts</value>
-    internal TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    internal TaskCompletionSource Entered { get; } =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>Callback completion gate</summary>
     /// <value>Permission for the callback to return or throw</value>

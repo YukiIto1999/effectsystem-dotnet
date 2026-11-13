@@ -15,9 +15,15 @@ public sealed class ParentCancellationNotificationContract
     [Arguments(ParentCancellationTrigger.SynchronousPath)]
     [Arguments(ParentCancellationTrigger.AsynchronousPath)]
     [Arguments(ParentCancellationTrigger.TimerPath)]
-    public async Task Parent_cancellation_keeps_the_effect_callback_fault_out_of_the_canceling_boundary(int path)
+    public async Task Parent_cancellation_keeps_the_effect_callback_fault_out_of_the_canceling_boundary(
+        int path
+    )
     {
-        using var scenario = new ParentCancellationScenario(path, new EffectExit<string, int>.Canceled(), false);
+        using var scenario = new ParentCancellationScenario(
+            path,
+            new EffectExit<string, int>.Canceled(),
+            false
+        );
         await scenario.Start();
 
         var parentFault = await scenario.Parent.Cancel();
@@ -47,10 +53,15 @@ public sealed class ParentCancellationNotificationContract
     [Arguments(1, ParentCancellationTrigger.TimerPath)]
     [Arguments(2, ParentCancellationTrigger.TimerPath)]
     public async Task Parent_cancellation_racing_completion_awaits_the_callback_and_keeps_the_completed_exit(
-        int outcome, int path)
+        int outcome,
+        int path
+    )
     {
         using var scenario = new ParentCancellationScenario(
-            path, DeadlineOwnerFaultAssertions.TerminalExit(outcome), true);
+            path,
+            DeadlineOwnerFaultAssertions.TerminalExit(outcome),
+            true
+        );
 
         var (parentFault, returnedBeforeNotification, exit) = await RaceCompletion(scenario, null);
 
@@ -72,12 +83,21 @@ public sealed class ParentCancellationNotificationContract
     public async Task Parent_notification_and_timer_disposal_faults_are_both_retained(int path)
     {
         var disposalFault = new InvalidOperationException("disposal");
-        using var scenario = new ParentCancellationScenario(path, new EffectExit<string, int>.Succeeded(7), true);
+        using var scenario = new ParentCancellationScenario(
+            path,
+            new EffectExit<string, int>.Succeeded(7),
+            true
+        );
 
         var (parentFault, _, exit) = await RaceCompletion(scenario, disposalFault);
 
         await Assert.That(parentFault).IsNull();
-        await DeadlineOwnerFaultAssertions.Preserves(exit, scenario.Result, scenario.Sentinel, disposalFault);
+        await DeadlineOwnerFaultAssertions.Preserves(
+            exit,
+            scenario.Result,
+            scenario.Sentinel,
+            disposalFault
+        );
         await Assert.That(scenario.Notification.Calls).IsEqualTo(1);
         await Assert.That(scenario.Timer.IsDisposed).IsTrue();
     }
@@ -89,10 +109,18 @@ public sealed class ParentCancellationNotificationContract
     [Arguments(ParentCancellationTrigger.SynchronousPath)]
     [Arguments(ParentCancellationTrigger.AsynchronousPath)]
     [Arguments(ParentCancellationTrigger.TimerPath)]
-    public async Task Parent_cancellation_after_teardown_began_does_not_notify_the_completed_effect(int path)
+    public async Task Parent_cancellation_after_teardown_began_does_not_notify_the_completed_effect(
+        int path
+    )
     {
-        using var scenario = new ParentCancellationScenario(path, new EffectExit<string, int>.Succeeded(7), false);
-        var teardownGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var scenario = new ParentCancellationScenario(
+            path,
+            new EffectExit<string, int>.Succeeded(7),
+            false
+        );
+        var teardownGate = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
         await scenario.Start();
         scenario.Timer.DisposeCompletion = teardownGate.Task;
         scenario.Finish();
@@ -114,10 +142,15 @@ public sealed class ParentCancellationNotificationContract
     [Test]
     [Arguments(false)]
     [Arguments(true)]
-    public async Task Parent_and_deadline_cancellation_notify_the_effect_callback_once(bool parentFirst)
+    public async Task Parent_and_deadline_cancellation_notify_the_effect_callback_once(
+        bool parentFirst
+    )
     {
         using var scenario = new ParentCancellationScenario(
-            ParentCancellationTrigger.SynchronousPath, new EffectExit<string, int>.Canceled(), false);
+            ParentCancellationTrigger.SynchronousPath,
+            new EffectExit<string, int>.Canceled(),
+            false
+        );
         await scenario.Start();
 
         Exception? parentFault;
@@ -147,8 +180,11 @@ public sealed class ParentCancellationNotificationContract
     /// <param name="scenario">Scenario whose effect callback is held</param>
     /// <param name="disposalFault">Optional original timer disposal exception</param>
     /// <returns>Parent boundary fault, early return observation, and the exit after the callback was released</returns>
-    private static async Task<(Exception? ParentFault, bool ReturnedBeforeNotification, EffectExit<string, int> Exit)>
-        RaceCompletion(ParentCancellationScenario scenario, Exception? disposalFault)
+    private static async Task<(
+        Exception? ParentFault,
+        bool ReturnedBeforeNotification,
+        EffectExit<string, int> Exit
+    )> RaceCompletion(ParentCancellationScenario scenario, Exception? disposalFault)
     {
         await scenario.Start();
         scenario.Timer.DisposeFailure = disposalFault;

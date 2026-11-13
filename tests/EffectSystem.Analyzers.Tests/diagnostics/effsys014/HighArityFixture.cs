@@ -13,12 +13,19 @@ internal static class HighArityFixture
     /// <param name="targetType">追跡対象の引数の型</param>
     /// <returns>引数名 <c>tracked</c> を追跡対象とし他は int の引数宣言列</returns>
     internal static string Parameters(string targetType) =>
-        string.Join(", ", Enumerable.Range(0, Arity).Select(
-            index => index == Target ? $"{targetType} tracked" : $"int filler{index}"));
+        string.Join(
+            ", ",
+            Enumerable
+                .Range(0, Arity)
+                .Select(index => index == Target ? $"{targetType} tracked" : $"int filler{index}")
+        );
 
     /// <summary>追跡対象の引数だけに式を渡し他は 0 を渡す呼出しの実引数列</summary>
     /// <param name="target">追跡対象の引数へ渡す式</param>
     /// <returns>全ての引数を位置で渡す実引数列</returns>
     internal static string Arguments(string target) =>
-        string.Join(", ", Enumerable.Range(0, Arity).Select(index => index == Target ? target : "0"));
+        string.Join(
+            ", ",
+            Enumerable.Range(0, Arity).Select(index => index == Target ? target : "0")
+        );
 }

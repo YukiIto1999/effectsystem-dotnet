@@ -11,7 +11,8 @@ public sealed class Effsys014IndirectionTests
     [Test]
     public async Task Effsys014_tracks_helper_arguments_return_values_and_field_writes()
     {
-        var diagnostics = await RunConsumer("""
+        var diagnostics = await RunConsumer(
+            """
             using System;
             using System.Threading;
             using System.Threading.Tasks;
@@ -41,14 +42,16 @@ public sealed class Effsys014IndirectionTests
 
                 private static TimeSpan Remainder(Deadline deadline, TimeProvider clock) => deadline.Remaining(clock);
             }
-            """);
+            """
+        );
 
         await AssertSites(
             diagnostics,
             "EFFSYS014",
             "Pause(deadline.Remaining(clock), token)",
             "Task.Delay(Remainder(deadline, clock), token)",
-            "Task.Delay(_stored, token)");
+            "Task.Delay(_stored, token)"
+        );
     }
 
     /// <summary>再帰と相互再帰の helper を経た遅延の追跡と、呼出しごとの独立した遅延の非発火</summary>
@@ -56,7 +59,8 @@ public sealed class Effsys014IndirectionTests
     [Test]
     public async Task Effsys014_summarizes_recursive_helpers_per_call_without_a_cutoff()
     {
-        var diagnostics = await RunConsumer("""
+        var diagnostics = await RunConsumer(
+            """
             using System;
             using System.Threading;
             using System.Threading.Tasks;
@@ -83,12 +87,14 @@ public sealed class Effsys014IndirectionTests
                 private static TimeSpan Pong(TimeSpan value, int depth) =>
                     depth == 0 ? value : Ping(value, depth - 1);
             }
-            """);
+            """
+        );
 
         await AssertSites(
             diagnostics,
             "EFFSYS014",
             "Task.Delay(Countdown(deadline.Remaining(clock), 3), token)",
-            "Task.Delay(Ping(deadline.Remaining(clock), 4), token)");
+            "Task.Delay(Ping(deadline.Remaining(clock), 4), token)"
+        );
     }
 }

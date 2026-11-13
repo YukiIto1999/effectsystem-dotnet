@@ -9,12 +9,23 @@ public readonly struct Effect<TRequirements, TFailure, TValue>
     where TRequirements : IEffectRequirements
 {
     /// <summary>実行文脈を受け取る遅延処理</summary>
-    private readonly Func<TRequirements, Deadline, CancellationToken, ValueTask<EffectExit<TFailure, TValue>>>? _run;
+    private readonly Func<
+        TRequirements,
+        Deadline,
+        CancellationToken,
+        ValueTask<EffectExit<TFailure, TValue>>
+    >? _run;
 
     /// <summary>実行時に呼び出す関数の保持</summary>
     /// <param name="run">絶対期限を下流へ渡す遅延処理</param>
-    internal Effect(Func<TRequirements, Deadline, CancellationToken, ValueTask<EffectExit<TFailure, TValue>>> run) =>
-        _run = run;
+    internal Effect(
+        Func<
+            TRequirements,
+            Deadline,
+            CancellationToken,
+            ValueTask<EffectExit<TFailure, TValue>>
+        > run
+    ) => _run = run;
 
     /// <summary>指定された依存関係を使った処理の実行</summary>
     /// <param name="requirements">処理に渡す依存関係</param>
@@ -26,7 +37,8 @@ public readonly struct Effect<TRequirements, TFailure, TValue>
     internal ValueTask<EffectExit<TFailure, TValue>> Run(
         TRequirements requirements,
         Deadline deadline,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var run = RequireRun();
         cancellationToken.ThrowIfCancellationRequested();
@@ -36,6 +48,10 @@ public readonly struct Effect<TRequirements, TFailure, TValue>
     /// <summary>構築時に設定された実行関数の取得</summary>
     /// <returns>構築時に設定された実行関数</returns>
     /// <exception cref="UninitializedEffectException"><c>default(Effect)</c> など、実行関数が設定されていない値を操作した場合</exception>
-    internal Func<TRequirements, Deadline, CancellationToken, ValueTask<EffectExit<TFailure, TValue>>> RequireRun() =>
-        _run ?? throw new UninitializedEffectException();
+    internal Func<
+        TRequirements,
+        Deadline,
+        CancellationToken,
+        ValueTask<EffectExit<TFailure, TValue>>
+    > RequireRun() => _run ?? throw new UninitializedEffectException();
 }

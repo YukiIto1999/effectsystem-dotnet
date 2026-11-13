@@ -20,15 +20,16 @@ internal static class FrameworkCallFacts
         "System.Int64",
         "System.UInt32",
         "System.Double",
-        "System.Decimal");
+        "System.Decimal"
+    );
 
     /// <summary>型が値の演算だけを行う framework の型の判定</summary>
     /// <param name="type">判定する型</param>
     /// <returns>framework の値型か演算型なら true</returns>
     internal static bool IsValueType(ITypeSymbol? type) =>
-        type is not null &&
-        FrameworkAssemblies.IsFramework(type.ContainingAssembly) &&
-        ValueTypes.Contains(type.OriginalDefinition.ToDisplayString());
+        type is not null
+        && FrameworkAssemblies.IsFramework(type.ContainingAssembly)
+        && ValueTypes.Contains(type.OriginalDefinition.ToDisplayString());
 
     /// <summary>型が <c>Nullable&lt;T&gt;</c> の判定</summary>
     /// <param name="type">判定する型</param>

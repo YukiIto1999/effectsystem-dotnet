@@ -16,9 +16,18 @@ public sealed class ResourceReleaseBasicContract
         var releases = 0;
         var effect = fx.AcquireRelease(
             fx.Succeed("resource"),
-            (_, _) => { releases++; return ValueTask.CompletedTask; },
-            _ => fx.Succeed(5));
-        var exit = await EffectTestExecution.Run(effect, NoRequirements.Shared, CancellationToken.None);
+            (_, _) =>
+            {
+                releases++;
+                return ValueTask.CompletedTask;
+            },
+            _ => fx.Succeed(5)
+        );
+        var exit = await EffectTestExecution.Run(
+            effect,
+            NoRequirements.Shared,
+            CancellationToken.None
+        );
         await Assert.That(exit is EffectExit<string, int>.Succeeded { Value: 5 }).IsTrue();
         await Assert.That(releases).IsEqualTo(1);
     }
@@ -31,10 +40,21 @@ public sealed class ResourceReleaseBasicContract
         var releases = 0;
         var effect = fx.AcquireRelease(
             fx.Succeed("resource"),
-            (_, _) => { releases++; return ValueTask.CompletedTask; },
-            _ => fx.Fail<int>("use-failed"));
-        var exit = await EffectTestExecution.Run(effect, NoRequirements.Shared, CancellationToken.None);
-        await Assert.That(exit is EffectExit<string, int>.Failed { Failure: "use-failed" }).IsTrue();
+            (_, _) =>
+            {
+                releases++;
+                return ValueTask.CompletedTask;
+            },
+            _ => fx.Fail<int>("use-failed")
+        );
+        var exit = await EffectTestExecution.Run(
+            effect,
+            NoRequirements.Shared,
+            CancellationToken.None
+        );
+        await Assert
+            .That(exit is EffectExit<string, int>.Failed { Failure: "use-failed" })
+            .IsTrue();
         await Assert.That(releases).IsEqualTo(1);
     }
 
@@ -47,15 +67,22 @@ public sealed class ResourceReleaseBasicContract
         var releases = 0;
         var effect = fx.AcquireRelease(
             fx.Succeed("resource"),
-            (_, _) => { releases++; return ValueTask.CompletedTask; },
-            _ => fx.Try<int>(
-                (_, _, token) =>
-                {
-                    parent.Cancel();
-                    token.ThrowIfCancellationRequested();
-                    return new ValueTask<int>(1);
-                },
-                _ => throw new InvalidOperationException()));
+            (_, _) =>
+            {
+                releases++;
+                return ValueTask.CompletedTask;
+            },
+            _ =>
+                fx.Try<int>(
+                    (_, _, token) =>
+                    {
+                        parent.Cancel();
+                        token.ThrowIfCancellationRequested();
+                        return new ValueTask<int>(1);
+                    },
+                    _ => throw new InvalidOperationException()
+                )
+        );
         var exit = await EffectTestExecution.Run(effect, NoRequirements.Shared, parent.Token);
         await Assert.That(exit is EffectExit<string, int>.Canceled).IsTrue();
         await Assert.That(releases).IsEqualTo(1);
@@ -69,10 +96,21 @@ public sealed class ResourceReleaseBasicContract
         var releases = 0;
         var effect = fx.AcquireRelease(
             fx.Fail<string>("acquire-failed"),
-            (_, _) => { releases++; return ValueTask.CompletedTask; },
-            _ => fx.Succeed(1));
-        var exit = await EffectTestExecution.Run(effect, NoRequirements.Shared, CancellationToken.None);
-        await Assert.That(exit is EffectExit<string, int>.Failed { Failure: "acquire-failed" }).IsTrue();
+            (_, _) =>
+            {
+                releases++;
+                return ValueTask.CompletedTask;
+            },
+            _ => fx.Succeed(1)
+        );
+        var exit = await EffectTestExecution.Run(
+            effect,
+            NoRequirements.Shared,
+            CancellationToken.None
+        );
+        await Assert
+            .That(exit is EffectExit<string, int>.Failed { Failure: "acquire-failed" })
+            .IsTrue();
         await Assert.That(releases).IsEqualTo(0);
     }
 }

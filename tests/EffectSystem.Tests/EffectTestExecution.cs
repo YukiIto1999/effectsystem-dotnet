@@ -20,8 +20,12 @@ internal static class EffectTestExecution
     internal static ValueTask<EffectExit<TFailure, TValue>> Run<TRequirements, TFailure, TValue>(
         Effect<TRequirements, TFailure, TValue> effect,
         TRequirements requirements,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
         where TRequirements : IEffectRequirements =>
-        new EffectRuntime<TRequirements>(requirements, new ManualTimeProvider(), new RecordingDeadlineDiagnostics())
-            .Run(effect, Deadline, _ => throw new InvalidOperationException(), cancellationToken);
+        new EffectRuntime<TRequirements>(
+            requirements,
+            new ManualTimeProvider(),
+            new RecordingDeadlineDiagnostics()
+        ).Run(effect, Deadline, _ => throw new InvalidOperationException(), cancellationToken);
 }

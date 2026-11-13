@@ -13,7 +13,8 @@ public sealed class Effsys015ForwardingTests
     [Test]
     public async Task Effsys015_allows_the_same_deadline_through_aliases_conditionals_delegates_and_boundaries()
     {
-        var diagnostics = await RunConsumer("""
+        var diagnostics = await RunConsumer(
+            """
             using System;
             using System.Threading;
             using System.Threading.Tasks;
@@ -52,9 +53,12 @@ public sealed class Effsys015ForwardingTests
 
                 private static Task Next(Deadline deadline, CancellationToken token) => Task.CompletedTask;
             }
-            """);
+            """
+        );
 
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id is "EFFSYS014" or "EFFSYS015")).IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id is "EFFSYS014" or "EFFSYS015"))
+            .IsEqualTo(0);
     }
 
     /// <summary>再構築、新規生成、default、with、別の Deadline への置換に対する診断</summary>
@@ -62,7 +66,8 @@ public sealed class Effsys015ForwardingTests
     [Test]
     public async Task Effsys015_rejects_replacing_the_incoming_deadline_in_a_downstream_argument()
     {
-        var diagnostics = await RunConsumer("""
+        var diagnostics = await RunConsumer(
+            """
             using System;
             using System.Threading;
             using System.Threading.Tasks;
@@ -100,7 +105,8 @@ public sealed class Effsys015ForwardingTests
 
                 private static Task Next(Deadline deadline, CancellationToken token) => Task.CompletedTask;
             }
-            """);
+            """
+        );
 
         await AssertSites(
             diagnostics,
@@ -112,7 +118,8 @@ public sealed class Effsys015ForwardingTests
             "deadline with { At = deadline.At.AddSeconds(-1) }",
             "_stored",
             "Fixed(clock)",
-            "Deadline.FromBudget(clock, TimeSpan.FromSeconds(1))");
+            "Deadline.FromBudget(clock, TimeSpan.FromSeconds(1))"
+        );
     }
 
     /// <summary>相対時間へ落として helper と既知の delegate で再構築する経路に対する診断</summary>
@@ -120,7 +127,8 @@ public sealed class Effsys015ForwardingTests
     [Test]
     public async Task Effsys015_follows_relative_durations_into_source_visible_helpers_and_delegates()
     {
-        var diagnostics = await RunConsumer("""
+        var diagnostics = await RunConsumer(
+            """
             using System;
             using System.Threading;
             using System.Threading.Tasks;
@@ -147,12 +155,14 @@ public sealed class Effsys015ForwardingTests
 
                 private static Task Next(Deadline deadline, CancellationToken token) => Task.CompletedTask;
             }
-            """);
+            """
+        );
 
         await AssertSites(
             diagnostics,
             "EFFSYS015",
             "Rebuild(deadline.Remaining(clock), clock, token)",
-            "Degrade(deadline.Remaining(clock), clock, token)");
+            "Degrade(deadline.Remaining(clock), clock, token)"
+        );
     }
 }

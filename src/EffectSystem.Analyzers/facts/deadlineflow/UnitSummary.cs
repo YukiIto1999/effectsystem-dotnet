@@ -15,16 +15,19 @@ internal sealed class UnitSummary(
     FlowValue returned,
     FlowValue sink,
     FlowValue replacement,
-    IReadOnlyDictionary<ISymbol, FlowValue> memberWrites)
+    IReadOnlyDictionary<ISymbol, FlowValue> memberWrites
+)
 {
     /// <summary>何も流れない要約</summary>
     /// <value>固定点計算の初期値</value>
-    internal static UnitSummary Empty { get; } = new(
-        ParameterSet.Empty,
-        FlowValue.None,
-        FlowValue.None,
-        FlowValue.None,
-        new Dictionary<ISymbol, FlowValue>(SymbolEqualityComparer.Default));
+    internal static UnitSummary Empty { get; } =
+        new(
+            ParameterSet.Empty,
+            FlowValue.None,
+            FlowValue.None,
+            FlowValue.None,
+            new Dictionary<ISymbol, FlowValue>(SymbolEqualityComparer.Default)
+        );
 
     /// <summary>呼出し先自身の引数</summary>
     /// <value>実引数で置き換える引数の集合</value>
@@ -49,21 +52,27 @@ internal sealed class UnitSummary(
     /// <summary>framework の timeout 生成面を表す要約</summary>
     /// <param name="durations">遅延を受ける framework の引数</param>
     /// <returns>遅延を受ける引数だけが timeout の生成へ流れる要約</returns>
-    internal static UnitSummary ForTimeoutSink(ParameterSet durations) => new(
-        durations,
-        FlowValue.None,
-        FlowValue.None with { Depends = durations },
-        FlowValue.None,
-        Empty.MemberWrites);
+    internal static UnitSummary ForTimeoutSink(ParameterSet durations) =>
+        new(
+            durations,
+            FlowValue.None,
+            FlowValue.None with
+            {
+                Depends = durations,
+            },
+            FlowValue.None,
+            Empty.MemberWrites
+        );
 
     /// <summary>固定点計算の収束判定のための内容比較</summary>
     /// <param name="other">比較する要約</param>
     /// <returns>全ての流れが一致する場合に true</returns>
     internal bool SameAs(UnitSummary other) =>
-        Return.Equals(other.Return) &&
-        Sink.Equals(other.Sink) &&
-        Replacement.Equals(other.Replacement) &&
-        MemberWrites.Count == other.MemberWrites.Count &&
-        MemberWrites.All(write =>
-            other.MemberWrites.TryGetValue(write.Key, out var value) && write.Value.Equals(value));
+        Return.Equals(other.Return)
+        && Sink.Equals(other.Sink)
+        && Replacement.Equals(other.Replacement)
+        && MemberWrites.Count == other.MemberWrites.Count
+        && MemberWrites.All(write =>
+            other.MemberWrites.TryGetValue(write.Key, out var value) && write.Value.Equals(value)
+        );
 }

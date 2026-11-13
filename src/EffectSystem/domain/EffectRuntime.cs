@@ -18,7 +18,11 @@ public sealed class EffectRuntime<TRequirements>
     /// <param name="requirements">実行する効果へ渡す依存関係</param>
     /// <param name="timeProvider">期限を観測する時計</param>
     /// <param name="diagnostics">終了時の期限超過を記録する実装</param>
-    public EffectRuntime(TRequirements requirements, TimeProvider timeProvider, IDeadlineDiagnostics diagnostics)
+    public EffectRuntime(
+        TRequirements requirements,
+        TimeProvider timeProvider,
+        IDeadlineDiagnostics diagnostics
+    )
     {
         _requirements = requirements;
         _timeProvider = timeProvider;
@@ -43,7 +47,8 @@ public sealed class EffectRuntime<TRequirements>
         Effect<TRequirements, TFailure, TValue> effect,
         Deadline deadline,
         Func<Deadline, TFailure> onDeadlineExceeded,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         EffectExit<TFailure, TValue>? exit = null;
         try
@@ -53,7 +58,14 @@ public sealed class EffectRuntime<TRequirements>
             {
                 try
                 {
-                    exit = await Execute(effect, deadline, onDeadlineExceeded, owner, cancellationToken, owner.Token)
+                    exit = await Execute(
+                            effect,
+                            deadline,
+                            onDeadlineExceeded,
+                            owner,
+                            cancellationToken,
+                            owner.Token
+                        )
                         .ConfigureAwait(false);
                 }
                 catch (Exception exception)
@@ -66,12 +78,17 @@ public sealed class EffectRuntime<TRequirements>
         {
             if (exit is null)
                 exit = new EffectExit<TFailure, TValue>.Defected(exception);
-            else if (exit is not EffectExit<TFailure, TValue>.Defected defect ||
-                     !ReferenceEquals(defect.Exception, exception))
+            else if (
+                exit is not EffectExit<TFailure, TValue>.Defected defect
+                || !ReferenceEquals(defect.Exception, exception)
+            )
             {
                 exit = new EffectExit<TFailure, TValue>.Defected(
                     new ResourceReleaseException<TFailure, TValue>(
-                        new ResourceUseOutcome<TFailure, TValue>.Returned(exit), exception));
+                        new ResourceUseOutcome<TFailure, TValue>.Returned(exit),
+                        exception
+                    )
+                );
             }
         }
 
@@ -94,18 +111,27 @@ public sealed class EffectRuntime<TRequirements>
         Func<Deadline, TFailure> onDeadlineExceeded,
         DeadlineCancellation owner,
         CancellationToken parentToken,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         EffectExit<TFailure, TValue> exit;
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
-            exit = await effect.Run(_requirements, deadline, cancellationToken).ConfigureAwait(false);
+            exit = await effect
+                .Run(_requirements, deadline, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (OperationCanceledException exception)
         {
             return ResolveCancellation<TFailure, TValue>(
-                deadline, onDeadlineExceeded, owner, null, exception, parentToken);
+                deadline,
+                onDeadlineExceeded,
+                owner,
+                null,
+                exception,
+                parentToken
+            );
         }
 
         return exit is EffectExit<TFailure, TValue>.Canceled canceled
@@ -129,7 +155,8 @@ public sealed class EffectRuntime<TRequirements>
         DeadlineCancellation owner,
         EffectExit<TFailure, TValue>.Canceled? canceled,
         OperationCanceledException? exception,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         if (cancellationToken.IsCancellationRequested)
             return canceled ?? new EffectExit<TFailure, TValue>.Canceled();
@@ -139,7 +166,9 @@ public sealed class EffectRuntime<TRequirements>
 
         return owner.IsDeadlineExceeded
             ? new EffectExit<TFailure, TValue>.Failed(onDeadlineExceeded(deadline))
-            : new EffectExit<TFailure, TValue>.Defected(new UnattributedCancellationException(exception));
+            : new EffectExit<TFailure, TValue>.Defected(
+                new UnattributedCancellationException(exception)
+            );
     }
 
     /// <summary>確定した終了を保つ期限超過の記録</summary>
@@ -150,7 +179,8 @@ public sealed class EffectRuntime<TRequirements>
     /// <returns>診断の成否を反映して元の終了を保持する結果</returns>
     private EffectExit<TFailure, TValue> ObserveOverrun<TFailure, TValue>(
         EffectExit<TFailure, TValue> exit,
-        Deadline deadline)
+        Deadline deadline
+    )
     {
         try
         {
@@ -161,7 +191,8 @@ public sealed class EffectRuntime<TRequirements>
         catch (Exception exception)
         {
             return new EffectExit<TFailure, TValue>.Defected(
-                new DeadlineDiagnosticsException<TFailure, TValue>(exit, exception));
+                new DeadlineDiagnosticsException<TFailure, TValue>(exit, exception)
+            );
         }
         return exit;
     }

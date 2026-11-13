@@ -59,6 +59,7 @@ public sealed class Effsys014EntryOwnershipTests
             "EFFSYS014",
             "Task.Delay(_incoming.Remaining(clock), token)",
             "Task.Delay(copy.Remaining(clock), token)",
-            "Task.Delay(derived.Remaining(clock), token)");
+            "Task.Delay(derived.Remaining(clock), token)"
+        );
     }
 }

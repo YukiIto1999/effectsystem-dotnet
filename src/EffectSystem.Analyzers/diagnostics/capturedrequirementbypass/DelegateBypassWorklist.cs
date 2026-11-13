@@ -15,21 +15,22 @@ namespace EffectSystem.Analyzers.Diagnostics.CapturedRequirementBypass;
 internal sealed class DelegateBypassWorklist(
     DiagnosticDescriptor rule,
     DelegateMemberDefinitionIndex memberDefinitions,
-    RequirementBypassBodyClosure bodyClosure)
+    RequirementBypassBodyClosure bodyClosure
+)
 {
     /// <summary>発生源を解決する delegate member 候補集合</summary>
-    private readonly ConcurrentDictionary<ISymbol, byte> _memberCandidates =
-        new(SymbolEqualityComparer.Default);
+    private readonly ConcurrentDictionary<ISymbol, byte> _memberCandidates = new(
+        SymbolEqualityComparer.Default
+    );
 
     /// <summary>返却値を解決する delegate 生成メソッド候補集合</summary>
-    private readonly ConcurrentDictionary<IMethodSymbol, byte>
-        _delegateValueBodyCandidates =
-            new(SymbolEqualityComparer.Default);
+    private readonly ConcurrentDictionary<IMethodSymbol, byte> _delegateValueBodyCandidates = new(
+        SymbolEqualityComparer.Default
+    );
 
     /// <summary>追跡対象となる delegate member の登録</summary>
     /// <param name="member">delegate 値を保持する member</param>
-    internal void RecordMemberCandidate(ISymbol member) =>
-        _memberCandidates.TryAdd(member, 0);
+    internal void RecordMemberCandidate(ISymbol member) => _memberCandidates.TryAdd(member, 0);
 
     /// <summary>delegate を返す本体の追跡候補登録</summary>
     /// <param name="method">返却値を調べるメソッド</param>
@@ -41,30 +42,19 @@ internal sealed class DelegateBypassWorklist(
     internal void ReportDiagnostics(CompilationAnalysisContext context)
     {
         var pendingMembers = new Queue<ISymbol>(_memberCandidates.Keys);
-        var pendingBodies =
-            new Queue<IMethodSymbol>(_delegateValueBodyCandidates.Keys);
-        var processedMembers =
-            new HashSet<ISymbol>(SymbolEqualityComparer.Default);
-        var processedBodies =
-            new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
-        Action<IOperation, ISymbol> report =
-            (operation, symbol) => Report(context, operation, symbol);
+        var pendingBodies = new Queue<IMethodSymbol>(_delegateValueBodyCandidates.Keys);
+        var processedMembers = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+        var processedBodies = new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
+        Action<IOperation, ISymbol> report = (operation, symbol) =>
+            Report(context, operation, symbol);
         while (pendingMembers.Count > 0 || pendingBodies.Count > 0)
         {
-            ProcessMembers(
-                pendingMembers,
-                pendingBodies,
-                processedMembers,
-                report);
+            ProcessMembers(pendingMembers, pendingBodies, processedMembers, report);
 
             if (pendingBodies.Count == 0)
                 continue;
 
-            ProcessBody(
-                pendingMembers,
-                pendingBodies,
-                processedBodies,
-                report);
+            ProcessBody(pendingMembers, pendingBodies, processedBodies, report);
         }
     }
 
@@ -77,13 +67,16 @@ internal sealed class DelegateBypassWorklist(
         Queue<ISymbol> pendingMembers,
         Queue<IMethodSymbol> pendingBodies,
         HashSet<ISymbol> processedMembers,
-        Action<IOperation, ISymbol> report)
+        Action<IOperation, ISymbol> report
+    )
     {
         while (pendingMembers.Count > 0)
         {
             var member = pendingMembers.Dequeue();
-            if (!processedMembers.Add(member) ||
-                !memberDefinitions.TryGetDefinitions(member, out var values))
+            if (
+                !processedMembers.Add(member)
+                || !memberDefinitions.TryGetDefinitions(member, out var values)
+            )
             {
                 continue;
             }
@@ -92,16 +85,13 @@ internal sealed class DelegateBypassWorklist(
             {
                 var resolver = new DelegateValueResolver(
                     RootOf(value),
-                    ContainingControlFlowGraph(
-                        value,
-                        bodyClosure.MethodBodies),
+                    ContainingControlFlowGraph(value, bodyClosure.MethodBodies),
                     report,
                     bodyClosure,
                     pendingMembers.Enqueue,
-                    method => pendingBodies.Enqueue(MethodBodyKey(method)));
-                resolver.Analyze(
-                    value,
-                    new HashSet<ISymbol>(SymbolEqualityComparer.Default));
+                    method => pendingBodies.Enqueue(MethodBodyKey(method))
+                );
+                resolver.Analyze(value, new HashSet<ISymbol>(SymbolEqualityComparer.Default));
             }
         }
     }
@@ -115,11 +105,14 @@ internal sealed class DelegateBypassWorklist(
         Queue<ISymbol> pendingMembers,
         Queue<IMethodSymbol> pendingBodies,
         HashSet<IMethodSymbol> processedBodies,
-        Action<IOperation, ISymbol> report)
+        Action<IOperation, ISymbol> report
+    )
     {
         var method = MethodBodyKey(pendingBodies.Dequeue());
-        if (!processedBodies.Add(method) ||
-            !bodyClosure.MethodBodies.TryGetValue(method, out var methodBody))
+        if (
+            !processedBodies.Add(method)
+            || !bodyClosure.MethodBodies.TryGetValue(method, out var methodBody)
+        )
         {
             return;
         }
@@ -134,11 +127,12 @@ internal sealed class DelegateBypassWorklist(
                     report,
                     bodyClosure,
                     pendingMembers.Enqueue,
-                    candidate => pendingBodies.Enqueue(
-                        MethodBodyKey(candidate)));
+                    candidate => pendingBodies.Enqueue(MethodBodyKey(candidate))
+                );
                 resolver.Analyze(
                     returnedValue,
-                    new HashSet<ISymbol>(SymbolEqualityComparer.Default));
+                    new HashSet<ISymbol>(SymbolEqualityComparer.Default)
+                );
             }).Visit(operationBlock.Operation);
         }
     }
@@ -147,12 +141,8 @@ internal sealed class DelegateBypassWorklist(
     /// <param name="context">診断を追加する解析文脈</param>
     /// <param name="operation">依存を参照した operation</param>
     /// <param name="symbol">捕捉された依存 symbol</param>
-    private void Report(
-        CompilationAnalysisContext context,
-        IOperation operation,
-        ISymbol symbol) =>
-        context.ReportDiagnostic(Diagnostic.Create(
-            rule,
-            operation.Syntax.GetLocation(),
-            symbol.Name));
+    private void Report(CompilationAnalysisContext context, IOperation operation, ISymbol symbol) =>
+        context.ReportDiagnostic(
+            Diagnostic.Create(rule, operation.Syntax.GetLocation(), symbol.Name)
+        );
 }

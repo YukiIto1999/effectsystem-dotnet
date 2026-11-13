@@ -15,10 +15,12 @@ public sealed class EffectBackstop
     {
         var sideEffects = 0;
         var effect = new EffectContext<RequirementsOne, string>().Access(_ =>
-            new EffectContext<NoRequirements, string>().Sync(() => ++sideEffects));
+            new EffectContext<NoRequirements, string>().Sync(() => ++sideEffects)
+        );
         object boxed = effect;
 
-        await Assert.That(() =>
+        await Assert
+            .That(() =>
             {
                 _ = (Effect<RequirementsTwo, string, int>)boxed;
             })
@@ -32,11 +34,16 @@ public sealed class EffectBackstop
     {
         var sideEffects = 0;
         var effect = new EffectContext<RequirementsOne, string>().Access(_ =>
-            new EffectContext<NoRequirements, string>().Sync(() => ++sideEffects));
+            new EffectContext<NoRequirements, string>().Sync(() => ++sideEffects)
+        );
         object boxed = effect;
 
         var unboxed = (Effect<RequirementsOne, string, int>)boxed;
-        var exit = await EffectTestExecution.Run(unboxed, new RequirementsOne(), CancellationToken.None);
+        var exit = await EffectTestExecution.Run(
+            unboxed,
+            new RequirementsOne(),
+            CancellationToken.None
+        );
 
         await Assert.That(unboxed.Equals(effect)).IsTrue();
         await Assert.That(exit is EffectExit<string, int>.Succeeded { Value: 1 }).IsTrue();
@@ -74,9 +81,12 @@ public sealed class EffectBackstop
 #pragma warning restore EFFSYS008
         var sideEffects = 0;
 
-        await Assert.That(() =>
-                effect.WidenFailure(new EffectContext<RequirementsOne, string>())
-                    .Map(value => value + ++sideEffects))
+        await Assert
+            .That(() =>
+                effect
+                    .WidenFailure(new EffectContext<RequirementsOne, string>())
+                    .Map(value => value + ++sideEffects)
+            )
             .ThrowsExactly<UninitializedEffectException>();
         await Assert.That(sideEffects).IsEqualTo(0);
     }
@@ -103,66 +113,107 @@ public sealed class EffectBackstop
         await AssertRuntimeReturnsUninitializedDefect(holder.Value);
     }
 
-    private static T New<T>() where T : new() => new T();
+    private static T New<T>()
+        where T : new() => new T();
 
     private static T Default<T>() => default!;
 
     private static async Task AssertRuntimeReturnsUninitializedDefect(
-        Effect<NoRequirements, string, int> effect)
+        Effect<NoRequirements, string, int> effect
+    )
     {
-        var exit = await EffectTestExecution.Run(effect, NoRequirements.Shared, CancellationToken.None);
+        var exit = await EffectTestExecution.Run(
+            effect,
+            NoRequirements.Shared,
+            CancellationToken.None
+        );
 
-        await Assert.That(exit is EffectExit<string, int>.Defected
-        {
-            Exception: UninitializedEffectException,
-        }).IsTrue();
+        await Assert
+            .That(
+                exit is EffectExit<string, int>.Defected { Exception: UninitializedEffectException }
+            )
+            .IsTrue();
     }
 
     private static async Task AssertUnconstructedEffectGuards(
-        Effect<NoRequirements, string, int> effect)
+        Effect<NoRequirements, string, int> effect
+    )
     {
         var fx = new EffectContext<NoRequirements, string>();
         var sideEffects = 0;
 
-        await AssertRuntimeReturnsUninitializedDefect(effect);
-        await Assert.That(async () =>
-                await effect.Run(NoRequirements.Shared, EffectTestExecution.Deadline, CancellationToken.None))
+        await AssertUnconstructedExecutionGuards(effect);
+        await Assert
+            .That(() => effect.Map(value => value + ++sideEffects))
             .ThrowsExactly<UninitializedEffectException>();
-        await Assert.That(() => effect.Map(value => value + ++sideEffects))
-            .ThrowsExactly<UninitializedEffectException>();
-        await Assert.That(() => effect.Bind(value =>
-            {
-                sideEffects++;
-                return fx.Succeed(value);
-            }))
-            .ThrowsExactly<UninitializedEffectException>();
-        await Assert.That(() => effect.MapFailure(failure =>
-            {
-                sideEffects++;
-                return failure.Length;
-            }))
-            .ThrowsExactly<UninitializedEffectException>();
-        await Assert.That(() => effect.Recover(_ =>
-            {
-                sideEffects++;
-                return fx.Succeed(0);
-            }))
-            .ThrowsExactly<UninitializedEffectException>();
-        await Assert.That(() => effect.Provide(NoRequirements.Shared))
-            .ThrowsExactly<UninitializedEffectException>();
-        await Assert.That(() => effect.Select(value => value + ++sideEffects))
-            .ThrowsExactly<UninitializedEffectException>();
-        await Assert.That(() => effect.SelectMany(
-                value =>
+        await Assert
+            .That(() =>
+                effect.Bind(value =>
                 {
                     sideEffects++;
                     return fx.Succeed(value);
-                },
-                (first, second) => first + second))
+                })
+            )
             .ThrowsExactly<UninitializedEffectException>();
-        await Assert.That(() => effect.Zip(fx.Succeed(0)))
+        await Assert
+            .That(() =>
+                effect.MapFailure(failure =>
+                {
+                    sideEffects++;
+                    return failure.Length;
+                })
+            )
+            .ThrowsExactly<UninitializedEffectException>();
+        await Assert
+            .That(() =>
+                effect.Recover(_ =>
+                {
+                    sideEffects++;
+                    return fx.Succeed(0);
+                })
+            )
+            .ThrowsExactly<UninitializedEffectException>();
+        await Assert
+            .That(() => effect.Provide(NoRequirements.Shared))
+            .ThrowsExactly<UninitializedEffectException>();
+        await Assert
+            .That(() => effect.Select(value => value + ++sideEffects))
+            .ThrowsExactly<UninitializedEffectException>();
+        await Assert
+            .That(() =>
+                effect.SelectMany(
+                    value =>
+                    {
+                        sideEffects++;
+                        return fx.Succeed(value);
+                    },
+                    (first, second) => first + second
+                )
+            )
+            .ThrowsExactly<UninitializedEffectException>();
+        await Assert
+            .That(() => effect.Zip(fx.Succeed(0)))
             .ThrowsExactly<UninitializedEffectException>();
         await Assert.That(sideEffects).IsEqualTo(0);
+    }
+
+    /// <summary>未構築 Effect の直接実行と runtime 経由の拒否</summary>
+    /// <param name="effect">実行関数を持たない Effect</param>
+    /// <returns>実行境界の診断の確認完了</returns>
+    private static async Task AssertUnconstructedExecutionGuards(
+        Effect<NoRequirements, string, int> effect
+    )
+    {
+        await AssertRuntimeReturnsUninitializedDefect(effect);
+        await Assert
+            .That(async () =>
+                await effect.Run(
+                    NoRequirements.Shared,
+                    EffectTestExecution.Deadline,
+                    CancellationToken.None
+                )
+            )
+            .ThrowsExactly<UninitializedEffectException>();
     }
 
     private sealed class RequirementsOne : IEffectRequirements;

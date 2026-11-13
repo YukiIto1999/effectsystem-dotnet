@@ -13,15 +13,27 @@ internal static class DeadlineOwnerFaultAssertions
     /// <param name="failures">Original independent teardown exceptions</param>
     /// <returns>Completion of identity assertions</returns>
     internal static async Task Preserves(
-        EffectExit<string, int> exit, EffectExit<string, int> completed, params Exception[] failures)
+        EffectExit<string, int> exit,
+        EffectExit<string, int> completed,
+        params Exception[] failures
+    )
     {
-        await Assert.That(exit is EffectExit<string, int>.Defected
-        {
-            Exception: ResourceReleaseException<string, int>
-            {
-                UseOutcome: ResourceUseOutcome<string, int>.Returned { Exit: var original },
-            },
-        } && ReferenceEquals(original, completed)).IsTrue();
+        await Assert
+            .That(
+                exit
+                    is EffectExit<string, int>.Defected
+                    {
+                        Exception: ResourceReleaseException<string, int>
+                        {
+                            UseOutcome: ResourceUseOutcome<string, int>.Returned
+                            {
+                                Exit: var original
+                            },
+                        },
+                    }
+                    && ReferenceEquals(original, completed)
+            )
+            .IsTrue();
         var fault = ((EffectExit<string, int>.Defected)exit).Exception;
         var release = (ResourceReleaseException<string, int>)fault;
         var actual = Leaves(release.InnerException!);
@@ -33,19 +45,21 @@ internal static class DeadlineOwnerFaultAssertions
     /// <summary>Original leaf exceptions without framework cancellation aggregation</summary>
     /// <param name="failure">Owned exception or aggregate</param>
     /// <returns>Original independent exception instances</returns>
-    internal static Exception[] Leaves(Exception failure) => failure is AggregateException aggregate
-        ? aggregate.Flatten().InnerExceptions.ToArray()
-        : [failure];
+    internal static Exception[] Leaves(Exception failure) =>
+        failure is AggregateException aggregate
+            ? aggregate.Flatten().InnerExceptions.ToArray()
+            : [failure];
 
     /// <summary>Independent original terminal outcome</summary>
     /// <param name="outcome">Succeeded failed or defected outcome selector</param>
     /// <returns>Original exit instance for reference identity assertions</returns>
     /// <exception cref="ArgumentOutOfRangeException">Unknown test outcome selector</exception>
-    internal static EffectExit<string, int> TerminalExit(int outcome) => outcome switch
-    {
-        0 => new EffectExit<string, int>.Succeeded(7),
-        1 => new EffectExit<string, int>.Failed("business failure"),
-        2 => new EffectExit<string, int>.Defected(new InvalidOperationException()),
-        _ => throw new ArgumentOutOfRangeException(nameof(outcome)),
-    };
+    internal static EffectExit<string, int> TerminalExit(int outcome) =>
+        outcome switch
+        {
+            0 => new EffectExit<string, int>.Succeeded(7),
+            1 => new EffectExit<string, int>.Failed("business failure"),
+            2 => new EffectExit<string, int>.Defected(new InvalidOperationException()),
+            _ => throw new ArgumentOutOfRangeException(nameof(outcome)),
+        };
 }

@@ -102,6 +102,7 @@ public sealed class Effsys014ImplicitInvocationTests
             "EFFSYS014",
             "new CancellationTokenSource(deadline.Remaining(clock))",
             "new CancellationTokenSource(deadline.Remaining(clock))",
-            "new CancellationTokenSource(deadline.Remaining(clock))");
+            "new CancellationTokenSource(deadline.Remaining(clock))"
+        );
     }
 }

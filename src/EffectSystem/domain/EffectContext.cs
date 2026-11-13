@@ -11,36 +11,51 @@ public readonly struct EffectContext<TRequirements, TFailure>
     /// <param name="value">成功として返す値</param>
     /// <returns>実行時に指定された値で成功する <c>Effect</c></returns>
     public Effect<TRequirements, TFailure, TValue> Succeed<TValue>(TValue value) =>
-        new((_, _, _) => new ValueTask<EffectExit<TFailure, TValue>>(
-            new EffectExit<TFailure, TValue>.Succeeded(value)));
+        new(
+            (_, _, _) =>
+                new ValueTask<EffectExit<TFailure, TValue>>(
+                    new EffectExit<TFailure, TValue>.Succeeded(value)
+                )
+        );
 
     /// <summary>指定された想定内の失敗を返す <c>Effect</c> の作成</summary>
     /// <typeparam name="TValue">成功したときに返す値の型</typeparam>
     /// <param name="failure">返す想定内の失敗</param>
     /// <returns>実行時に指定された失敗を返す <c>Effect</c></returns>
     public Effect<TRequirements, TFailure, TValue> Fail<TValue>(TFailure failure) =>
-        new((_, _, _) => new ValueTask<EffectExit<TFailure, TValue>>(
-            new EffectExit<TFailure, TValue>.Failed(failure)));
+        new(
+            (_, _, _) =>
+                new ValueTask<EffectExit<TFailure, TValue>>(
+                    new EffectExit<TFailure, TValue>.Failed(failure)
+                )
+        );
 
     /// <summary>指定された例外を予期しない失敗として返す <c>Effect</c> の作成</summary>
     /// <typeparam name="TValue">成功したときに返す値の型</typeparam>
     /// <param name="defect">予期しない失敗として返す例外</param>
     /// <returns>実行時に <c>Defected</c> を返す <c>Effect</c></returns>
     public Effect<TRequirements, TFailure, TValue> Defect<TValue>(Exception defect) =>
-        new((_, _, _) => new ValueTask<EffectExit<TFailure, TValue>>(
-            new EffectExit<TFailure, TValue>.Defected(defect)));
+        new(
+            (_, _, _) =>
+                new ValueTask<EffectExit<TFailure, TValue>>(
+                    new EffectExit<TFailure, TValue>.Defected(defect)
+                )
+        );
 
     /// <summary>同期処理の呼び出しを実行時まで遅らせる <c>Effect</c> の作成</summary>
     /// <typeparam name="TValue">成功したときに返す値の型</typeparam>
     /// <param name="compute">実行時に 1 回呼び出して値を取得する関数</param>
     /// <returns><paramref name="compute"/> の戻り値で成功する <c>Effect</c></returns>
     public Effect<TRequirements, TFailure, TValue> Sync<TValue>(Func<TValue> compute) =>
-        new((_, _, cancellationToken) =>
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            return new ValueTask<EffectExit<TFailure, TValue>>(
-                new EffectExit<TFailure, TValue>.Succeeded(compute()));
-        });
+        new(
+            (_, _, cancellationToken) =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return new ValueTask<EffectExit<TFailure, TValue>>(
+                    new EffectExit<TFailure, TValue>.Succeeded(compute())
+                );
+            }
+        );
 
     /// <summary>非同期の外部処理を記述する <c>Effect</c> の作成</summary>
     /// <typeparam name="TValue">成功したときに返す値の型</typeparam>
@@ -49,20 +64,24 @@ public readonly struct EffectContext<TRequirements, TFailure>
     /// <returns>取り消しの帰属判定を runtime へ委ねる <c>Effect</c></returns>
     public Effect<TRequirements, TFailure, TValue> Try<TValue>(
         Func<TRequirements, Deadline, CancellationToken, ValueTask<TValue>> body,
-        Func<Exception, TFailure> onError) =>
-        new(async (requirements, deadline, cancellationToken) =>
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            try
+        Func<Exception, TFailure> onError
+    ) =>
+        new(
+            async (requirements, deadline, cancellationToken) =>
             {
-                var value = await body(requirements, deadline, cancellationToken).ConfigureAwait(false);
-                return new EffectExit<TFailure, TValue>.Succeeded(value);
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    var value = await body(requirements, deadline, cancellationToken)
+                        .ConfigureAwait(false);
+                    return new EffectExit<TFailure, TValue>.Succeeded(value);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    return new EffectExit<TFailure, TValue>.Failed(onError(exception));
+                }
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                return new EffectExit<TFailure, TValue>.Failed(onError(exception));
-            }
-        });
+        );
 
     /// <summary>リソースの取得、使用、解放の一つの <c>Effect</c> への集約</summary>
     /// <remarks>
@@ -80,31 +99,47 @@ public readonly struct EffectContext<TRequirements, TFailure>
     public Effect<TRequirements, TFailure, TValue> AcquireRelease<TResource, TValue>(
         Effect<TRequirements, TFailure, TResource> acquire,
         Func<TResource, Deadline, ValueTask> release,
-        Func<TResource, Effect<TRequirements, TFailure, TValue>> use) =>
-        new(async (requirements, deadline, cancellationToken) =>
-        {
-            var acquired = await acquire.Run(requirements, deadline, cancellationToken).ConfigureAwait(false);
-            if (acquired is not EffectExit<TFailure, TResource>.Succeeded succeeded)
-                return EffectExitPropagation.PropagateNonSuccess<TFailure, TResource, TValue>(
-                    acquired,
-                    "成功は終了の伝播の対象でない。");
+        Func<TResource, Effect<TRequirements, TFailure, TValue>> use
+    ) =>
+        new(
+            async (requirements, deadline, cancellationToken) =>
+            {
+                var acquired = await acquire
+                    .Run(requirements, deadline, cancellationToken)
+                    .ConfigureAwait(false);
+                if (acquired is not EffectExit<TFailure, TResource>.Succeeded succeeded)
+                    return EffectExitPropagation.PropagateNonSuccess<TFailure, TResource, TValue>(
+                        acquired,
+                        "成功は終了の伝播の対象でない。"
+                    );
 
-            return await EffectResourceRelease
-                .UseThenRelease(requirements, succeeded.Value, deadline, release, use, cancellationToken)
-                .ConfigureAwait(false);
-        });
+                return await EffectResourceRelease
+                    .UseThenRelease(
+                        requirements,
+                        succeeded.Value,
+                        deadline,
+                        release,
+                        use,
+                        cancellationToken
+                    )
+                    .ConfigureAwait(false);
+            }
+        );
 
     /// <summary>実行環境の依存関係からの、追加の依存関係を必要としない <c>Effect</c> の取得</summary>
     /// <typeparam name="TValue">成功したときに返す値の型</typeparam>
     /// <param name="read">実行環境から、実行する <c>Effect</c> を作る関数</param>
     /// <returns>実行時に依存関係を <paramref name="read"/> へ渡す <c>Effect</c></returns>
     public Effect<TRequirements, TFailure, TValue> Access<TValue>(
-        Func<TRequirements, Effect<NoRequirements, TFailure, TValue>> read) =>
-        new((requirements, deadline, cancellationToken) =>
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            return read(requirements).Run(NoRequirements.Shared, deadline, cancellationToken);
-        });
+        Func<TRequirements, Effect<NoRequirements, TFailure, TValue>> read
+    ) =>
+        new(
+            (requirements, deadline, cancellationToken) =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return read(requirements).Run(NoRequirements.Shared, deadline, cancellationToken);
+            }
+        );
 
     /// <summary>各要素から作った <c>Effect</c> を順番に実行しての成功値の収集</summary>
     /// <remarks>成功以外の結果が返された時点で終了し、残りの要素は処理なし</remarks>
@@ -115,25 +150,29 @@ public readonly struct EffectContext<TRequirements, TFailure>
     /// <returns>すべて成功した場合は入力順の成功値を返す <c>Effect</c></returns>
     public Effect<TRequirements, TFailure, IReadOnlyList<TValue>> Traverse<TItem, TValue>(
         IEnumerable<TItem> items,
-        Func<TItem, Effect<TRequirements, TFailure, TValue>> body) =>
-        new(async (requirements, deadline, cancellationToken) =>
-        {
-            var collected = new List<TValue>();
-            foreach (var item in items)
+        Func<TItem, Effect<TRequirements, TFailure, TValue>> body
+    ) =>
+        new(
+            async (requirements, deadline, cancellationToken) =>
             {
-                var exit = await body(item).Run(requirements, deadline, cancellationToken).ConfigureAwait(false);
-                if (exit is not EffectExit<TFailure, TValue>.Succeeded succeeded)
+                var collected = new List<TValue>();
+                foreach (var item in items)
                 {
-                    return EffectExitPropagation.PropagateNonSuccess<
-                        TFailure,
-                        TValue,
-                        IReadOnlyList<TValue>>(
-                        exit,
-                        "成功は終了の伝播の対象でない。");
+                    var exit = await body(item)
+                        .Run(requirements, deadline, cancellationToken)
+                        .ConfigureAwait(false);
+                    if (exit is not EffectExit<TFailure, TValue>.Succeeded succeeded)
+                    {
+                        return EffectExitPropagation.PropagateNonSuccess<
+                            TFailure,
+                            TValue,
+                            IReadOnlyList<TValue>
+                        >(exit, "成功は終了の伝播の対象でない。");
+                    }
+                    collected.Add(succeeded.Value);
                 }
-                collected.Add(succeeded.Value);
-            }
 
-            return new EffectExit<TFailure, IReadOnlyList<TValue>>.Succeeded(collected);
-        });
+                return new EffectExit<TFailure, IReadOnlyList<TValue>>.Succeeded(collected);
+            }
+        );
 }

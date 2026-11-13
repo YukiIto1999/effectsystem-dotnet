@@ -87,6 +87,7 @@ public sealed class Effsys014EntryTests
             "Task.Delay(deadline.Remaining(clock), token)",
             "Task.Delay(deadline.Remaining(clock), token)",
             "Task.Delay(deadline.Remaining(clock), token)",
-            "Task.Delay(deadline.Remaining(clock), token)");
+            "Task.Delay(deadline.Remaining(clock), token)"
+        );
     }
 }

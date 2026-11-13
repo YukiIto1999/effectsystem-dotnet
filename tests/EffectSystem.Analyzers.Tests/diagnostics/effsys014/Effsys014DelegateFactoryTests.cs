@@ -156,7 +156,8 @@ public sealed class Effsys014DelegateFactoryTests
             "Task.Delay(Capture(deadline)(clock), token)",
             "Task.Delay(Pass(deadline.Remaining)(clock), token)",
             "Task.Delay(Pass(Pass(deadline.Remaining))(clock), token)",
-            "Task.Delay((flag ? Pass(Limit) : Pass(deadline.Remaining))(clock), token)");
+            "Task.Delay((flag ? Pass(Limit) : Pass(deadline.Remaining))(clock), token)"
+        );
     }
 
     /// <summary>factory と getter が返す Task.Delay の delegate へ渡した Deadline 由来の遅延の timeout への流入の判定</summary>
@@ -171,7 +172,8 @@ public sealed class Effsys014DelegateFactoryTests
             "EFFSYS014",
             "Sleeper()(deadline.Remaining(clock), token)",
             "sleep(deadline.Remaining(clock), token)",
-            "Sleep(deadline.Remaining(clock), token)");
+            "Sleep(deadline.Remaining(clock), token)"
+        );
     }
 
     /// <summary>record の positional delegate property が constructor と with で受けた Remaining の timeout への流入の判定</summary>
@@ -185,6 +187,7 @@ public sealed class Effsys014DelegateFactoryTests
             diagnostics,
             "EFFSYS014",
             "Task.Delay(Remaining(clock), token)",
-            "Task.Delay(Source(clock), token)");
+            "Task.Delay(Source(clock), token)"
+        );
     }
 }

@@ -10,9 +10,7 @@ namespace EffectSystem.Domain;
 public abstract record EffectExit<TFailure, TValue>
 {
     /// <summary>定義済みの実行結果以外を派生させない基底の構築</summary>
-    private EffectExit()
-    {
-    }
+    private EffectExit() { }
 
     /// <summary>処理が成功したことを表す結果</summary>
     /// <param name="Value">処理が返した成功値</param>

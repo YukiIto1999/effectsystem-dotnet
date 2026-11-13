@@ -13,20 +13,30 @@ internal readonly record struct CallArgument(IOperation Value, IParameterSymbol?
     /// <summary>呼出しの実引数の記録への変換</summary>
     /// <param name="arguments">呼出しの実引数</param>
     /// <returns>実引数と対応する引数を持つ記録の列</returns>
-    internal static ImmutableArray<CallArgument> From(ImmutableArray<IArgumentOperation> arguments) =>
-        [.. arguments.Select(argument => new CallArgument(argument.Value, argument.Parameter))];
+    internal static ImmutableArray<CallArgument> From(
+        ImmutableArray<IArgumentOperation> arguments
+    ) => [.. arguments.Select(argument => new CallArgument(argument.Value, argument.Parameter))];
 
     /// <summary>演算子と変換が呼ぶ method の引数へ被演算子を対応づけた記録</summary>
     /// <param name="operation">演算子か変換の operation</param>
     /// <param name="method">operation が呼ぶ演算子の method</param>
     /// <returns>被演算子を引数の位置順に対応づけた記録の列</returns>
-    internal static ImmutableArray<CallArgument> Operands(IOperation operation, IMethodSymbol method) =>
+    internal static ImmutableArray<CallArgument> Operands(
+        IOperation operation,
+        IMethodSymbol method
+    ) =>
         operation switch
         {
             IBinaryOperation binary =>
-                [Of(binary.LeftOperand, method, 0), Of(binary.RightOperand, method, 1)],
+            [
+                Of(binary.LeftOperand, method, 0),
+                Of(binary.RightOperand, method, 1),
+            ],
             ICompoundAssignmentOperation compound =>
-                [Of(compound.Target, method, 0), Of(compound.Value, method, 1)],
+            [
+                Of(compound.Target, method, 0),
+                Of(compound.Value, method, 1),
+            ],
             IUnaryOperation unary => [Of(unary.Operand, method, 0)],
             IConversionOperation conversion => [Of(conversion.Operand, method, 0)],
             _ => [],

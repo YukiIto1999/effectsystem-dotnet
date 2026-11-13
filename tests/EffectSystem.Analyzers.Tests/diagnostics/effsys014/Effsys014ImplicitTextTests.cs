@@ -75,6 +75,7 @@ public sealed class Effsys014ImplicitTextTests
             "EFFSYS014",
             "new CancellationTokenSource(deadline.Remaining(clock))",
             "new CancellationTokenSource(deadline.Remaining(clock) / 2)",
-            "new CancellationTokenSource(deadline.Remaining(clock) / 3)");
+            "new CancellationTokenSource(deadline.Remaining(clock) / 3)"
+        );
     }
 }

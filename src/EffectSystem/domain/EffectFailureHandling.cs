@@ -5,8 +5,7 @@ namespace EffectSystem.Domain;
 /// <summary><c>Effect</c> の想定内の失敗を変換または処理する拡張メソッド</summary>
 public static class EffectFailureHandling
 {
-    private const string FailedNeverMessage =
-        "Never を失敗型に持つ Effect が Failed で終了した。";
+    private const string FailedNeverMessage = "Never を失敗型に持つ Effect が Failed で終了した。";
 
     /// <summary>想定内の失敗だけの別の型への変換</summary>
     /// <typeparam name="TRequirements">実行に必要な依存関係を提供する型</typeparam>
@@ -17,26 +16,41 @@ public static class EffectFailureHandling
     /// <param name="selector">想定内の失敗を変換する関数。成功、例外、キャンセルの場合は呼び出しなし</param>
     /// <returns>依存関係と成功値の型を保ち、失敗の型だけを変更した <c>Effect</c></returns>
     /// <exception cref="UninitializedEffectException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
-    public static Effect<TRequirements, TFailureMapped, TValue> MapFailure<TRequirements, TFailure, TFailureMapped, TValue>(
-        this Effect<TRequirements, TFailure, TValue> effect, Func<TFailure, TFailureMapped> selector)
+    public static Effect<TRequirements, TFailureMapped, TValue> MapFailure<
+        TRequirements,
+        TFailure,
+        TFailureMapped,
+        TValue
+    >(this Effect<TRequirements, TFailure, TValue> effect, Func<TFailure, TFailureMapped> selector)
         where TRequirements : IEffectRequirements
     {
         var run = effect.RequireRun();
-        return new Effect<TRequirements, TFailureMapped, TValue>(async (requirements, deadline, cancellationToken) =>
-        {
-            var exit = await run(requirements, deadline, cancellationToken).ConfigureAwait(false);
-            return exit switch
+        return new Effect<TRequirements, TFailureMapped, TValue>(
+            async (requirements, deadline, cancellationToken) =>
             {
-                EffectExit<TFailure, TValue>.Succeeded succeeded =>
-                    new EffectExit<TFailureMapped, TValue>.Succeeded(succeeded.Value),
-                EffectExit<TFailure, TValue>.Failed failed =>
-                    new EffectExit<TFailureMapped, TValue>.Failed(selector(failed.Failure)),
-                EffectExit<TFailure, TValue>.Defected defected =>
-                    new EffectExit<TFailureMapped, TValue>.Defected(defected.Exception),
-                EffectExit<TFailure, TValue>.Canceled =>
-                    new EffectExit<TFailureMapped, TValue>.Canceled(),
-            };
-        });
+                var exit = await run(requirements, deadline, cancellationToken)
+                    .ConfigureAwait(false);
+                return exit switch
+                {
+                    EffectExit<TFailure, TValue>.Succeeded succeeded => new EffectExit<
+                        TFailureMapped,
+                        TValue
+                    >.Succeeded(succeeded.Value),
+                    EffectExit<TFailure, TValue>.Failed failed => new EffectExit<
+                        TFailureMapped,
+                        TValue
+                    >.Failed(selector(failed.Failure)),
+                    EffectExit<TFailure, TValue>.Defected defected => new EffectExit<
+                        TFailureMapped,
+                        TValue
+                    >.Defected(defected.Exception),
+                    EffectExit<TFailure, TValue>.Canceled => new EffectExit<
+                        TFailureMapped,
+                        TValue
+                    >.Canceled(),
+                };
+            }
+        );
     }
 
     /// <summary><see cref="Never"/> で表した到達不能な失敗の、呼び出し側の失敗型への変更</summary>
@@ -57,29 +71,40 @@ public static class EffectFailureHandling
         TRequirements,
         TContextRequirements,
         TFailure,
-        TValue>(
+        TValue
+    >(
         this Effect<TRequirements, Never, TValue> effect,
-        EffectContext<TContextRequirements, TFailure> context)
+        EffectContext<TContextRequirements, TFailure> context
+    )
         where TRequirements : IEffectRequirements
         where TContextRequirements : IEffectRequirements
     {
         var run = effect.RequireRun();
-        return new Effect<TRequirements, TFailure, TValue>(async (requirements, deadline, cancellationToken) =>
-        {
-            var exit = await run(requirements, deadline, cancellationToken).ConfigureAwait(false);
-            return exit switch
+        return new Effect<TRequirements, TFailure, TValue>(
+            async (requirements, deadline, cancellationToken) =>
             {
-                EffectExit<Never, TValue>.Succeeded succeeded =>
-                    new EffectExit<TFailure, TValue>.Succeeded(succeeded.Value),
-                EffectExit<Never, TValue>.Failed =>
-                    new EffectExit<TFailure, TValue>.Defected(
-                        new InvalidOperationException(FailedNeverMessage)),
-                EffectExit<Never, TValue>.Defected defected =>
-                    new EffectExit<TFailure, TValue>.Defected(defected.Exception),
-                EffectExit<Never, TValue>.Canceled =>
-                    new EffectExit<TFailure, TValue>.Canceled(),
-            };
-        });
+                var exit = await run(requirements, deadline, cancellationToken)
+                    .ConfigureAwait(false);
+                return exit switch
+                {
+                    EffectExit<Never, TValue>.Succeeded succeeded => new EffectExit<
+                        TFailure,
+                        TValue
+                    >.Succeeded(succeeded.Value),
+                    EffectExit<Never, TValue>.Failed => new EffectExit<TFailure, TValue>.Defected(
+                        new InvalidOperationException(FailedNeverMessage)
+                    ),
+                    EffectExit<Never, TValue>.Defected defected => new EffectExit<
+                        TFailure,
+                        TValue
+                    >.Defected(defected.Exception),
+                    EffectExit<Never, TValue>.Canceled => new EffectExit<
+                        TFailure,
+                        TValue
+                    >.Canceled(),
+                };
+            }
+        );
     }
 
     /// <summary>想定内の失敗が返された場合だけの、別の <c>Effect</c> の実行</summary>
@@ -92,16 +117,22 @@ public static class EffectFailureHandling
     /// <exception cref="UninitializedEffectException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
     public static Effect<TRequirements, TFailure, TValue> Recover<TRequirements, TFailure, TValue>(
         this Effect<TRequirements, TFailure, TValue> effect,
-        Func<TFailure, Effect<TRequirements, TFailure, TValue>> handler)
+        Func<TFailure, Effect<TRequirements, TFailure, TValue>> handler
+    )
         where TRequirements : IEffectRequirements
     {
         var run = effect.RequireRun();
-        return new Effect<TRequirements, TFailure, TValue>(async (requirements, deadline, cancellationToken) =>
-        {
-            var exit = await run(requirements, deadline, cancellationToken).ConfigureAwait(false);
-            return exit is EffectExit<TFailure, TValue>.Failed failed
-                ? await handler(failed.Failure).Run(requirements, deadline, cancellationToken).ConfigureAwait(false)
-                : exit;
-        });
+        return new Effect<TRequirements, TFailure, TValue>(
+            async (requirements, deadline, cancellationToken) =>
+            {
+                var exit = await run(requirements, deadline, cancellationToken)
+                    .ConfigureAwait(false);
+                return exit is EffectExit<TFailure, TValue>.Failed failed
+                    ? await handler(failed.Failure)
+                        .Run(requirements, deadline, cancellationToken)
+                        .ConfigureAwait(false)
+                    : exit;
+            }
+        );
     }
 }

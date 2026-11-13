@@ -6,7 +6,9 @@ namespace EffectSystem.Domain;
 internal sealed partial class DeadlineCancellation : IAsyncDisposable
 {
     /// <summary>native timer が受け付ける一回の最大待機時間</summary>
-    private static readonly TimeSpan MaximumTimerSlice = TimeSpan.FromMilliseconds(uint.MaxValue - 1L);
+    private static readonly TimeSpan MaximumTimerSlice = TimeSpan.FromMilliseconds(
+        uint.MaxValue - 1L
+    );
 
     /// <summary>再設定と解放の排他制御</summary>
     private readonly object _gate = new();
@@ -54,14 +56,23 @@ internal sealed partial class DeadlineCancellation : IAsyncDisposable
     /// <param name="deadline">通知の原因となる絶対期限</param>
     /// <param name="timeProvider">期限を観測する時計</param>
     /// <param name="parent">所有する通知へ中継する親の取り消し</param>
-    internal DeadlineCancellation(Deadline deadline, TimeProvider timeProvider, CancellationToken parent)
+    internal DeadlineCancellation(
+        Deadline deadline,
+        TimeProvider timeProvider,
+        CancellationToken parent
+    )
     {
         _deadline = deadline;
         _timeProvider = timeProvider;
         _parentRegistration = parent.UnsafeRegister(HandleParent, this);
         try
         {
-            _timer = timeProvider.CreateTimer(HandleTimer, this, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+            _timer = timeProvider.CreateTimer(
+                HandleTimer,
+                this,
+                Timeout.InfiniteTimeSpan,
+                Timeout.InfiniteTimeSpan
+            );
         }
         catch (Exception exception)
         {
@@ -99,7 +110,6 @@ internal sealed partial class DeadlineCancellation : IAsyncDisposable
         }
     }
 
-
     /// <summary>所有する通知の完了を回収する非取消の解放</summary>
     /// <returns>通知の欠陥も回収した取り消し元の解放の完了</returns>
     /// <exception cref="Exception">所有する通知か timer の解放で発生した欠陥</exception>
@@ -110,7 +120,11 @@ internal sealed partial class DeadlineCancellation : IAsyncDisposable
         {
             _disposed = true;
             rearmStopped = _rearming
-                ? (_rearmStopped ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)).Task
+                ? (
+                    _rearmStopped ??= new TaskCompletionSource(
+                        TaskCreationOptions.RunContinuationsAsynchronously
+                    )
+                ).Task
                 : Task.CompletedTask;
         }
 

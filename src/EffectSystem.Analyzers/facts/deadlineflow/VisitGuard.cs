@@ -7,7 +7,9 @@ namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
 internal sealed class VisitGuard
 {
     /// <summary>変数ごとの評価中の構文位置</summary>
-    private readonly Dictionary<ISymbol, HashSet<int>> _active = new(SymbolEqualityComparer.Default);
+    private readonly Dictionary<ISymbol, HashSet<int>> _active = new(
+        SymbolEqualityComparer.Default
+    );
 
     /// <summary>変数の位置での評価の開始</summary>
     /// <param name="variable">評価するローカル変数か引数</param>

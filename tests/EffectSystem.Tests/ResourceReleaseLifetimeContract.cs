@@ -14,8 +14,8 @@ public sealed class ResourceReleaseLifetimeContract
     /// <returns>runtime が分類した終了</returns>
     private static ValueTask<EffectExit<string, int>> Run(
         Effect<NoRequirements, string, int> effect,
-        CancellationToken cancellationToken) =>
-        EffectTestExecution.Run(effect, NoRequirements.Shared, cancellationToken);
+        CancellationToken cancellationToken
+    ) => EffectTestExecution.Run(effect, NoRequirements.Shared, cancellationToken);
 
     /// <summary>成功する資源利用の記述</summary>
     /// <param name="value">使用の成功値</param>
@@ -28,9 +28,15 @@ public sealed class ResourceReleaseLifetimeContract
     public async Task Release_completes_after_the_use_was_canceled_and_the_run_waits_for_it()
     {
         using var cancellation = new CancellationTokenSource();
-        var useStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var releaseEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var releaseGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var useStarted = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        var releaseEntered = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        var releaseGate = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
         var releases = 0;
         var fx = new EffectContext<NoRequirements, string>();
         var effect = fx.AcquireRelease(
@@ -41,14 +47,19 @@ public sealed class ResourceReleaseLifetimeContract
                 releaseEntered.SetResult();
                 await releaseGate.Task.ConfigureAwait(false);
             },
-            _ => fx.Try<int>(
-                async (_, _, cancellationToken) =>
-                {
-                    useStarted.SetResult();
-                    await new TaskCompletionSource().Task.WaitAsync(cancellationToken).ConfigureAwait(false);
-                    return 0;
-                },
-                exception => exception.Message));
+            _ =>
+                fx.Try<int>(
+                    async (_, _, cancellationToken) =>
+                    {
+                        useStarted.SetResult();
+                        await new TaskCompletionSource()
+                            .Task.WaitAsync(cancellationToken)
+                            .ConfigureAwait(false);
+                        return 0;
+                    },
+                    exception => exception.Message
+                )
+        );
 
         var run = Run(effect, cancellation.Token).AsTask();
         await useStarted.Task;
@@ -81,11 +92,14 @@ public sealed class ResourceReleaseLifetimeContract
             {
                 uses++;
                 return Succeed(5);
-            });
+            }
+        );
 
         var exit = await Run(effect, CancellationToken.None);
 
-        await Assert.That(exit is EffectExit<string, int>.Failed { Failure: "acquire failed" }).IsTrue();
+        await Assert
+            .That(exit is EffectExit<string, int>.Failed { Failure: "acquire failed" })
+            .IsTrue();
         await Assert.That(uses).IsEqualTo(0);
         await Assert.That(releases).IsEqualTo(0);
     }

@@ -55,6 +55,11 @@ public sealed class Effsys014MemberFlowTests
     {
         var diagnostics = await RunConsumer(MemberSource);
 
-        await AssertSites(diagnostics, "EFFSYS014", "Task.Delay(_delay, token)", "Task.Delay(Limit, token)");
+        await AssertSites(
+            diagnostics,
+            "EFFSYS014",
+            "Task.Delay(_delay, token)",
+            "Task.Delay(Limit, token)"
+        );
     }
 }

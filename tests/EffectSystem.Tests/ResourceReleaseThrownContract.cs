@@ -15,16 +15,17 @@ public sealed class ResourceReleaseThrownContract
     /// <returns>runtime が分類した終了</returns>
     private static ValueTask<EffectExit<string, int>> Run(
         Effect<NoRequirements, string, int> effect,
-        CancellationToken cancellationToken) =>
-        EffectTestExecution.Run(effect, NoRequirements.Shared, cancellationToken);
+        CancellationToken cancellationToken
+    ) => EffectTestExecution.Run(effect, NoRequirements.Shared, cancellationToken);
 
     /// <summary>送出元の frame を固定した使用構築例外の送出</summary>
     /// <param name="exception">使用の構築から送出する例外</param>
     /// <returns>例外の送出により返却しない処理</returns>
     /// <exception cref="Exception">使用の構築から送出する指定例外</exception>
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static Effect<NoRequirements, string, int> ThrowUseFactoryFailure(Exception exception) =>
-        throw exception;
+    private static Effect<NoRequirements, string, int> ThrowUseFactoryFailure(
+        Exception exception
+    ) => throw exception;
 
     /// <summary>使用の構築例外の同一性を保つ解放後の欠陥</summary>
     [Test]
@@ -40,14 +41,26 @@ public sealed class ResourceReleaseThrownContract
                 releases++;
                 return ValueTask.CompletedTask;
             },
-            _ => ThrowUseFactoryFailure(useFailure));
+            _ => ThrowUseFactoryFailure(useFailure)
+        );
 
         var exit = await Run(effect, CancellationToken.None);
 
-        await Assert.That(exit is EffectExit<string, int>.Defected { Exception: var thrown } &&
-                          ReferenceEquals(thrown, useFailure)).IsTrue();
+        await Assert
+            .That(
+                exit is EffectExit<string, int>.Defected { Exception: var thrown }
+                    && ReferenceEquals(thrown, useFailure)
+            )
+            .IsTrue();
         await Assert.That(releases).IsEqualTo(1);
-        await Assert.That(useFailure.StackTrace?.Contains(nameof(ThrowUseFactoryFailure), StringComparison.Ordinal) == true).IsTrue();
+        await Assert
+            .That(
+                useFailure.StackTrace?.Contains(
+                    nameof(ThrowUseFactoryFailure),
+                    StringComparison.Ordinal
+                ) == true
+            )
+            .IsTrue();
     }
 
     /// <summary>使用の取り消し例外の同一性を保つ解放後の再送出</summary>
@@ -55,7 +68,9 @@ public sealed class ResourceReleaseThrownContract
     [Test]
     [Arguments(false)]
     [Arguments(true)]
-    public async Task A_use_cancellation_is_rethrown_unchanged_after_a_successful_release(bool fromFactory)
+    public async Task A_use_cancellation_is_rethrown_unchanged_after_a_successful_release(
+        bool fromFactory
+    )
     {
         var fx = new EffectContext<NoRequirements, string>();
         var releases = 0;
@@ -67,14 +82,20 @@ public sealed class ResourceReleaseThrownContract
                 releases++;
                 return ValueTask.CompletedTask;
             },
-            _ => fromFactory
-                ? ThrowUseFactoryFailure(useFailure)
-                : fx.Sync<int>(() => throw useFailure));
+            _ =>
+                fromFactory
+                    ? ThrowUseFactoryFailure(useFailure)
+                    : fx.Sync<int>(() => throw useFailure)
+        );
 
         OperationCanceledException? observed = null;
         try
         {
-            await effect.Run(NoRequirements.Shared, EffectTestExecution.Deadline, CancellationToken.None);
+            await effect.Run(
+                NoRequirements.Shared,
+                EffectTestExecution.Deadline,
+                CancellationToken.None
+            );
         }
         catch (OperationCanceledException exception)
         {
@@ -90,7 +111,9 @@ public sealed class ResourceReleaseThrownContract
     [Test]
     [Arguments(false)]
     [Arguments(true)]
-    public async Task A_use_exception_and_a_release_failure_are_both_kept_in_the_defect(bool fromFactory)
+    public async Task A_use_exception_and_a_release_failure_are_both_kept_in_the_defect(
+        bool fromFactory
+    )
     {
         var fx = new EffectContext<NoRequirements, string>();
         var useFailure = new InvalidOperationException("factory failed");
@@ -98,20 +121,32 @@ public sealed class ResourceReleaseThrownContract
         var effect = fx.AcquireRelease<string, int>(
             fx.Succeed("resource"),
             (_, _) => throw releaseFailure,
-            _ => fromFactory
-                ? ThrowUseFactoryFailure(useFailure)
-                : fx.Sync<int>(() => throw useFailure));
+            _ =>
+                fromFactory
+                    ? ThrowUseFactoryFailure(useFailure)
+                    : fx.Sync<int>(() => throw useFailure)
+        );
 
         var exit = await Run(effect, CancellationToken.None);
 
-        await Assert.That(exit is EffectExit<string, int>.Defected
-        {
-            Exception: ResourceReleaseException<string, int>
-            {
-                UseOutcome: ResourceUseOutcome<string, int>.Threw { Exception: var outcome },
-                InnerException: var inner,
-            },
-        } && ReferenceEquals(outcome, useFailure) && ReferenceEquals(inner, releaseFailure)).IsTrue();
+        await Assert
+            .That(
+                exit
+                    is EffectExit<string, int>.Defected
+                    {
+                        Exception: ResourceReleaseException<string, int>
+                        {
+                            UseOutcome: ResourceUseOutcome<string, int>.Threw
+                            {
+                                Exception: var outcome
+                            },
+                            InnerException: var inner,
+                        },
+                    }
+                    && ReferenceEquals(outcome, useFailure)
+                    && ReferenceEquals(inner, releaseFailure)
+            )
+            .IsTrue();
     }
 
     /// <summary>使用の取り消し例外の同一性を保つ解放失敗の診断記録</summary>
@@ -119,7 +154,9 @@ public sealed class ResourceReleaseThrownContract
     [Test]
     [Arguments(false)]
     [Arguments(true)]
-    public async Task A_use_cancellation_and_a_release_failure_are_both_kept_in_the_defect(bool fromFactory)
+    public async Task A_use_cancellation_and_a_release_failure_are_both_kept_in_the_defect(
+        bool fromFactory
+    )
     {
         var fx = new EffectContext<NoRequirements, string>();
         var useFailure = new OperationCanceledException();
@@ -127,20 +164,31 @@ public sealed class ResourceReleaseThrownContract
         var effect = fx.AcquireRelease<string, int>(
             fx.Succeed("resource"),
             (_, _) => throw releaseFailure,
-            _ => fromFactory
-                ? ThrowUseFactoryFailure(useFailure)
-                : fx.Sync<int>(() => throw useFailure));
+            _ =>
+                fromFactory
+                    ? ThrowUseFactoryFailure(useFailure)
+                    : fx.Sync<int>(() => throw useFailure)
+        );
 
         var exit = await Run(effect, CancellationToken.None);
 
-        await Assert.That(exit is EffectExit<string, int>.Defected
-        {
-            Exception: ResourceReleaseException<string, int>
-            {
-                UseOutcome: ResourceUseOutcome<string, int>.Threw { Exception: var outcome },
-                InnerException: var inner,
-            },
-        } && ReferenceEquals(outcome, useFailure) && ReferenceEquals(inner, releaseFailure)).IsTrue();
+        await Assert
+            .That(
+                exit
+                    is EffectExit<string, int>.Defected
+                    {
+                        Exception: ResourceReleaseException<string, int>
+                        {
+                            UseOutcome: ResourceUseOutcome<string, int>.Threw
+                            {
+                                Exception: var outcome
+                            },
+                            InnerException: var inner,
+                        },
+                    }
+                    && ReferenceEquals(outcome, useFailure)
+                    && ReferenceEquals(inner, releaseFailure)
+            )
+            .IsTrue();
     }
-
 }

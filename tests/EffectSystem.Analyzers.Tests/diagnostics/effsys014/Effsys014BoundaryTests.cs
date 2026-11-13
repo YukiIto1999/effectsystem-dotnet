@@ -112,7 +112,8 @@ public sealed class Effsys014BoundaryTests
             diagnostics,
             "EFFSYS014",
             "source.CancelAfter(deadline.Remaining(clock))",
-            "source.CancelAfter(deadline.Remaining(clock))");
+            "source.CancelAfter(deadline.Remaining(clock))"
+        );
     }
 
     /// <summary>local function、遅延 callback、helper を経た Run の到達による境界の否定</summary>
@@ -127,6 +128,7 @@ public sealed class Effsys014BoundaryTests
             "EFFSYS014",
             "new CancellationTokenSource(deadline.Remaining(clock))",
             "new CancellationTokenSource(deadline.Remaining(clock))",
-            "new CancellationTokenSource(deadline.Remaining(clock))");
+            "new CancellationTokenSource(deadline.Remaining(clock))"
+        );
     }
 }

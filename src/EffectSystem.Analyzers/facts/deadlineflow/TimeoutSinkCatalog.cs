@@ -31,7 +31,8 @@ internal static class TimeoutSinkCatalog
         "System.Threading.WaitHandle::WaitAll",
         "System.Threading.WaitHandle::WaitAny",
         "System.Threading.Thread::Sleep",
-        "System.Threading.Thread::Join");
+        "System.Threading.Thread::Join"
+    );
 
     /// <summary>遅延や待機時間を受ける引数の名前</summary>
     private static readonly ImmutableHashSet<string> DurationNames = ImmutableHashSet.Create(
@@ -41,27 +42,37 @@ internal static class TimeoutSinkCatalog
         "dueTime",
         "period",
         "timeout",
-        "millisecondsTimeout");
+        "millisecondsTimeout"
+    );
 
     /// <summary>framework の timeout 生成面が遅延を受ける引数の集合</summary>
     /// <param name="method">呼び出す method か constructor</param>
     /// <returns>timeout の生成面でなければ空となる遅延を受ける引数の集合</returns>
     internal static ParameterSet DurationParameters(IMethodSymbol method)
     {
-        if (!FrameworkAssemblies.IsFramework(method.ContainingAssembly) ||
-            !SinkMembers.Contains(FrameworkMemberKey.Of(method)))
+        if (
+            !FrameworkAssemblies.IsFramework(method.ContainingAssembly)
+            || !SinkMembers.Contains(FrameworkMemberKey.Of(method))
+        )
         {
             return ParameterSet.Empty;
         }
 
-        return method.Parameters.Where(IsDuration).Aggregate(ParameterSet.Empty, (set, parameter) => set.Add(parameter));
+        return method
+            .Parameters.Where(IsDuration)
+            .Aggregate(ParameterSet.Empty, (set, parameter) => set.Add(parameter));
     }
 
     /// <summary>引数が遅延か待機時間を受けるかの判定</summary>
     /// <param name="parameter">判定する引数</param>
     /// <returns>遅延を表す名前と型を持つ引数なら true</returns>
     private static bool IsDuration(IParameterSymbol parameter) =>
-        DurationNames.Contains(parameter.Name) &&
-        (parameter.Type.SpecialType is SpecialType.System_Int32 or SpecialType.System_Int64 or SpecialType.System_UInt32 ||
-         parameter.Type.ToDisplayString() == "System.TimeSpan");
+        DurationNames.Contains(parameter.Name)
+        && (
+            parameter.Type.SpecialType
+                is SpecialType.System_Int32
+                    or SpecialType.System_Int64
+                    or SpecialType.System_UInt32
+            || parameter.Type.ToDisplayString() == "System.TimeSpan"
+        );
 }

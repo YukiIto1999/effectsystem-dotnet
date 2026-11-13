@@ -21,18 +21,33 @@ public sealed class DeadlineNotificationContract
         using var notification = new DeadlineNotificationBarrier(throwCallback ? failure : null);
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var finish = new TaskCompletionSource();
-        Effect<NoRequirements, string, int> effect = new(async (_, _, token) =>
-        {
-            notification.Register(token);
-            entered.SetResult();
-            await finish.Task.ConfigureAwait(false);
-            token.ThrowIfCancellationRequested();
-            return new EffectExit<string, int>.Succeeded(7);
-        });
+        Effect<NoRequirements, string, int> effect = new(
+            async (_, _, token) =>
+            {
+                notification.Register(token);
+                entered.SetResult();
+                await finish.Task.ConfigureAwait(false);
+                token.ThrowIfCancellationRequested();
+                return new EffectExit<string, int>.Succeeded(7);
+            }
+        );
         var mapped = 0;
-        var run = new EffectRuntime<NoRequirements>(NoRequirements.Shared, clock, new RecordingDeadlineDiagnostics())
-            .Run(effect, Deadline.FromBudget(clock, TimeSpan.FromSeconds(1)),
-                _ => { mapped++; return "expired"; }, CancellationToken.None).AsTask();
+        var run = new EffectRuntime<NoRequirements>(
+            NoRequirements.Shared,
+            clock,
+            new RecordingDeadlineDiagnostics()
+        )
+            .Run(
+                effect,
+                Deadline.FromBudget(clock, TimeSpan.FromSeconds(1)),
+                _ =>
+                {
+                    mapped++;
+                    return "expired";
+                },
+                CancellationToken.None
+            )
+            .AsTask();
         await ExecutionBarrier.WaitFor(entered.Task, run);
         clock.Advance(TimeSpan.FromSeconds(1));
         await ExecutionBarrier.WaitFor(notification.Entered.Task, run);
@@ -48,19 +63,44 @@ public sealed class DeadlineNotificationContract
         await Assert.That(clock.Timers.Single().IsDisposed).IsTrue();
         if (!throwCallback)
         {
-            await Assert.That(exit is EffectExit<string, int>.Failed { Failure: "expired" }).IsTrue();
+            await Assert
+                .That(exit is EffectExit<string, int>.Failed { Failure: "expired" })
+                .IsTrue();
             return;
         }
-        await Assert.That(exit is EffectExit<string, int>.Defected
-        {
-            Exception: ResourceReleaseException<string, int>
-            {
-                UseOutcome: ResourceUseOutcome<string, int>.Returned
-                { Exit: EffectExit<string, int>.Failed { Failure: "expired" } },
-            },
-        }).IsTrue();
+        await AssertNotificationFault(exit, failure);
+    }
+
+    /// <summary>Deadline failure retained alongside the original callback exception</summary>
+    /// <param name="exit">Observed runtime exit</param>
+    /// <param name="failure">Original callback exception</param>
+    /// <returns>Completion of retained outcome and exception identity assertions</returns>
+    private static async Task AssertNotificationFault(
+        EffectExit<string, int> exit,
+        Exception failure
+    )
+    {
+        await Assert
+            .That(
+                exit
+                    is EffectExit<string, int>.Defected
+                    {
+                        Exception: ResourceReleaseException<string, int>
+                        {
+                            UseOutcome: ResourceUseOutcome<string, int>.Returned
+                            {
+                                Exit: EffectExit<string, int>.Failed { Failure: "expired" }
+                            },
+                        },
+                    }
+            )
+            .IsTrue();
         var ownerFault = ((EffectExit<string, int>.Defected)exit).Exception.InnerException!;
-        await Assert.That(ReferenceEquals(DeadlineOwnerFaultAssertions.Leaves(ownerFault).Single(), failure)).IsTrue();
+        await Assert
+            .That(
+                ReferenceEquals(DeadlineOwnerFaultAssertions.Leaves(ownerFault).Single(), failure)
+            )
+            .IsTrue();
     }
 
     /// <summary>Terminal outcomes retained when independent owner cleanup fails</summary>
@@ -86,15 +126,27 @@ public sealed class DeadlineNotificationContract
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var finish = new TaskCompletionSource();
         var completed = DeadlineOwnerFaultAssertions.TerminalExit(outcome);
-        Effect<NoRequirements, string, int> effect = new(async (_, _, token) =>
-        {
-            notification.Register(token);
-            entered.SetResult();
-            await finish.Task.ConfigureAwait(false);
-            return completed;
-        });
-        var run = new EffectRuntime<NoRequirements>(NoRequirements.Shared, clock, new RecordingDeadlineDiagnostics())
-            .Run(effect, Deadline.FromBudget(clock, TimeSpan.FromSeconds(1)), _ => "expired", CancellationToken.None).AsTask();
+        Effect<NoRequirements, string, int> effect = new(
+            async (_, _, token) =>
+            {
+                notification.Register(token);
+                entered.SetResult();
+                await finish.Task.ConfigureAwait(false);
+                return completed;
+            }
+        );
+        var run = new EffectRuntime<NoRequirements>(
+            NoRequirements.Shared,
+            clock,
+            new RecordingDeadlineDiagnostics()
+        )
+            .Run(
+                effect,
+                Deadline.FromBudget(clock, TimeSpan.FromSeconds(1)),
+                _ => "expired",
+                CancellationToken.None
+            )
+            .AsTask();
         await ExecutionBarrier.WaitFor(entered.Task, run);
         var timer = clock.Timers.Single();
         var expected = new List<Exception>();
@@ -116,8 +168,14 @@ public sealed class DeadlineNotificationContract
 
         await DeadlineOwnerFaultAssertions.Preserves(exit, completed, expected.ToArray());
         if (faults == 2)
-            await Assert.That(ReferenceEquals(
-                ((EffectExit<string, int>.Defected)exit).Exception.InnerException, disposalFault)).IsTrue();
+            await Assert
+                .That(
+                    ReferenceEquals(
+                        ((EffectExit<string, int>.Defected)exit).Exception.InnerException,
+                        disposalFault
+                    )
+                )
+                .IsTrue();
         await Assert.That(notification.Calls).IsEqualTo(faults == 2 ? 0 : 1);
         await Assert.That(timer.IsDisposed).IsTrue();
     }

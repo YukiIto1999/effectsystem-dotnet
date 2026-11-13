@@ -15,14 +15,8 @@ internal static class CapabilityMaterialFacts
     internal static ILocalSymbol? DeclaredPatternLocal(IOperation operation) =>
         operation switch
         {
-            IDeclarationPatternOperation
-                {
-                    DeclaredSymbol: ILocalSymbol declared,
-                } => declared,
-            IRecursivePatternOperation
-                {
-                    DeclaredSymbol: ILocalSymbol declared,
-                } => declared,
+            IDeclarationPatternOperation { DeclaredSymbol: ILocalSymbol declared } => declared,
+            IRecursivePatternOperation { DeclaredSymbol: ILocalSymbol declared } => declared,
             _ => null,
         };
 
@@ -34,7 +28,8 @@ internal static class CapabilityMaterialFacts
     internal static bool IsSanctionedCapabilityMaterial(
         ISymbol symbol,
         ITypeSymbol materialType,
-        RequirementType.InterfaceContractClassifier classifier)
+        RequirementType.InterfaceContractClassifier classifier
+    )
     {
         if (ContainsEffectShapedDelegate(materialType))
             return IsEffectSystemDefinitionSymbol(symbol);
@@ -42,8 +37,8 @@ internal static class CapabilityMaterialFacts
         if (IsDeadlineRuntimeMaterial(symbol, materialType))
             return true;
 
-        return IsCapabilityContract(materialType, classifier) &&
-            IsSanctionedCapabilityMaterialContainer(symbol);
+        return IsCapabilityContract(materialType, classifier)
+            && IsSanctionedCapabilityMaterialContainer(symbol);
     }
 
     /// <summary>期限所有者の固定された依存保持箇所の判定</summary>
@@ -52,50 +47,61 @@ internal static class CapabilityMaterialFacts
     /// <returns>期限所有者の保持箇所との一致</returns>
     private static bool IsDeadlineRuntimeMaterial(ISymbol symbol, ITypeSymbol materialType)
     {
-        if (!IsEffectSystemDefinitionSymbol(symbol) ||
-            symbol.ContainingType?.ContainingType is not null)
+        if (
+            !IsEffectSystemDefinitionSymbol(symbol)
+            || symbol.ContainingType?.ContainingType is not null
+        )
             return false;
 
-        if (symbol.ContainingType?.MetadataName == "EffectRuntime`1" &&
-            materialType.ToDisplayString() == "EffectSystem.Domain.IDeadlineDiagnostics" &&
-            materialType.ContainingAssembly?.Name == "EffectSystem")
+        if (
+            symbol.ContainingType?.MetadataName == "EffectRuntime`1"
+            && materialType.ToDisplayString() == "EffectSystem.Domain.IDeadlineDiagnostics"
+            && materialType.ContainingAssembly?.Name == "EffectSystem"
+        )
         {
-            return symbol is IFieldSymbol
+            return symbol
+                    is IFieldSymbol
+                    {
+                        Name: "_diagnostics",
+                        IsReadOnly: true,
+                        IsStatic: false,
+                        DeclaredAccessibility: Accessibility.Private,
+                    }
+                || (
+                    symbol is IParameterSymbol { Name: "diagnostics", Ordinal: 2 } parameter
+                    && parameter.ContainingSymbol
+                        is IMethodSymbol
+                        {
+                            MethodKind: MethodKind.Constructor,
+                            Parameters.Length: 3,
+                        } constructor
+                    && SymbolEqualityComparer.Default.Equals(
+                        constructor.Parameters[0].Type,
+                        constructor.ContainingType.TypeParameters[0]
+                    )
+                    && constructor.Parameters[1].Type.ToDisplayString() == "System.TimeProvider"
+                );
+        }
+
+        return symbol.ContainingType?.ToDisplayString()
+                == "EffectSystem.Domain.DeadlineCancellation"
+            && materialType
+                .WithNullableAnnotation(NullableAnnotation.NotAnnotated)
+                .ToDisplayString() == "System.Threading.ITimer"
+            && symbol
+                is IFieldSymbol
                 {
-                    Name: "_diagnostics",
+                    Name: "_timer",
                     IsReadOnly: true,
                     IsStatic: false,
                     DeclaredAccessibility: Accessibility.Private,
-                } ||
-                (symbol is IParameterSymbol { Name: "diagnostics", Ordinal: 2 } parameter &&
-                    parameter.ContainingSymbol is IMethodSymbol
-                    {
-                        MethodKind: MethodKind.Constructor,
-                        Parameters.Length: 3,
-                    } constructor &&
-                    SymbolEqualityComparer.Default.Equals(
-                        constructor.Parameters[0].Type,
-                        constructor.ContainingType.TypeParameters[0]) &&
-                    constructor.Parameters[1].Type.ToDisplayString() == "System.TimeProvider");
-        }
-
-        return symbol.ContainingType?.ToDisplayString() == "EffectSystem.Domain.DeadlineCancellation" &&
-            materialType.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString() ==
-                "System.Threading.ITimer" &&
-            symbol is IFieldSymbol
-            {
-                Name: "_timer",
-                IsReadOnly: true,
-                IsStatic: false,
-                DeclaredAccessibility: Accessibility.Private,
-            };
+                };
     }
 
     /// <summary>依存関係を提供する値の保持を許可する型かの判定</summary>
     /// <param name="symbol">保持場所を表す宣言シンボル</param>
     /// <returns>許可された宣言コンテナなら true</returns>
-    internal static bool IsSanctionedCapabilityMaterialContainer(
-        ISymbol symbol)
+    internal static bool IsSanctionedCapabilityMaterialContainer(ISymbol symbol)
     {
         var containingType = symbol.ContainingType;
         if (containingType is null)
@@ -104,15 +110,15 @@ internal static class CapabilityMaterialFacts
             return false;
         if (symbol is ILocalSymbol)
             return false;
-        if (symbol is IParameterSymbol
+        if (
+            symbol is IParameterSymbol
             {
                 ContainingSymbol: IMethodSymbol
                 {
-                    MethodKind:
-                        MethodKind.LocalFunction or
-                        MethodKind.AnonymousFunction,
+                    MethodKind: MethodKind.LocalFunction or MethodKind.AnonymousFunction,
                 },
-            })
+            }
+        )
         {
             return false;
         }

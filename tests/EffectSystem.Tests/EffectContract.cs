@@ -9,8 +9,8 @@ namespace EffectSystem.Tests;
 public sealed class EffectContract
 {
     private static ValueTask<EffectExit<TFailure, TValue>> Run<TFailure, TValue>(
-        Effect<NoRequirements, TFailure, TValue> effect) =>
-        EffectTestExecution.Run(effect, NoRequirements.Shared, CancellationToken.None);
+        Effect<NoRequirements, TFailure, TValue> effect
+    ) => EffectTestExecution.Run(effect, NoRequirements.Shared, CancellationToken.None);
 
     private static Effect<NoRequirements, string, int> Succeed(int value) =>
         new EffectContext<NoRequirements, string>().Succeed(value);
@@ -63,11 +63,14 @@ public sealed class EffectContract
     public async Task Bind_short_circuits_the_next_effect_on_failure()
     {
         var reached = false;
-        var exit = await Run(Fail("stop").Bind(value =>
-        {
-            reached = true;
-            return Succeed(value);
-        }));
+        var exit = await Run(
+            Fail("stop")
+                .Bind(value =>
+                {
+                    reached = true;
+                    return Succeed(value);
+                })
+        );
         await Assert.That(exit is EffectExit<string, int>.Failed { Failure: "stop" }).IsTrue();
         await Assert.That(reached).IsFalse();
     }
@@ -93,8 +96,15 @@ public sealed class EffectContract
     public async Task Recover_leaves_a_defect_untouched()
     {
         var defect = new InvalidOperationException("bug");
-        var exit = await Run(new EffectContext<NoRequirements, string>().Defect<int>(defect).Recover(_ => Succeed(1)));
-        await Assert.That(exit is EffectExit<string, int>.Defected { Exception: var thrown } && ReferenceEquals(thrown, defect)).IsTrue();
+        var exit = await Run(
+            new EffectContext<NoRequirements, string>().Defect<int>(defect).Recover(_ => Succeed(1))
+        );
+        await Assert
+            .That(
+                exit is EffectExit<string, int>.Defected { Exception: var thrown }
+                    && ReferenceEquals(thrown, defect)
+            )
+            .IsTrue();
     }
 
     /// <summary>例外から指定した想定内の失敗への写像</summary>
@@ -104,10 +114,15 @@ public sealed class EffectContract
         var exception = new InvalidOperationException();
         var effect = new EffectContext<NoRequirements, Exception>().Try<int>(
             (_, _, _) => throw exception,
-            failure => failure);
+            failure => failure
+        );
         var exit = await Run(effect);
-        await Assert.That(exit is EffectExit<Exception, int>.Failed { Failure: var original }
-                          && ReferenceEquals(original, exception)).IsTrue();
+        await Assert
+            .That(
+                exit is EffectExit<Exception, int>.Failed { Failure: var original }
+                    && ReferenceEquals(original, exception)
+            )
+            .IsTrue();
     }
 
     /// <summary>帰属先のない取消例外の欠陥化</summary>
@@ -117,12 +132,22 @@ public sealed class EffectContract
         var cancellation = new OperationCanceledException();
         var effect = new EffectContext<NoRequirements, string>().Try<int>(
             (_, _, _) => throw cancellation,
-            _ => throw new InvalidOperationException());
+            _ => throw new InvalidOperationException()
+        );
         var exit = await Run(effect);
-        await Assert.That(exit is EffectExit<string, int>.Defected
-        {
-            Exception: UnattributedCancellationException { InnerException: var original },
-        } && ReferenceEquals(original, cancellation)).IsTrue();
+        await Assert
+            .That(
+                exit
+                    is EffectExit<string, int>.Defected
+                    {
+                        Exception: UnattributedCancellationException
+                        {
+                            InnerException: var original
+                        },
+                    }
+                    && ReferenceEquals(original, cancellation)
+            )
+            .IsTrue();
     }
 
     /// <summary>未処理例外の Defected 終了への写像</summary>
@@ -132,9 +157,15 @@ public sealed class EffectContract
         var boom = new InvalidOperationException("unexpected");
         var effect = new EffectContext<NoRequirements, string>().Try<int>(
             (_, _, _) => throw boom,
-            _ => throw boom);
+            _ => throw boom
+        );
         var exit = await Run(effect);
-        await Assert.That(exit is EffectExit<string, int>.Defected { Exception: var thrown } && ReferenceEquals(thrown, boom)).IsTrue();
+        await Assert
+            .That(
+                exit is EffectExit<string, int>.Defected { Exception: var thrown }
+                    && ReferenceEquals(thrown, boom)
+            )
+            .IsTrue();
     }
 
     /// <summary>伝播した帰属先のない取消例外の欠陥化</summary>
@@ -142,13 +173,23 @@ public sealed class EffectContract
     public async Task Runtime_maps_a_propagated_unattributed_cancellation_to_a_dedicated_defect()
     {
         var cancellation = new OperationCanceledException();
-        var effect = new EffectContext<NoRequirements, string>().Sync<int>(
-            () => throw cancellation);
+        var effect = new EffectContext<NoRequirements, string>().Sync<int>(() =>
+            throw cancellation
+        );
         var exit = await Run(effect);
-        await Assert.That(exit is EffectExit<string, int>.Defected
-        {
-            Exception: UnattributedCancellationException { InnerException: var original },
-        } && ReferenceEquals(original, cancellation)).IsTrue();
+        await Assert
+            .That(
+                exit
+                    is EffectExit<string, int>.Defected
+                    {
+                        Exception: UnattributedCancellationException
+                        {
+                            InnerException: var original
+                        },
+                    }
+                    && ReferenceEquals(original, cancellation)
+            )
+            .IsTrue();
     }
 
     /// <summary>要求充足後の NoRequirements 効果としての実行</summary>
@@ -165,7 +206,9 @@ public sealed class EffectContract
     public async Task Creating_and_composing_an_effect_runs_nothing_until_the_runtime_interprets_it()
     {
         var executions = 0;
-        var effect = new EffectContext<NoRequirements, string>().Sync(() => ++executions).Map(value => value + 1);
+        var effect = new EffectContext<NoRequirements, string>()
+            .Sync(() => ++executions)
+            .Map(value => value + 1);
         await Assert.That(executions).IsEqualTo(0);
 
         var exit = await Run(effect);

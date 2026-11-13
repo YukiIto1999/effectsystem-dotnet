@@ -45,9 +45,12 @@ internal sealed partial class DeadlineCancellation
             var remaining = _deadline.Remaining(_timeProvider);
             if (remaining > TimeSpan.Zero)
             {
-                if (!_timer!.Change(
-                    remaining > MaximumTimerSlice ? MaximumTimerSlice : remaining,
-                    Timeout.InfiniteTimeSpan))
+                if (
+                    !_timer!.Change(
+                        remaining > MaximumTimerSlice ? MaximumTimerSlice : remaining,
+                        Timeout.InfiniteTimeSpan
+                    )
+                )
                 {
                     throw new InvalidOperationException("期限用の timer が再設定を拒否した。");
                 }

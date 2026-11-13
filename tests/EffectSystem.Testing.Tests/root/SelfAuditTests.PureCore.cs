@@ -45,9 +45,7 @@ public sealed partial class SelfAuditTests
     [Test]
     public void EffectSystem_library_conforms_to_the_closed_world_metadata_ledger()
     {
-        var scan = new MetadataCalleeScan(
-            [typeof(Effect<,,>).Assembly.Location],
-            ["EffectSystem"]);
+        var scan = new MetadataCalleeScan([typeof(Effect<,,>).Assembly.Location], ["EffectSystem"]);
         var violations = MetadataCalleeConformance.Violations(scan, LibraryMetadataLedger);
 
         RequireNoViolations("EffectSystem 出荷 IL の閉世界台帳", violations);
@@ -60,10 +58,12 @@ public sealed partial class SelfAuditTests
         var scan = SourceScan();
         var declarationViolations = DelegateLedgerConformance.DeclarationViolations(
             scan,
-            AllowedDelegateDeclarations);
+            AllowedDelegateDeclarations
+        );
         var useSiteViolations = DelegateLedgerConformance.UseSiteViolations(
             scan,
-            new Dictionary<string, string>(StringComparer.Ordinal));
+            new Dictionary<string, string>(StringComparer.Ordinal)
+        );
 
         RequireNoViolations("EffectSystem 純粋核の delegate 宣言台帳", declarationViolations);
         RequireNoViolations("EffectSystem 純粋核の delegate use-site 台帳", useSiteViolations);
@@ -78,14 +78,14 @@ public sealed partial class SelfAuditTests
         var useSiteLedger = new Dictionary<string, string>(StringComparer.Ordinal);
         var declarationViolations = PurePolicyConformance.DeclarationViolations(
             scan,
-            declarationLedger);
-        var useSiteViolations = PurePolicyConformance.UseSiteViolations(
-            scan,
-            useSiteLedger);
+            declarationLedger
+        );
+        var useSiteViolations = PurePolicyConformance.UseSiteViolations(scan, useSiteLedger);
 
         RequireNoViolations(
             "EffectSystem 純粋核の純粋方針宣言・use-site 台帳",
-            declarationViolations.Concat(useSiteViolations).ToArray());
+            declarationViolations.Concat(useSiteViolations).ToArray()
+        );
     }
 
     /// <summary>EffectSystem 純粋核と reflection 終端規則の適合</summary>
@@ -113,10 +113,11 @@ public sealed partial class SelfAuditTests
         var repoRoot = RepoRoot();
         return new PureCoreSourceScan(
             repoRoot,
-            typeof(Effect<,,>).Assembly.GetName().Name ??
-                throw new InvalidOperationException("EffectSystem assembly 名がない"),
+            typeof(Effect<,,>).Assembly.GetName().Name
+                ?? throw new InvalidOperationException("EffectSystem assembly 名がない"),
             [Path.Combine(repoRoot, "src", "EffectSystem")],
             ["bin", "obj", "infrastructure"],
-            [typeof(ClosedAttribute).Assembly.Location]);
+            [typeof(ClosedAttribute).Assembly.Location]
+        );
     }
 }

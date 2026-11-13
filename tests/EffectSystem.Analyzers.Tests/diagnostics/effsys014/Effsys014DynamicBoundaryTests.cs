@@ -65,6 +65,7 @@ public sealed class Effsys014DynamicBoundaryTests
             "new CancellationTokenSource(deadline.Remaining(clock))",
             "new CancellationTokenSource(deadline.Remaining(clock))",
             "new CancellationTokenSource(deadline.Remaining(clock))",
-            "new CancellationTokenSource(deadline.Remaining(clock))");
+            "new CancellationTokenSource(deadline.Remaining(clock))"
+        );
     }
 }

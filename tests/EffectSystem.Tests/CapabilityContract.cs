@@ -1,9 +1,9 @@
 using EffectSystem.Application;
 using EffectSystem.Domain;
-using TypeModeling.Domain;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Domain;
 
 namespace EffectSystem.Tests;
 
@@ -27,9 +27,12 @@ public sealed class CapabilityContract
 
         await Assert.That(requirements.ClockReads).IsEqualTo(1);
         await Assert.That(clock.NowCalls).IsEqualTo(1);
-        await Assert.That(
-            exit is EffectExit<string, DateTimeOffset>.Succeeded { Value: var value } &&
-            value == expected).IsTrue();
+        await Assert
+            .That(
+                exit is EffectExit<string, DateTimeOffset>.Succeeded { Value: var value }
+                    && value == expected
+            )
+            .IsTrue();
     }
 
     /// <summary>識別子採番能力の実行時遅延参照</summary>
@@ -49,17 +52,21 @@ public sealed class CapabilityContract
 
         await Assert.That(requirements.IdMintReads).IsEqualTo(1);
         await Assert.That(idMint.MintCalls).IsEqualTo(1);
-        await Assert.That(
-            exit is EffectExit<string, SequentialId>.Succeeded { Value: var value } &&
-            ReferenceEquals(value, expected)).IsTrue();
+        await Assert
+            .That(
+                exit is EffectExit<string, SequentialId>.Succeeded { Value: var value }
+                    && ReferenceEquals(value, expected)
+            )
+            .IsTrue();
     }
 
     private static SequentialId CreateSequentialId(Guid value) =>
         SequentialId.Create(value).Value switch
         {
             Succeeded<SequentialId>(var identifier) => identifier,
-            Failed<SequentialIdFailure>(var failure) =>
-                throw new InvalidOperationException($"The contract fixture is invalid: {failure}"),
+            Failed<SequentialIdFailure>(var failure) => throw new InvalidOperationException(
+                $"The contract fixture is invalid: {failure}"
+            ),
         };
 
     private sealed class ClockRequirements(IClock clock) : IRequireClock

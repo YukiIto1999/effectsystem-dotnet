@@ -9,7 +9,9 @@ internal static class FrameworkMemberKey
     /// <param name="method">key を作る method か constructor</param>
     /// <returns>generic 型の定義名を使い constructor を <c>.ctor</c> と表す照合 key</returns>
     internal static string Of(IMethodSymbol method) =>
-        TypeKey(method.ContainingType) + "::" + (method.MethodKind == MethodKind.Constructor ? ".ctor" : method.Name);
+        TypeKey(method.ContainingType)
+        + "::"
+        + (method.MethodKind == MethodKind.Constructor ? ".ctor" : method.Name);
 
     /// <summary>型の完全名の照合 key</summary>
     /// <param name="type">key を作る型</param>

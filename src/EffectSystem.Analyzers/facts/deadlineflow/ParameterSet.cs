@@ -88,5 +88,6 @@ internal sealed class ParameterSet : IEquatable<ParameterSet>
     /// <summary>generic の構築型の引数を元の定義へ正規化</summary>
     /// <param name="parameter">正規化する引数</param>
     /// <returns>元の定義の引数</returns>
-    private static IParameterSymbol Normalize(IParameterSymbol parameter) => parameter.OriginalDefinition;
+    private static IParameterSymbol Normalize(IParameterSymbol parameter) =>
+        parameter.OriginalDefinition;
 }

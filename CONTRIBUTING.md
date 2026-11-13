@@ -41,6 +41,10 @@ devenv が .NET SDK と検証入口を管理する。
 
 検証は、時間の予算で分けた三つの入口で行う。
 入口の定義は `devenv.nix` にある。
+変更した C# file は、`devenv shell -- csharpier format --ignore-path .gitignore <files>` で整形する。
+`<files>` には今回変更した file の path を渡し、無関係な file の整形を混ぜない。
+formatter は `devenv.lock` が固定する Nixpkgs から供給し、個人の global install を前提にしない。
+ignore file はこの repository のものを明示し、別 repository の無視対象 directory 内に置いた worktree まで祖先の設定で除外しない。
 
 | 段 | 入口 | 予算 | 実行する時点 | 中身 |
 | --- | --- | --- | --- | --- |

@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Diagnostics.CapturedRequirementBypass;
+
 /// <summary>クロージャーに捕捉した依存関係によって、<c>Effect</c> の依存関係型を省略していないかの検査</summary>
 /// <remarks>Domain および Application のコードで、インターフェース型の値を捕捉した <c>Effect</c> が <c>NoRequirements</c> を使う場合の EFFSYS004 の報告</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -19,7 +20,8 @@ public sealed class CapturedRequirementBypassAnalyzer : DiagnosticAnalyzer
         category: "Effect",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        customTags: WellKnownDiagnosticTags.CompilationEnd);
+        customTags: WellKnownDiagnosticTags.CompilationEnd
+    );
 
     /// <summary>このアナライザーが報告する EFFSYS004 の診断情報の取得</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
@@ -32,36 +34,33 @@ public sealed class CapturedRequirementBypassAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(startContext =>
         {
-            var classifier = InterfaceContractClassifier.Create(
-                startContext.Compilation);
-            var bodyClosure = new RequirementBypassBodyClosure(
-                Rule,
-                classifier);
+            var classifier = InterfaceContractClassifier.Create(startContext.Compilation);
+            var bodyClosure = new RequirementBypassBodyClosure(Rule, classifier);
             var memberDefinitions = new DelegateMemberDefinitionIndex();
-            var worklist = new DelegateBypassWorklist(
-                Rule,
-                memberDefinitions,
-                bodyClosure);
+            var worklist = new DelegateBypassWorklist(Rule, memberDefinitions, bodyClosure);
             var operationAnalysis = new RequirementBypassOperationAnalysis(
                 Rule,
                 bodyClosure,
-                worklist);
+                worklist
+            );
             startContext.RegisterOperationAction(
                 operationAnalysis.AnalyzeAnonymousFunction,
-                OperationKind.AnonymousFunction);
+                OperationKind.AnonymousFunction
+            );
             startContext.RegisterOperationAction(
                 operationAnalysis.AnalyzeInvocation,
-                OperationKind.Invocation);
+                OperationKind.Invocation
+            );
             startContext.RegisterOperationAction(
                 operationAnalysis.AnalyzeMethodReference,
-                OperationKind.MethodReference);
+                OperationKind.MethodReference
+            );
             startContext.RegisterOperationAction(
-                operationContext =>
-                    memberDefinitions.RecordDefinition(
-                        operationContext.Operation),
+                operationContext => memberDefinitions.RecordDefinition(operationContext.Operation),
                 OperationKind.FieldInitializer,
                 OperationKind.PropertyInitializer,
-                OperationKind.SimpleAssignment);
+                OperationKind.SimpleAssignment
+            );
             startContext.RegisterOperationBlockAction(bodyClosure.RecordMethodBody);
             startContext.RegisterCompilationEndAction(compilationContext =>
             {

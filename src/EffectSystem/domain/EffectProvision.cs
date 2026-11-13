@@ -12,11 +12,14 @@ public static class EffectProvision
     /// <returns>実行時に指定された依存関係を使う <see cref="NoRequirements"/> の <c>Effect</c></returns>
     /// <exception cref="UninitializedEffectException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
     public static Effect<NoRequirements, TFailure, TValue> Provide<TRequirements, TFailure, TValue>(
-        this Effect<TRequirements, TFailure, TValue> effect, TRequirements requirements)
+        this Effect<TRequirements, TFailure, TValue> effect,
+        TRequirements requirements
+    )
         where TRequirements : IEffectRequirements
     {
         var run = effect.RequireRun();
-        return new Effect<NoRequirements, TFailure, TValue>((_, deadline, cancellationToken) =>
-            run(requirements, deadline, cancellationToken));
+        return new Effect<NoRequirements, TFailure, TValue>(
+            (_, deadline, cancellationToken) => run(requirements, deadline, cancellationToken)
+        );
     }
 }

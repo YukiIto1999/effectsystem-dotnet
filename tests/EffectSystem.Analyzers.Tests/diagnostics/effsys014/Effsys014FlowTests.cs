@@ -13,7 +13,8 @@ public sealed class Effsys014FlowTests
     [Test]
     public async Task Effsys014_tracks_remaining_and_at_through_aliases_arithmetic_and_selection()
     {
-        var diagnostics = await RunConsumer("""
+        var diagnostics = await RunConsumer(
+            """
             using System;
             using System.Threading;
             using System.Threading.Tasks;
@@ -49,7 +50,8 @@ public sealed class Effsys014FlowTests
                     await Task.Delay(viaAt, token);
                 }
             }
-            """);
+            """
+        );
 
         await AssertSites(
             diagnostics,
@@ -63,7 +65,8 @@ public sealed class Effsys014FlowTests
             "Task.Delay(chosen, token)",
             "Task.Delay(coalesced, token)",
             "Task.Delay(absolute, token)",
-            "Task.Delay(viaAt, token)");
+            "Task.Delay(viaAt, token)"
+        );
     }
 
     /// <summary>捕捉した local、local function、既知の delegate target、Try callback の引数を経た遅延に対する診断</summary>
@@ -71,7 +74,8 @@ public sealed class Effsys014FlowTests
     [Test]
     public async Task Effsys014_tracks_captured_values_local_functions_known_delegates_and_callback_deadlines()
     {
-        var diagnostics = await RunConsumer("""
+        var diagnostics = await RunConsumer(
+            """
             using System;
             using System.Threading;
             using System.Threading.Tasks;
@@ -102,7 +106,8 @@ public sealed class Effsys014FlowTests
                         },
                         _ => "failed");
             }
-            """);
+            """
+        );
 
         await AssertSites(
             diagnostics,
@@ -110,7 +115,8 @@ public sealed class Effsys014FlowTests
             "Task.Delay(remaining, token)",
             "Task.Delay(deadline.Remaining(clock), token)",
             "sink(remaining)",
-            "Task.Delay(callbackDeadline.Remaining(clock), token)");
+            "Task.Delay(callbackDeadline.Remaining(clock), token)"
+        );
     }
 
     /// <summary>後続の代入で Deadline 由来でなくなった遅延と、制御依存だけの値に対する診断の非発火</summary>
@@ -118,7 +124,8 @@ public sealed class Effsys014FlowTests
     [Test]
     public async Task Effsys014_is_flow_sensitive_and_ignores_control_dependence_only()
     {
-        var diagnostics = await RunConsumer("""
+        var diagnostics = await RunConsumer(
+            """
             using System;
             using System.Threading;
             using System.Threading.Tasks;
@@ -137,8 +144,11 @@ public sealed class Effsys014FlowTests
                     await Task.Delay(pause, token);
                 }
             }
-            """);
+            """
+        );
 
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS014")).IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS014"))
+            .IsEqualTo(0);
     }
 }

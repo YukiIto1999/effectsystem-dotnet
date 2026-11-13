@@ -14,7 +14,12 @@ internal sealed partial class DelegateTargetResolver
     /// <param name="bodyKnown">getter の本体から値を収集できる真偽</param>
     /// <param name="targets">収集結果の格納先</param>
     /// <param name="visits">循環を防ぐ訪問記録</param>
-    private void CollectMember(ISymbol member, bool bodyKnown, DelegateTargets targets, DelegateVisits visits)
+    private void CollectMember(
+        ISymbol member,
+        bool bodyKnown,
+        DelegateTargets targets,
+        DelegateVisits visits
+    )
     {
         if (!visits.Add(member, null))
             return;
@@ -35,7 +40,8 @@ internal sealed partial class DelegateTargetResolver
         IPropertyReferenceOperation reference,
         DelegateFrame? frame,
         DelegateTargets targets,
-        DelegateVisits visits)
+        DelegateVisits visits
+    )
     {
         var getter = reference.Property.GetMethod;
         if (getter is null || !TryGetFactory(getter, out var unit))
@@ -45,7 +51,15 @@ internal sealed partial class DelegateTargetResolver
         }
 
         CollectMember(reference.Property, true, targets, visits);
-        CollectReturns(unit, reference, getter, CallArgument.From(reference.Arguments), frame, targets, visits);
+        CollectReturns(
+            unit,
+            reference,
+            getter,
+            CallArgument.From(reference.Arguments),
+            frame,
+            targets,
+            visits
+        );
     }
 
     /// <summary>source の factory の呼出しが返す delegate 値の収集</summary>
@@ -57,7 +71,8 @@ internal sealed partial class DelegateTargetResolver
         IInvocationOperation invocation,
         DelegateFrame? frame,
         DelegateTargets targets,
-        DelegateVisits visits)
+        DelegateVisits visits
+    )
     {
         var method = invocation.TargetMethod;
         if (!TryGetFactory(method, out var unit))
@@ -66,7 +81,15 @@ internal sealed partial class DelegateTargetResolver
             return;
         }
 
-        CollectReturns(unit, invocation, method, CallArgument.From(invocation.Arguments), frame, targets, visits);
+        CollectReturns(
+            unit,
+            invocation,
+            method,
+            CallArgument.From(invocation.Arguments),
+            frame,
+            targets,
+            visits
+        );
     }
 
     /// <summary>source の演算子と変換の呼出しが返す delegate 値の収集</summary>
@@ -80,7 +103,8 @@ internal sealed partial class DelegateTargetResolver
         IMethodSymbol method,
         DelegateFrame? frame,
         DelegateTargets targets,
-        DelegateVisits visits)
+        DelegateVisits visits
+    )
     {
         if (!TryGetFactory(method, out var unit))
         {
@@ -88,7 +112,15 @@ internal sealed partial class DelegateTargetResolver
             return;
         }
 
-        CollectReturns(unit, operation, method, CallArgument.Operands(operation, method), frame, targets, visits);
+        CollectReturns(
+            unit,
+            operation,
+            method,
+            CallArgument.Operands(operation, method),
+            frame,
+            targets,
+            visits
+        );
     }
 
     /// <summary>factory の全ての戻り値の呼出し文脈つきの収集</summary>
@@ -106,7 +138,8 @@ internal sealed partial class DelegateTargetResolver
         ImmutableArray<CallArgument> arguments,
         DelegateFrame? frame,
         DelegateTargets targets,
-        DelegateVisits visits)
+        DelegateVisits visits
+    )
     {
         if (IsActive(frame, call))
         {
@@ -117,9 +150,14 @@ internal sealed partial class DelegateTargetResolver
         var inner = new DelegateFrame(call, method, arguments, frame);
         var returns = unit.Operations()
             .OfType<IReturnOperation>()
-            .Where(returned => returned.Kind == OperationKind.Return &&
-                returned.ReturnedValue is not null &&
-                ReferenceEquals(DeadlineOperationFacts.EnclosingFunction(returned), unit.Function));
+            .Where(returned =>
+                returned.Kind == OperationKind.Return
+                && returned.ReturnedValue is not null
+                && ReferenceEquals(
+                    DeadlineOperationFacts.EnclosingFunction(returned),
+                    unit.Function
+                )
+            );
         foreach (var returned in returns)
             Collect(returned.ReturnedValue, inner, targets, visits);
     }
@@ -144,9 +182,9 @@ internal sealed partial class DelegateTargetResolver
     /// <param name="unit">factory の単位の格納先</param>
     /// <returns>実行時の型で決まらない source の本体を持つなら true</returns>
     private bool TryGetFactory(IMethodSymbol method, out DeadlineUnit unit) =>
-        Model.TryGetUnit(method, out unit) &&
-        method.MethodKind != MethodKind.DelegateInvoke &&
-        !DeadlineOperationFacts.IsDispatched(method);
+        Model.TryGetUnit(method, out unit)
+        && method.MethodKind != MethodKind.DelegateInvoke
+        && !DeadlineOperationFacts.IsDispatched(method);
 
     /// <summary>member に記録された書込みの値の列挙</summary>
     /// <param name="member">定義値を調べる field・property・引数</param>
@@ -156,10 +194,14 @@ internal sealed partial class DelegateTargetResolver
         var written = Model.DelegateDefinitions.TryGetDefinitions(member, out var recorded)
             ? recorded.AsEnumerable()
             : Enumerable.Empty<IOperation>();
-        var passed = FollowCallSites &&
-            Model.CallSiteDelegates.TryGetDefinitions(member.OriginalDefinition, out var arguments)
-            ? arguments.AsEnumerable()
-            : Enumerable.Empty<IOperation>();
+        var passed =
+            FollowCallSites
+            && Model.CallSiteDelegates.TryGetDefinitions(
+                member.OriginalDefinition,
+                out var arguments
+            )
+                ? arguments.AsEnumerable()
+                : Enumerable.Empty<IOperation>();
         return written.Concat(passed);
     }
 }

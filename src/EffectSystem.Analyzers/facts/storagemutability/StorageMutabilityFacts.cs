@@ -10,12 +10,10 @@ namespace EffectSystem.Analyzers.Facts.StorageMutability;
 internal static class StorageMutabilityFacts
 {
     /// <summary>凍結済み JsonSerializerOptions の発行型を識別する metadata 名</summary>
-    internal const string FrozenJsonOptionsMetadataName =
-        "TypeModeling.Domain.FrozenJsonOptions";
+    internal const string FrozenJsonOptionsMetadataName = "TypeModeling.Domain.FrozenJsonOptions";
 
     /// <summary>閉じた型の属性を識別する metadata 名</summary>
-    internal const string ClosedAttributeMetadataName =
-        "TypeModeling.Domain.ClosedAttribute";
+    internal const string ClosedAttributeMetadataName = "TypeModeling.Domain.ClosedAttribute";
 
     /// <summary>凍結 factory を initializer に使う static 発行元の記録</summary>
     /// <param name="operation">検査する initializer operation</param>
@@ -26,12 +24,14 @@ internal static class StorageMutabilityFacts
         IOperation operation,
         INamedTypeSymbol? jsonSerializerOptionsType,
         ImmutableArray<IMethodSymbol> frozenJsonOptionsMethods,
-        ConcurrentDictionary<ISymbol, byte> publishers) =>
+        ConcurrentDictionary<ISymbol, byte> publishers
+    ) =>
         FrozenJsonOptionsPublisherFacts.Record(
             operation,
             jsonSerializerOptionsType,
             frozenJsonOptionsMethods,
-            publishers);
+            publishers
+        );
 
     /// <summary>明示的な accessor 本体を持たない property 宣言の識別</summary>
     /// <param name="property">検査する property</param>
@@ -39,10 +39,8 @@ internal static class StorageMutabilityFacts
     /// <returns>compiler が格納を生成する property なら true</returns>
     internal static bool IsAutoProperty(
         IPropertySymbol property,
-        CancellationToken cancellationToken) =>
-        DurableStorageDeclarationFacts.IsAutoProperty(
-            property,
-            cancellationToken);
+        CancellationToken cancellationToken
+    ) => DurableStorageDeclarationFacts.IsAutoProperty(property, cancellationToken);
 
     /// <summary>フィールドへ値を保持するプロパティ宣言かの判定</summary>
     /// <param name="property">検査する property</param>
@@ -50,10 +48,8 @@ internal static class StorageMutabilityFacts
     /// <returns>永続格納を持つ property なら true</returns>
     internal static bool IsDurableAutoProperty(
         IPropertySymbol property,
-        CancellationToken cancellationToken) =>
-        DurableStorageDeclarationFacts.IsDurableAutoProperty(
-            property,
-            cancellationToken);
+        CancellationToken cancellationToken
+    ) => DurableStorageDeclarationFacts.IsDurableAutoProperty(property, cancellationToken);
 
     /// <summary>capture による格納を生み得る primary constructor 引数の識別</summary>
     /// <param name="parameter">検査する constructor 引数</param>
@@ -61,10 +57,12 @@ internal static class StorageMutabilityFacts
     /// <returns>record 以外の primary constructor 引数なら true</returns>
     internal static bool IsClassPrimaryConstructorParameter(
         IParameterSymbol parameter,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken
+    ) =>
         DurableStorageDeclarationFacts.IsClassPrimaryConstructorParameter(
             parameter,
-            cancellationToken);
+            cancellationToken
+        );
 
     /// <summary>公開後も状態変更できる framework storage 型の識別</summary>
     /// <param name="type">分類する格納型</param>
@@ -75,17 +73,14 @@ internal static class StorageMutabilityFacts
     /// <summary>更新 API を公開する immutable collection builder の識別</summary>
     /// <param name="type">分類する named type</param>
     /// <returns>既知の builder 型なら true</returns>
-    internal static bool IsImmutableCollectionBuilderType(
-        INamedTypeSymbol type) =>
+    internal static bool IsImmutableCollectionBuilderType(INamedTypeSymbol type) =>
         MutableGlobalStorageFacts.IsImmutableCollectionBuilderType(type);
 
     /// <summary>純粋核で宣言された source field の識別</summary>
     /// <param name="field">所属を調べる field</param>
     /// <returns>純粋核にある source field なら true</returns>
-    internal static bool IsPureCoreDurableFieldDeclaration(
-        IFieldSymbol field) =>
-        DurableStorageDeclarationFacts
-            .IsPureCoreDurableFieldDeclaration(field);
+    internal static bool IsPureCoreDurableFieldDeclaration(IFieldSymbol field) =>
+        DurableStorageDeclarationFacts.IsPureCoreDurableFieldDeclaration(field);
 
     /// <summary>純粋核で永続格納を持つ source property の識別</summary>
     /// <param name="property">所属を調べる property</param>
@@ -93,17 +88,17 @@ internal static class StorageMutabilityFacts
     /// <returns>純粋核にある永続 property なら true</returns>
     internal static bool IsPureCoreDurablePropertyDeclaration(
         IPropertySymbol property,
-        CancellationToken cancellationToken) =>
-        DurableStorageDeclarationFacts
-            .IsPureCoreDurablePropertyDeclaration(
-                property,
-                cancellationToken);
+        CancellationToken cancellationToken
+    ) =>
+        DurableStorageDeclarationFacts.IsPureCoreDurablePropertyDeclaration(
+            property,
+            cancellationToken
+        );
 
     /// <summary>解析間で同じ property storage を参照できる宣言形の識別</summary>
     /// <param name="property">格納形を調べる property</param>
     /// <returns>安定した格納先を持つなら true</returns>
-    internal static bool HasStablePropertyStorage(
-        IPropertySymbol property) =>
+    internal static bool HasStablePropertyStorage(IPropertySymbol property) =>
         DurableStorageDeclarationFacts.HasStablePropertyStorage(property);
 
     /// <summary>static 参照から状態を書き換える operation の識別</summary>

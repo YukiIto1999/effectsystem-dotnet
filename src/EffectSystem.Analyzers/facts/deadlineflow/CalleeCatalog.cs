@@ -22,8 +22,9 @@ internal sealed class CalleeCatalog(DeadlineFlowModel model)
             return new[] { FlowOf(target, null) }.OfType<CalleeFlow>();
 
         var instance = (call as IInvocationOperation)?.Instance;
-        return _delegates.Resolve(instance).Targets
-            .Select(delegateTarget => FlowOf(delegateTarget.Method, delegateTarget.Frame))
+        return _delegates
+            .Resolve(instance)
+            .Targets.Select(delegateTarget => FlowOf(delegateTarget.Method, delegateTarget.Frame))
             .OfType<CalleeFlow>();
     }
 

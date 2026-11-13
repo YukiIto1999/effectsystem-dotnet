@@ -23,20 +23,28 @@ internal static class EffectResourceRelease
     /// <param name="cancellationToken">使用だけへ渡す取り消しの通知</param>
     /// <returns>解放の成否を反映した終了</returns>
     /// <exception cref="Exception">解放の成功後に再送出する使用例外</exception>
-    internal static async ValueTask<EffectExit<TFailure, TValue>> UseThenRelease<TRequirements, TResource, TFailure, TValue>(
+    internal static async ValueTask<EffectExit<TFailure, TValue>> UseThenRelease<
+        TRequirements,
+        TResource,
+        TFailure,
+        TValue
+    >(
         TRequirements requirements,
         TResource resource,
         Deadline deadline,
         Func<TResource, Deadline, ValueTask> release,
         Func<TResource, Effect<TRequirements, TFailure, TValue>> use,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
         where TRequirements : IEffectRequirements
     {
         EffectExit<TFailure, TValue>? exit = null;
         Exception? thrown = null;
         try
         {
-            exit = await use(resource).Run(requirements, deadline, cancellationToken).ConfigureAwait(false);
+            exit = await use(resource)
+                .Run(requirements, deadline, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (Exception exception)
         {
@@ -56,7 +64,8 @@ internal static class EffectResourceRelease
     private static async ValueTask<Exception?> Release<TResource>(
         Func<TResource, Deadline, ValueTask> release,
         TResource resource,
-        Deadline deadline)
+        Deadline deadline
+    )
     {
         try
         {
@@ -80,7 +89,8 @@ internal static class EffectResourceRelease
     private static EffectExit<TFailure, TValue> Settle<TFailure, TValue>(
         EffectExit<TFailure, TValue>? exit,
         Exception? thrown,
-        Exception? releaseFailure)
+        Exception? releaseFailure
+    )
     {
         if (releaseFailure is not null)
         {
@@ -88,7 +98,8 @@ internal static class EffectResourceRelease
                 ? new ResourceUseOutcome<TFailure, TValue>.Returned(exit!)
                 : new ResourceUseOutcome<TFailure, TValue>.Threw(thrown);
             return new EffectExit<TFailure, TValue>.Defected(
-                new ResourceReleaseException<TFailure, TValue>(useOutcome, releaseFailure));
+                new ResourceReleaseException<TFailure, TValue>(useOutcome, releaseFailure)
+            );
         }
 
         if (thrown is not null)

@@ -44,7 +44,11 @@ internal static class DeadlineOperationFacts
     /// <param name="unit">operation を含む最上位の単位</param>
     /// <param name="symbols">Deadline の symbol 照合器</param>
     /// <returns>外側の method か関数が Deadline 型の引数を持つなら true</returns>
-    internal static bool HasIncomingDeadline(IOperation operation, DeadlineUnit unit, DeadlineSymbols symbols)
+    internal static bool HasIncomingDeadline(
+        IOperation operation,
+        DeadlineUnit unit,
+        DeadlineSymbols symbols
+    )
     {
         if (unit.Parameters.Any(parameter => symbols.IsDeadline(parameter.Type)))
             return true;
@@ -57,7 +61,10 @@ internal static class DeadlineOperationFacts
                 ILocalFunctionOperation local => local.Symbol.Parameters,
                 _ => default,
             };
-            if (!parameters.IsDefaultOrEmpty && parameters.Any(parameter => symbols.IsDeadline(parameter.Type)))
+            if (
+                !parameters.IsDefaultOrEmpty
+                && parameters.Any(parameter => symbols.IsDeadline(parameter.Type))
+            )
                 return true;
         }
 
@@ -91,14 +98,17 @@ internal static class DeadlineOperationFacts
     /// <returns>型の状態として本体から参照される primary constructor の引数なら true</returns>
     internal static bool IsPrimaryParameter(IParameterSymbol parameter) =>
         parameter.DeclaringSyntaxReferences.Any(reference =>
-            reference.GetSyntax() is ParameterSyntax { Parent: ParameterListSyntax { Parent: TypeDeclarationSyntax } });
+            reference.GetSyntax()
+                is ParameterSyntax { Parent: ParameterListSyntax { Parent: TypeDeclarationSyntax } }
+        );
 
     /// <summary>record の primary constructor の引数が初期化する positional property</summary>
     /// <param name="parameter">primary constructor の引数</param>
     /// <returns>record の引数でなければ <c>null</c> となる同名の delegate 型の property</returns>
     internal static IPropertySymbol? PositionalPropertyOf(IParameterSymbol parameter) =>
         parameter.ContainingSymbol.ContainingType is { IsRecord: true } recordType
-            ? recordType.GetMembers(parameter.Name)
+            ? recordType
+                .GetMembers(parameter.Name)
                 .OfType<IPropertySymbol>()
                 .FirstOrDefault(property => property.Type.TypeKind == TypeKind.Delegate)
             : null;
@@ -107,17 +117,20 @@ internal static class DeadlineOperationFacts
     /// <param name="method">呼び出す method</param>
     /// <returns>virtual・abstract・override・interface の member なら true</returns>
     internal static bool IsDispatched(IMethodSymbol method) =>
-        method.IsVirtual ||
-        method.IsAbstract ||
-        method.IsOverride ||
-        method.ContainingType.TypeKind == TypeKind.Interface;
+        method.IsVirtual
+        || method.IsAbstract
+        || method.IsOverride
+        || method.ContainingType.TypeKind == TypeKind.Interface;
 
     /// <summary>効果を実行する <c>EffectRuntime.Run</c> か内部の <c>Effect.Run</c> の判定</summary>
     /// <param name="method">判定する method</param>
     /// <returns>効果の実行 method なら true</returns>
     internal static bool IsEffectRun(IMethodSymbol method) =>
-        method.Name == "Run" &&
-        (method.ContainingType.OriginalDefinition.ToDisplayString()
-             .StartsWith(EffectRuntimeMetadataPrefix, StringComparison.Ordinal) ||
-         EffectTypeFacts.IsDirectEffectRun(method));
+        method.Name == "Run"
+        && (
+            method
+                .ContainingType.OriginalDefinition.ToDisplayString()
+                .StartsWith(EffectRuntimeMetadataPrefix, StringComparison.Ordinal)
+            || EffectTypeFacts.IsDirectEffectRun(method)
+        );
 }

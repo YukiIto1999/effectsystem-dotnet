@@ -16,7 +16,8 @@ public sealed class Effsys002RuntimeBoundaryTests
     [Test]
     public async Task Effsys002_detects_runtime_execution_in_libs_layers_only()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Domain
@@ -67,7 +68,8 @@ public sealed class Effsys002RuntimeBoundaryTests
                         effect.Run(new NoRequirements(), default, default);
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS002", "EFFSYS002", "EFFSYS002", "EFFSYS002");
     }

@@ -66,6 +66,7 @@ public sealed class Effsys015ExternalOperatorTests
             diagnostics,
             "EFFSYS015",
             "(Deadline)(Stamp)deadline",
-            "deadline - reserve");
+            "deadline - reserve"
+        );
     }
 }

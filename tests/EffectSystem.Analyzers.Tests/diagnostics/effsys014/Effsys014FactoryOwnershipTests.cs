@@ -62,6 +62,7 @@ public sealed class Effsys014FactoryOwnershipTests
             diagnostics,
             "EFFSYS014",
             "Task.Delay(RemainingOf(deadline)(clock), token)",
-            "Task.Delay(RemainingOf(Shared)(clock), token)");
+            "Task.Delay(RemainingOf(Shared)(clock), token)"
+        );
     }
 }

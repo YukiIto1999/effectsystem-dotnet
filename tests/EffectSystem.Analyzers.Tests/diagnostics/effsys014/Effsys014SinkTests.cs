@@ -11,7 +11,8 @@ public sealed class Effsys014SinkTests
     [Test]
     public async Task Effsys014_rejects_every_normative_timeout_sink_fed_by_remaining()
     {
-        var diagnostics = await RunConsumer("""
+        var diagnostics = await RunConsumer(
+            """
             using System;
             using System.Threading;
             using System.Threading.Tasks;
@@ -37,7 +38,8 @@ public sealed class Effsys014SinkTests
                     using var timer = clock.CreateTimer(static _ => { }, null, deadline.Remaining(clock), Timeout.InfiniteTimeSpan);
                 }
             }
-            """);
+            """
+        );
 
         await AssertSites(
             diagnostics,
@@ -52,7 +54,8 @@ public sealed class Effsys014SinkTests
             "Task.Delay(deadline.Remaining(clock), token)",
             "Task.Delay((int)deadline.Remaining(clock).TotalMilliseconds, token)",
             "Task.Delay(deadline.Remaining(clock), clock, token)",
-            "clock.CreateTimer(static _ => { }, null, deadline.Remaining(clock), Timeout.InfiniteTimeSpan)");
+            "clock.CreateTimer(static _ => { }, null, deadline.Remaining(clock), Timeout.InfiniteTimeSpan)"
+        );
     }
 
     /// <summary>同等の具象 timer と timed wait に対する診断</summary>
@@ -60,7 +63,8 @@ public sealed class Effsys014SinkTests
     [Test]
     public async Task Effsys014_rejects_equivalent_timer_and_timed_wait_surfaces()
     {
-        var diagnostics = await RunConsumer("""
+        var diagnostics = await RunConsumer(
+            """
             using System;
             using System.Threading;
             using System.Threading.Tasks;
@@ -88,7 +92,8 @@ public sealed class Effsys014SinkTests
                     Thread.Sleep(deadline.Remaining(clock));
                 }
             }
-            """);
+            """
+        );
 
         await AssertSites(
             diagnostics,
@@ -104,6 +109,7 @@ public sealed class Effsys014SinkTests
             "gate.WaitAsync(deadline.Remaining(clock), token)",
             "gate.Wait(deadline.Remaining(clock))",
             "handle.WaitOne(deadline.Remaining(clock))",
-            "Thread.Sleep(deadline.Remaining(clock))");
+            "Thread.Sleep(deadline.Remaining(clock))"
+        );
     }
 }

@@ -14,7 +14,8 @@ internal sealed class DelegateFrame(
     IOperation call,
     IMethodSymbol method,
     ImmutableArray<CallArgument> arguments,
-    DelegateFrame? caller)
+    DelegateFrame? caller
+)
 {
     /// <summary>factory を呼ぶ呼出し</summary>
     /// <value>同じ呼出しの再帰的な展開を打ち切る識別に使う呼出しか getter の参照か演算子</value>
@@ -38,8 +39,12 @@ internal sealed class DelegateFrame(
     internal CallArgument? ArgumentFor(IParameterSymbol parameter) =>
         Arguments
             .Where(argument =>
-                argument.Parameter is { } bound &&
-                SymbolEqualityComparer.Default.Equals(bound.OriginalDefinition, parameter.OriginalDefinition))
+                argument.Parameter is { } bound
+                && SymbolEqualityComparer.Default.Equals(
+                    bound.OriginalDefinition,
+                    parameter.OriginalDefinition
+                )
+            )
             .Select(argument => (CallArgument?)argument)
             .FirstOrDefault();
 }
