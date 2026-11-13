@@ -205,6 +205,8 @@ Analyzer が build 時に見つけられる場合は報告し、この例外は�
 
 EFFSYS008 は、class の instance field と自動 property に宣言時の初期化子がなくても、全 constructor の正常終了経路で使用や instance の公開より前に代入されることを証明できれば許可する。
 constructor の委譲と compiler が生成する record の複写も調べ、generic field を getter や method 経由で読む場合にも同じ初期化の判定を使う。
+`break`・`continue`・`goto` と短絡評価で飛ばされる代入は、初期化と扱わない。
+`finally` の代入は、それを実行してから終了する経路の初期化として扱う。
 別の instance の field への代入は、自身の初期化として扱わない。
 override され得る setter は直接の書込みと扱わず、get-only 自動 property への構築時の代入は getter を呼ばない backing field への書込みとして扱う。
 struct と static storage の constructor 内だけでの初期化や、helper method と別 assembly の内部に隠れた代入は、この検査では証明しない。
@@ -245,6 +247,8 @@ framework の collection や comparer が呼ぶ `Equals`・`GetHashCode`・`ToSt
 adapter が期限と無関係に所有する上限は拒否しない。
 EFFSYS015 は受け取った `Deadline` を下流で置き換えることを拒否する。
 下流へ渡す `Deadline` は、引数への再代入と helper の戻り値を含む到達する定義が全て呼出し時の値そのままの場合だけ、受け取った `Deadline` と見なす。
+到達する定義は、source の順序だけでなく制御の移動と loop の反復も追う。
+下流の呼出しより後に書かれた再代入でも、次の反復ではその呼出しへ届き得る。
 既知の callback が実引数か捕捉した値をそのまま返す場合も、受け取った `Deadline` は保たれる。
 delegate 引数を呼ぶこと自体は置換と見なさない。
 構築、`default`、`with`、`FromBudget`、別の `Deadline` の引数、helper や delegate を経て相対時間から作り直す形を対象にする。

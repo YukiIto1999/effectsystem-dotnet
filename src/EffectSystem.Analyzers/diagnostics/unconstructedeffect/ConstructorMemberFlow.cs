@@ -45,15 +45,6 @@ internal sealed class ConstructorMemberFlow(
             && !InitialValueReaches(member, body, body.Syntax.Span.End, !initializedByDelegation);
     }
 
-    /// <summary>constructor の早期正常終了時の初期値の検査</summary>
-    /// <param name="operation">終了する return</param>
-    public override void VisitReturn(IReturnOperation operation)
-    {
-        if (_captureSite is null)
-            CheckBefore(operation);
-        base.VisitReturn(operation);
-    }
-
     /// <summary>初期化前の field の読取りの検査</summary>
     /// <param name="operation">読み書きされる field</param>
     public override void VisitFieldReference(IFieldReferenceOperation operation)
@@ -167,7 +158,7 @@ internal sealed class ConstructorMemberFlow(
         }
     }
 
-    /// <summary>使用を含む文の開始時点に残る初期値の検査</summary>
+    /// <summary>使用する式の評価前に残る初期値の検査</summary>
     /// <param name="operation">代入前に使用される可能性がある operation</param>
     private void CheckBefore(IOperation operation)
     {
@@ -175,30 +166,16 @@ internal sealed class ConstructorMemberFlow(
             _safe = false;
     }
 
-    /// <summary>使用を含む文の開始時点の初期値の到達の判定</summary>
+    /// <summary>使用する式の評価前の初期値の到達の判定</summary>
     /// <param name="operation">代入前に使用される可能性がある operation</param>
     /// <returns>自身の storage の初期値が使用位置へ到達する場合に true</returns>
-    private bool HasInitialValueBefore(IOperation operation)
-    {
-        var statement = _captureSite ?? operation;
-        while (
-            statement.Parent is not null
-            && statement
-                is not (
-                    IExpressionStatementOperation
-                    or IReturnOperation
-                    or IVariableDeclarationGroupOperation
-                )
-        )
-            statement = statement.Parent;
-
-        return InitialValueReaches(
+    private bool HasInitialValueBefore(IOperation operation) =>
+        InitialValueReaches(
             member,
             body,
-            statement.Syntax.SpanStart,
+            (_captureSite ?? operation).Syntax.SpanStart,
             !initializedByDelegation
         );
-    }
 
     /// <summary>利用側のコードを呼ばず this を公開しない受信側の判定</summary>
     /// <param name="reference">this の参照</param>

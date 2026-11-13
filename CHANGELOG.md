@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - EFFSYS008 no longer reports class instance fields and auto-properties assigned by every constructor before use or instance publication on all normal exits. Constructor delegation, record copy constructors, and generic field reads share the same proof. Missing branches, early returns, writes to another instance, use through a local function before assignment, and overridable setters remain unproven. A constructor assignment to a get-only auto-property remains a direct backing-field write, even when the getter is virtual.
+- Initialization and deadline provenance now follow `break`, `continue`, `goto`, loop back edges, short-circuit expressions, and `finally` before pending returns and jumps. Skipped assignments no longer prove initialization, and values written later in a loop remain visible on the next iteration.
 
 ## [0.2.0] - 2026-08-25
 

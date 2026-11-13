@@ -33,7 +33,7 @@ internal static class LocalValueFlowFacts
         int beforePosition
     ) =>
         new LocalValueFlow.ReachingLocalValueAnalysis(local, beforePosition)
-            .AnalyzeOperation(root, new LocalValueFlow.FlowState([], canContinue: true))
+            .AnalyzeRoot(root, new LocalValueFlow.FlowState([], canContinue: true))
             .Values;
 
     /// <summary>制御フローを持たない本体 operation の指定位置へ到達するローカル変数か引数の値の収集</summary>
@@ -48,7 +48,7 @@ internal static class LocalValueFlowFacts
     )
     {
         var analysis = new LocalValueFlow.ReachingLocalValueAnalysis(symbol, beforePosition);
-        var state = analysis.AnalyzeOperation(root, analysis.StartState());
+        var state = analysis.AnalyzeRoot(root, analysis.StartState());
         return new ReachingValues(state.Values, state.IncomingReaches);
     }
 
@@ -66,7 +66,7 @@ internal static class LocalValueFlowFacts
     )
     {
         var analysis = new ReachingLocalValueAnalysis(symbol, beforePosition);
-        var state = analysis.AnalyzeOperation(
+        var state = analysis.AnalyzeRoot(
             root,
             new FlowState([], canContinue: true, incomingReaches: incomingInitially)
         );

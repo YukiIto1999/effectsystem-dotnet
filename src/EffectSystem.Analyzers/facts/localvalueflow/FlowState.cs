@@ -14,16 +14,14 @@ internal sealed class FlowState(
 )
 {
     /// <summary>現在地点へ到達可能な値集合</summary>
+    /// <value>到達する source の定義式</value>
     internal List<IOperation> Values { get; } = values;
 
     /// <summary>後続 operation へ到達可能かの真偽</summary>
+    /// <value>後続の評価へ進める場合の true</value>
     internal bool CanContinue { get; } = canContinue;
 
     /// <summary>本体開始時の値が現在地点まで残るかの真偽</summary>
     /// <value>開始時の値が上書きされずに届く場合の true</value>
     internal bool IncomingReaches { get; } = incomingReaches;
-
-    /// <summary>分岐更新用の独立状態複製</summary>
-    /// <returns>値集合を複製した到達状態</returns>
-    internal FlowState Copy() => new([.. Values], CanContinue, IncomingReaches);
 }

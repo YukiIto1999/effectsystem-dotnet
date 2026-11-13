@@ -3,149 +3,96 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Facts.LocalValueFlow;
 
-/// <summary>分岐 operation の到達状態解析</summary>
+/// <summary>代替経路を逐次実行と混同しない source の分岐解析</summary>
 internal static class ReachingLocalBranchAnalysis
 {
-    /// <summary>分岐 operation の解析</summary>
-    /// <param name="analysis">再帰解析の実行元</param>
-    /// <param name="operation">分岐候補の operation</param>
-    /// <param name="incoming">operation 直前の状態</param>
-    /// <param name="beforePosition">解析を打ち切る構文位置</param>
-    /// <param name="result">分岐後の到達状態</param>
-    /// <returns>対応する分岐 operation なら true</returns>
+    /// <summary>分岐か反復の到達状態の解析</summary>
+    /// <param name="analysis">source の再帰解析</param>
+    /// <param name="operation">解析する operation</param>
+    /// <param name="incoming">評価前の状態</param>
+    /// <param name="result">代替経路の合流</param>
+    /// <returns>分岐か反復を解析した場合に true</returns>
     internal static bool TryAnalyze(
         ReachingLocalValueAnalysis analysis,
         IOperation operation,
         FlowState incoming,
-        int beforePosition,
-        out FlowState result)
+        out FlowState result
+    )
     {
         switch (operation)
         {
             case IConditionalOperation conditional:
-                result = AnalyzeConditional(
-                    analysis,
-                    conditional,
-                    incoming,
-                    beforePosition);
+                result = AnalyzeConditional(analysis, conditional, incoming);
                 return true;
-            case ISwitchOperation switchOperation:
-                result = AnalyzeSwitch(
-                    analysis,
-                    switchOperation,
-                    incoming);
-                return true;
-            case IForLoopOperation forLoop:
-                result = AnalyzeFor(analysis, forLoop, incoming);
+            case ISwitchOperation selection:
+                result = AnalyzeSwitch(analysis, selection, incoming);
                 return true;
             case ILoopOperation loop:
-                result = AnalyzeLoop(analysis, loop, incoming);
+                result = ReachingLoopAnalysis.Analyze(analysis, loop, incoming);
                 return true;
             default:
-                result = incoming;
-                return false;
+                return ReachingExpressionBranches.TryAnalyze(
+                    analysis,
+                    operation,
+                    incoming,
+                    out result
+                );
         }
     }
 
-    /// <summary>conditional operation の解析</summary>
-    /// <param name="analysis">再帰解析の実行元</param>
-    /// <param name="operation">解析対象の conditional operation</param>
-    /// <param name="incoming">operation 直前の状態</param>
-    /// <param name="beforePosition">解析を打ち切る構文位置</param>
-    /// <returns>conditional operation 直後の状態</returns>
+    /// <summary>条件の評価と成立し得る各経路の解析</summary>
+    /// <param name="analysis">source の再帰解析</param>
+    /// <param name="operation">条件付きの分岐</param>
+    /// <param name="incoming">条件の評価前の状態</param>
+    /// <returns>成立し得る経路の合流</returns>
     private static FlowState AnalyzeConditional(
         ReachingLocalValueAnalysis analysis,
         IConditionalOperation operation,
-        FlowState incoming,
-        int beforePosition)
+        FlowState incoming
+    )
     {
-        if (operation.WhenTrue.Syntax.Span.Contains(beforePosition))
-            return analysis.AnalyzeOperation(operation.WhenTrue, incoming);
-
-        if (operation.WhenFalse?.Syntax.Span.Contains(beforePosition) == true)
-        {
-            return analysis.AnalyzeOperation(
-                operation.WhenFalse,
-                incoming);
-        }
-
-        var whenTrue =
-            analysis.AnalyzeOperation(operation.WhenTrue, incoming.Copy());
-        var whenFalse = operation.WhenFalse is { } alternative
-            ? analysis.AnalyzeOperation(alternative, incoming.Copy())
-            : incoming.Copy();
+        var tested = analysis.AnalyzeOperation(operation.Condition, incoming);
+        var whenTrue = ReachingLoopAnalysis.CanChoose(operation.Condition, true)
+            ? analysis.AnalyzeOperation(operation.WhenTrue, tested)
+            : new FlowState([], false);
+        var whenFalse = new FlowState([], false);
+        if (ReachingLoopAnalysis.CanChoose(operation.Condition, false))
+            whenFalse = operation.WhenFalse is { } alternative
+                ? analysis.AnalyzeOperation(alternative, tested)
+                : tested;
         return FlowStateMerger.Merge(whenTrue, whenFalse);
     }
 
-    /// <summary>switch operation の解析</summary>
-    /// <param name="analysis">再帰解析の実行元</param>
-    /// <param name="operation">解析対象の switch operation</param>
-    /// <param name="incoming">operation 直前の状態</param>
-    /// <returns>switch operation 直後の状態</returns>
+    /// <summary>switch の case と goto case と break の解析</summary>
+    /// <param name="analysis">source の再帰解析</param>
+    /// <param name="operation">解析する switch</param>
+    /// <param name="incoming">入力の評価前の状態</param>
+    /// <returns>case か非一致の経路と break の合流</returns>
     private static FlowState AnalyzeSwitch(
         ReachingLocalValueAnalysis analysis,
         ISwitchOperation operation,
-        FlowState incoming)
+        FlowState incoming
+    )
     {
-        var switchInput =
-            analysis.AnalyzeOperation(operation.Value, incoming);
-        var result = new FlowState([], canContinue: false);
+        var input = analysis.AnalyzeOperation(operation.Value, incoming);
+        var result = new FlowState([], false);
         var hasDefault = false;
-        foreach (var switchCase in operation.Cases)
+        foreach (var branch in operation.Cases)
         {
-            foreach (var clause in switchCase.Clauses)
+            var branchInput = input;
+            foreach (var clause in branch.Clauses)
+            {
                 hasDefault |= clause is IDefaultCaseClauseOperation;
+                if (clause.Label is { } label)
+                    branchInput = analysis.Transfers.At(label, branchInput);
+            }
             result = FlowStateMerger.Merge(
                 result,
-                analysis.AnalyzeSequence(
-                    switchCase.Body,
-                    switchInput.Copy()));
+                analysis.AnalyzeSequence(branch.Body, branchInput)
+            );
         }
-
-        return hasDefault
-            ? result
-            : FlowStateMerger.Merge(result, switchInput);
-    }
-
-    /// <summary>for operation の解析</summary>
-    /// <param name="analysis">再帰解析の実行元</param>
-    /// <param name="operation">解析対象の for operation</param>
-    /// <param name="incoming">operation 直前の状態</param>
-    /// <returns>for operation 直後の状態</returns>
-    private static FlowState AnalyzeFor(
-        ReachingLocalValueAnalysis analysis,
-        IForLoopOperation operation,
-        FlowState incoming)
-    {
-        var loopInput = analysis.AnalyzeSequence(
-            operation.Before,
-            incoming);
-        if (operation.Condition is { } condition)
-            loopInput = analysis.AnalyzeOperation(condition, loopInput);
-
-        var afterIteration =
-            analysis.AnalyzeOperation(operation.Body, loopInput.Copy());
-        afterIteration = analysis.AnalyzeSequence(
-            operation.AtLoopBottom,
-            afterIteration);
-        return FlowStateMerger.Merge(loopInput, afterIteration);
-    }
-
-    /// <summary>loop operation の解析</summary>
-    /// <param name="analysis">再帰解析の実行元</param>
-    /// <param name="operation">解析対象の loop operation</param>
-    /// <param name="incoming">operation 直前の状態</param>
-    /// <returns>loop operation 直後の状態</returns>
-    private static FlowState AnalyzeLoop(
-        ReachingLocalValueAnalysis analysis,
-        ILoopOperation operation,
-        FlowState incoming)
-    {
-        var afterIteration =
-            analysis.AnalyzeOperation(operation.Body, incoming.Copy());
-        return operation is
-            IWhileLoopOperation { ConditionIsTop: false }
-            ? afterIteration
-            : FlowStateMerger.Merge(incoming, afterIteration);
+        if (!hasDefault)
+            result = FlowStateMerger.Merge(result, input);
+        return analysis.Transfers.At(operation.ExitLabel, result);
     }
 }
