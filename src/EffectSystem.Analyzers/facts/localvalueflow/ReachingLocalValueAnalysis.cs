@@ -7,15 +7,20 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Facts.LocalValueFlow;
 
-/// <summary>指定位置へ到達するローカル変数値の制御フロー解析</summary>
-/// <param name="target">解析対象のローカル変数</param>
+/// <summary>指定位置へ到達するローカル変数か引数の値の制御フロー解析</summary>
+/// <param name="target">解析対象のローカル変数か引数</param>
 /// <param name="beforePosition">解析を打ち切る構文位置</param>
 internal sealed class ReachingLocalValueAnalysis(
-    ILocalSymbol target,
+    ISymbol target,
     int beforePosition)
 {
     /// <summary>現在の例外領域が収集する throw 状態</summary>
     private readonly Stack<List<FlowState>> _throwCollectors = new();
+
+    /// <summary>解析の開始状態</summary>
+    /// <returns>引数なら呼出し時の値が届く値を持たない状態</returns>
+    internal FlowState StartState() =>
+        new([], canContinue: true, incomingReaches: target is IParameterSymbol);
 
     /// <summary>指定位置へ到達する値の解析</summary>
     /// <param name="controlFlowGraph">解析対象の制御フローグラフ</param>
@@ -23,7 +28,7 @@ internal sealed class ReachingLocalValueAnalysis(
     internal List<IOperation> Analyze(ControlFlowGraph controlFlowGraph) =>
         AnalyzeOperation(
             controlFlowGraph.OriginalOperation,
-            new FlowState([], canContinue: true)).Values;
+            StartState()).Values;
 
     /// <summary>operation の到達状態解析</summary>
     /// <param name="operation">解析対象の operation</param>

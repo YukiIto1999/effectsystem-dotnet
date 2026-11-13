@@ -7,10 +7,10 @@ namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
 
 /// <summary>入口の呼出し graph が <c>EffectRuntime.Run</c> へ到達しないことの証明</summary>
 /// <param name="model">呼出し単位を保持する model</param>
-internal sealed class RunReachability(DeadlineFlowModel model)
+internal sealed partial class RunReachability(DeadlineFlowModel model)
 {
-    /// <summary>delegate の呼出し先の解決器</summary>
-    private readonly DelegateTargetResolver _delegates = new(model);
+    /// <summary>全ての呼出し元を証明できないので呼出し元の実引数を辿らない delegate の呼出し先の解決器</summary>
+    private readonly DelegateTargetResolver _delegates = new(model, followCallSites: false);
 
     /// <summary>入口ごとの証明の結果</summary>
     private readonly Dictionary<ISymbol, bool> _proofs = new(SymbolEqualityComparer.Default);
@@ -39,7 +39,7 @@ internal sealed class RunReachability(DeadlineFlowModel model)
     /// <summary>operation が暗黙の呼出しを含めて Run へ到達しないことの判定</summary>
     /// <param name="operation">判定する operation</param>
     /// <param name="visited">探索済みの単位の symbol</param>
-    /// <returns>呼出しでない場合か呼出し先を証明できた場合に true</returns>
+    /// <returns>利用側のコードを起動しない場合か起動先を全て証明できた場合に true</returns>
     private bool IsOperationRunFree(IOperation operation, HashSet<ISymbol> visited)
     {
         switch (operation)
@@ -52,16 +52,45 @@ internal sealed class RunReachability(DeadlineFlowModel model)
                 return creation.Constructor is null || IsMethodRunFree(creation.Constructor, visited);
             case IPropertyReferenceOperation property:
                 return IsAccessorRunFree(property, visited);
-            case IBinaryOperation { OperatorMethod: { } binaryOperator }:
-                return IsMethodRunFree(binaryOperator, visited);
-            case IUnaryOperation { OperatorMethod: { } unaryOperator }:
-                return IsMethodRunFree(unaryOperator, visited);
-            case IConversionOperation { OperatorMethod: { } conversionOperator }:
-                return IsMethodRunFree(conversionOperator, visited);
+            case IBinaryOperation binary:
+                return IsOperatorRunFree(binary.OperatorMethod, visited) && IsTextRunFree(binary);
+            case ICompoundAssignmentOperation compound:
+                return IsOperatorRunFree(compound.OperatorMethod, visited) && IsTextRunFree(compound);
+            case IUnaryOperation unary:
+                return IsOperatorRunFree(unary.OperatorMethod, visited);
+            case IConversionOperation conversion:
+                return IsOperatorRunFree(conversion.OperatorMethod, visited);
+            case IAwaitOperation awaited:
+                return IsAwaitRunFree(awaited, visited);
+            case IForEachLoopOperation loop:
+                return IsEnumerationRunFree(loop, visited);
+            case IUsingOperation usingOperation:
+                return IsDisposalRunFree(usingOperation.Resources, usingOperation.IsAsynchronous, visited);
+            case IUsingDeclarationOperation declaration:
+                return IsDisposalRunFree(declaration.DeclarationGroup, declaration.IsAsynchronous, visited);
+            case IDeconstructionAssignmentOperation deconstruction:
+                return deconstruction.Value.Type is INamedTypeSymbol { IsTupleType: true };
+            case IEventAssignmentOperation eventAssignment:
+                return IsEventRunFree(eventAssignment, visited);
+            case IDynamicInvocationOperation
+                or IDynamicMemberReferenceOperation
+                or IDynamicObjectCreationOperation
+                or IDynamicIndexerAccessOperation
+                or IInvalidOperation:
+                return false;
             default:
-                return true;
+                return IsTextRunFree(operation);
         }
     }
+
+    /// <summary>演算子の呼出しが Run へ到達しないことの判定</summary>
+    /// <param name="operatorMethod">組み込みの演算子では <c>null</c> となる演算子の method</param>
+    /// <param name="visited">探索済みの単位の symbol</param>
+    /// <returns>組み込みの演算子か呼出し先を証明できた演算子なら true</returns>
+    private bool IsOperatorRunFree(IMethodSymbol? operatorMethod, HashSet<ISymbol> visited) =>
+        operatorMethod is null ||
+        operatorMethod.MethodKind == MethodKind.BuiltinOperator ||
+        IsMethodRunFree(operatorMethod, visited);
 
     /// <summary>delegate 呼出しの全ての呼出し先が Run へ到達しないことの判定</summary>
     /// <param name="instance">呼び出す delegate 値</param>
@@ -70,7 +99,7 @@ internal sealed class RunReachability(DeadlineFlowModel model)
     private bool IsDelegateRunFree(IOperation? instance, HashSet<ISymbol> visited)
     {
         var targets = _delegates.Resolve(instance);
-        return !targets.Unresolved && targets.Methods.All(method => IsMethodRunFree(method, visited));
+        return !targets.Unresolved && targets.Targets.All(target => IsMethodRunFree(target.Method, visited));
     }
 
     /// <summary>property の getter か setter が Run へ到達しないことの判定</summary>
@@ -88,29 +117,22 @@ internal sealed class RunReachability(DeadlineFlowModel model)
     /// <summary>method の呼出しが Run へ到達しないことの判定</summary>
     /// <param name="method">呼び出す method か constructor</param>
     /// <param name="visited">探索済みの単位の symbol</param>
-    /// <returns>Run 以外の本体か framework の規則で証明できた場合に true</returns>
+    /// <returns>Run 以外の本体か framework の明示的な一覧で証明できた場合に true</returns>
     private bool IsMethodRunFree(IMethodSymbol method, HashSet<ISymbol> visited)
     {
         if (DeadlineOperationFacts.IsEffectRun(method))
             return false;
+
         if (model.Symbols.IsMember(method))
             return true;
-        if (model.TryGetUnit(method, out var unit))
-            return !IsDispatched(method) && Explore(unit, visited);
 
-        return IsAutoPropertyAccessor(method) || FrameworkCallFacts.IsCallbackFree(method);
+        if (model.TryGetUnit(method, out var unit))
+            return !DeadlineOperationFacts.IsDispatched(method) && Explore(unit, visited);
+
+        return IsAutoPropertyAccessor(method) || RunFreeFrameworkCatalog.IsRunFree(method);
     }
 
-    /// <summary>呼出し先が実行時の型で決まる dispatch かの判定</summary>
-    /// <param name="method">呼び出す method</param>
-    /// <returns>virtual・abstract・override・interface の member なら true</returns>
-    private static bool IsDispatched(IMethodSymbol method) =>
-        method.IsVirtual ||
-        method.IsAbstract ||
-        method.IsOverride ||
-        method.ContainingType.TypeKind == TypeKind.Interface;
-
-    /// <summary>本体を持たない source の自動実装 property の accessor かの判定</summary>
+    /// <summary>本体を持たない source の自動実装 property の accessor の判定</summary>
     /// <param name="method">判定する accessor</param>
     /// <returns>実行時の型で決まらない自動実装 accessor なら true</returns>
     private static bool IsAutoPropertyAccessor(IMethodSymbol method) =>

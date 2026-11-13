@@ -33,9 +33,10 @@ internal sealed class DeadlineFlowReporter(
     /// <summary>Deadline から導いた遅延で timeout を作る呼出しの診断</summary>
     /// <param name="unit">呼出しを含む最上位の単位</param>
     /// <param name="operation">timeout の生成か生成先の helper への遅延の受け渡しを行う呼出し</param>
-    public void TimeoutSink(DeadlineUnit unit, IOperation operation)
+    /// <param name="origin">timeout へ渡る遅延の由来</param>
+    public void TimeoutSink(DeadlineUnit unit, IOperation operation, FlowValue origin)
     {
-        if (IsOwnedNotification(unit, operation) || IsBoundary(unit, operation))
+        if (IsOwnedNotification(unit, operation) || IsBoundary(unit, operation, origin))
             return;
 
         context.ReportDiagnostic(Diagnostic.Create(timeoutRule, operation.Syntax.GetLocation()));
@@ -55,14 +56,16 @@ internal sealed class DeadlineFlowReporter(
         operation is IInvocationOperation invocation &&
         DeadlineNotificationOwnerFacts.IsOwnedInvocation(unit.Symbol, invocation);
 
-    /// <summary>Run を呼ばない外側の入口が自分の Deadline で作る timeout かの判定</summary>
+    /// <summary>Run を呼ばない外側の入口が自分で作った Deadline から作る timeout の判定</summary>
     /// <param name="unit">呼出しを含む最上位の単位</param>
     /// <param name="operation">判定する呼出し</param>
-    /// <returns>自前の Deadline を持つ外側の入口から Run への到達が無いと証明できる場合に true</returns>
-    private bool IsBoundary(DeadlineUnit unit, IOperation operation) =>
+    /// <param name="origin">timeout へ渡る遅延の由来</param>
+    /// <returns>遅延の導出元が全て入口の範囲で作られた Deadline であり Run への到達が無いと証明できる外側の入口なら true</returns>
+    private bool IsBoundary(DeadlineUnit unit, IOperation operation, FlowValue origin) =>
+        origin.Created &&
+        !origin.Foreign &&
         unit.Symbol is IMethodSymbol method &&
         AnalyzerScope.IsOuterEntry(AnalyzerScope.NamespaceOf(method)) &&
         !DeadlineOperationFacts.HasIncomingDeadline(operation, unit, model.Symbols) &&
-        DeadlineOperationFacts.CreatesDeadline(unit, model.Symbols) &&
         _reachability.IsRunFree(unit);
 }

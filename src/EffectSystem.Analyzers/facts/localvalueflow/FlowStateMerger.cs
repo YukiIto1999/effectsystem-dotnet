@@ -39,6 +39,9 @@ internal static class FlowStateMerger
                 result.Add(candidate);
         }
 
-        return new FlowState(result, canContinue: true);
+        return new FlowState(
+            result,
+            canContinue: true,
+            incomingReaches: first.IncomingReaches || second.IncomingReaches);
     }
 }

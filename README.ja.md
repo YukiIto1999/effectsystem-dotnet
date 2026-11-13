@@ -208,15 +208,34 @@ Analyzer は `Domain`・`Application`・`Infrastructure`・`Composition` の名�
 このライブラリ内の時計の観測と timer の設定も、期限を所有する特定の method だけで許可し、Domain 全体を検査から除外しない。
 EFFSYS014 は `Deadline` から別の timeout を作ることを拒否する。
 `Deadline.Remaining` か `Deadline.At` から導いた遅延が、`CancellationTokenSource` の構築や `CancelAfter`、`Task.WaitAsync`・`Delay`・`Wait`、`TimeProvider.CreateTimer`、`ITimer.Change`、`Timer`、`PeriodicTimer`、`SemaphoreSlim`・`WaitHandle` の時間付き待機、`Thread.Sleep` へ届く形を対象にする。
-遅延の由来は、local、算術、`Math.Min`・`Math.Max`、source の見える helper、field、既知の delegate を経て追跡する。
+遅延の由来は、local と引数の到達する定義、算術、`Math.Min`・`Math.Max`、source の見える helper の引数と戻り値、helper が書き込む field と property、既知の delegate を経て追跡する。
+helper の引数の個数に上限はない。
+helper が呼ぶ delegate 引数は、その結果が戻り値・timeout・member への書込み・再構築した `Deadline` のどこへ流れても追う。
+field や primary constructor の引数に保存された delegate は、source で見える呼出し元が渡した実引数から解決する。
+source で見える virtual でない factory の method や getter が返す delegate は、factory の引数を呼出し元の値へ束縛して追い、入口が自分で作った `Deadline` の所有も factory を通して保つ。
+同じ factory の入れ子や繰り返しの呼出しは、本物の再帰と区別し、深さの上限を設けない。
+record の positional な delegate property も、constructor と `with` で渡された実引数から解決する。
+source に本体がある利用側の演算子と変換は、Roslyn が選んだ method の呼出しとして、被演算子を引数へ束縛して追う。
+他の assembly の演算子と変換と、信頼する値型以外の framework の演算子と変換は、被演算子を素通しせず未知の結果とする。
+組み込みの演算子と framework の値演算(`TimeSpan`・`DateTimeOffset`・`DateTime`・`Math`・`Nullable<T>`・基本の数値型)は、被演算子の由来をそのまま運ぶ。
 test 以外の全ての層を generated code も含めて検査し、EFFSYS001 とは独立に報告する。
-例外は、runtime 自身の通知 owner と、自分で `Deadline` を作り `EffectRuntime.Run` へ到達しないと証明できた外側の入口だけである。
+例外は、runtime 自身の通知 owner と、自分で作った `Deadline` から timeout を作り `EffectRuntime.Run` へ到達しないと証明できた外側の入口だけである。
 外側の入口は、`Domain`・`Application`・`Infrastructure` の区分を持たない名前空間の method を指す。
+`Deadline` の所有は、timeout を作る実際の `Deadline` の出所で判定する。呼出し元から受け取った `Deadline` や field、そこから作り直した `Deadline` は、自分で作った `Deadline` と見なさない。
+Run への到達は、source の呼出し、`using`・`foreach`・`await` が暗黙に起動するコード、補間文字列と文字列連結の `ToString`、`dynamic` を含めて探す。
+framework の呼出しは、明示的な一覧にある member だけを Run へ届かないと扱い、登録済みの callback を起動する `Cancel`・`SetResult`・`Lazy.Value` は含めない。
+interface、virtual、abstract、delegate 引数(呼出し元が渡した実引数でしか決まらない delegate を含む)、`dynamic`、他の assembly を経る呼出し先と、本体を持たない constructor は証明できないものとして、例外を与えない。
+framework の collection や comparer が呼ぶ `Equals`・`GetHashCode`・`ToString` は追わない。
 adapter が期限と無関係に所有する上限は拒否しない。
 EFFSYS015 は受け取った `Deadline` を下流で置き換えることを拒否する。
-構築、`default`、`with`、`FromBudget`、別の `Deadline` の引数、helper や delegate を経て相対時間から作り直す形を対象にする。
+下流へ渡す `Deadline` は、引数への再代入と helper の戻り値を含む到達する定義が全て呼出し時の値そのままの場合だけ、受け取った `Deadline` と見なす。
+構築、`default`、`with`、`FromBudget`、別の `Deadline` の引数、helper が delegate 引数を呼んで得た `Deadline`、helper や delegate を経て相対時間から作り直す形を対象にする。
+nullable な `Deadline` の欠如は、由来を持たない値と区別して扱う。
+欠如し得る値の `GetValueOrDefault()` は既定の `Deadline` を返すものとして拒否し、`GetValueOrDefault(deadline)` と欠如し得ない値と guard された `.Value` と受け取った `Deadline` との `??` は許可する。
+型引数の helper は、呼び出した実引数を通した場合だけ受け取った `Deadline` を保つ。
+無関係な型引数の値と、呼出し元が渡した delegate 引数の結果と、未知の task の待機結果は、未知の `Deadline` として拒否する。
 どちらの規則も、同じ compilation の source と署名付き framework の timeout 生成面だけを追う。
-interface、virtual、abstract、delegate 引数、他の assembly を経る呼出しは追わず、Run を呼ばない境界の例外も与えない。
+他の assembly と dynamic な呼出し先で作られる timeout と置換は検査できない。
 build に診断が無いことは、全体の適合の証明ではない。
 
 Analyzer だけでは、参照先ライブラリの実装、ソリューション全体の型階層、Analyzer 参照の欠落を確認できない。architecture test 用 project から `EffectSystem.Testing` を参照し、コンパイル済みコード、ソースコード、ソリューション構造を検査する。許可項目は空から始め、確認した項目だけを理由とともに追加する。

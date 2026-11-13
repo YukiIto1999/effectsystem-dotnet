@@ -33,4 +33,19 @@ internal static class LocalValueFlowFacts
         new LocalValueFlow.ReachingLocalValueAnalysis(
             local,
             beforePosition).AnalyzeOperation(root, new LocalValueFlow.FlowState([], canContinue: true)).Values;
+
+    /// <summary>制御フローを持たない本体 operation の指定位置へ到達するローカル変数か引数の値の収集</summary>
+    /// <param name="symbol">追跡対象のローカル変数か引数</param>
+    /// <param name="root">値の経路を調べる本体の起点 operation</param>
+    /// <param name="beforePosition">解析を打ち切る構文位置</param>
+    /// <returns>到達する定義値と引数の呼出し時の値の残存</returns>
+    internal static ReachingValues ReachingSymbolValues(
+        ISymbol symbol,
+        IOperation root,
+        int beforePosition)
+    {
+        var analysis = new LocalValueFlow.ReachingLocalValueAnalysis(symbol, beforePosition);
+        var state = analysis.AnalyzeOperation(root, analysis.StartState());
+        return new ReachingValues(state.Values, state.IncomingReaches);
+    }
 }

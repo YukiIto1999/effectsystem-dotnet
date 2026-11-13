@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using EffectSystem.Analyzers.Facts;
 using EffectSystem.Analyzers.Facts.RequirementType;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
@@ -12,19 +13,22 @@ namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
 internal sealed class DeadlineUnitWalker(DeadlineFlowModel model, DeadlineUnit unit, IDeadlineFindings? findings)
 {
     /// <summary>式の値の由来の評価器</summary>
-    private readonly DeadlineTaintEvaluator _evaluator = new(model, unit);
+    private readonly FlowValueEvaluator _evaluator = new(model, unit);
 
-    /// <summary>delegate の呼出し先の解決器</summary>
-    private readonly DelegateTargetResolver _delegates = new(model);
+    /// <summary>呼出し先の流れの検索</summary>
+    private readonly CalleeCatalog _callees = new(model);
+
+    /// <summary>field と property へ書き込んだ値の由来</summary>
+    private readonly Dictionary<ISymbol, FlowValue> _memberWrites = new(SymbolEqualityComparer.Default);
 
     /// <summary>戻り値の由来</summary>
-    private DeadlineTaint _returns;
+    private FlowValue _returns = FlowValue.None;
 
-    /// <summary>timeout の生成へ流れた引数の bit 集合</summary>
-    private ulong _sinkParameters;
+    /// <summary>timeout の生成へ流れた値の引数への依存</summary>
+    private FlowValue _sink = FlowValue.None;
 
-    /// <summary>下流へ渡す別の Deadline の生成へ流れた引数の bit 集合</summary>
-    private ulong _replacementParameters;
+    /// <summary>下流へ渡す別の Deadline の生成へ流れた値の引数への依存</summary>
+    private FlowValue _replacement = FlowValue.None;
 
     /// <summary>単位の本体の走査</summary>
     /// <returns>走査で求めた単位の要約</returns>
@@ -33,7 +37,7 @@ internal sealed class DeadlineUnitWalker(DeadlineFlowModel model, DeadlineUnit u
         foreach (var operation in unit.Operations())
             Visit(operation);
 
-        return new UnitSummary(_returns.Intrinsic, _returns.Parameters, _sinkParameters, _replacementParameters);
+        return new UnitSummary(unit.OwnParameters, _returns, _sink, _replacement, _memberWrites);
     }
 
     /// <summary>operation の種類に応じた流れの記録</summary>
@@ -43,30 +47,49 @@ internal sealed class DeadlineUnitWalker(DeadlineFlowModel model, DeadlineUnit u
         switch (operation)
         {
             case IInvocationOperation invocation:
-                HandleCall(invocation, invocation.TargetMethod, invocation.Arguments);
+                HandleCall(invocation, invocation.TargetMethod, CallArgument.From(invocation.Arguments));
                 break;
             case IObjectCreationOperation { Constructor: { } constructor } creation:
-                HandleCall(creation, constructor, creation.Arguments);
+                HandleCall(creation, constructor, CallArgument.From(creation.Arguments));
+                break;
+            case IBinaryOperation binary:
+                HandleOperator(binary, binary.OperatorMethod);
+                break;
+            case IUnaryOperation unary:
+                HandleOperator(unary, unary.OperatorMethod);
+                break;
+            case IConversionOperation conversion:
+                HandleOperator(conversion, conversion.OperatorMethod);
                 break;
             case IReturnOperation returned
                 when ReferenceEquals(DeadlineOperationFacts.EnclosingFunction(returned), unit.Function):
-                _returns = _returns.Union(_evaluator.Evaluate(returned.ReturnedValue));
+                _returns = _returns.Join(_evaluator.Evaluate(returned.ReturnedValue));
                 break;
             case ISimpleAssignmentOperation assignment:
                 NoteWrite(assignment.Target, assignment.Value);
                 break;
             case ICompoundAssignmentOperation compound:
                 NoteWrite(compound.Target, compound.Value);
+                HandleOperator(compound, compound.OperatorMethod);
                 break;
             case IFieldInitializerOperation fieldInitializer:
                 foreach (var field in fieldInitializer.InitializedFields)
-                    model.NoteMemberWrite(field, _evaluator.Evaluate(fieldInitializer.Value));
+                    NoteMember(field, _evaluator.Evaluate(fieldInitializer.Value));
                 break;
             case IPropertyInitializerOperation propertyInitializer:
                 foreach (var property in propertyInitializer.InitializedProperties)
-                    model.NoteMemberWrite(property, _evaluator.Evaluate(propertyInitializer.Value));
+                    NoteMember(property, _evaluator.Evaluate(propertyInitializer.Value));
                 break;
         }
+    }
+
+    /// <summary>演算子と変換の method の呼出しとしての記録</summary>
+    /// <param name="operation">演算子か変換の operation</param>
+    /// <param name="method">組み込みなら <c>null</c> となる operation が呼ぶ演算子の method</param>
+    private void HandleOperator(IOperation operation, IMethodSymbol? method)
+    {
+        if (method is not null && method.MethodKind != MethodKind.BuiltinOperator)
+            HandleCall(operation, method, CallArgument.Operands(operation, method));
     }
 
     /// <summary>field か property への書込みの由来の記録</summary>
@@ -81,111 +104,147 @@ internal sealed class DeadlineUnitWalker(DeadlineFlowModel model, DeadlineUnit u
             _ => null,
         };
         if (member is not null)
-            model.NoteMemberWrite(member, _evaluator.Evaluate(value));
+            NoteMember(member, _evaluator.Evaluate(value));
+    }
+
+    /// <summary>member へ書き込む値の由来の単位と model への記録</summary>
+    /// <param name="member">書き込まれる field か property</param>
+    /// <param name="value">書き込む値の由来</param>
+    private void NoteMember(ISymbol member, FlowValue value)
+    {
+        var key = member.OriginalDefinition;
+        _memberWrites[key] = _memberWrites.TryGetValue(key, out var existing) ? existing.Join(value) : value;
+        model.NoteMemberWrite(key, value);
     }
 
     /// <summary>呼出しが渡す Deadline と遅延の流れの記録と通知</summary>
-    /// <param name="call">呼出しか構築の operation</param>
-    /// <param name="target">呼び出す method か constructor</param>
-    /// <param name="arguments">呼出しの実引数</param>
-    private void HandleCall(IOperation call, IMethodSymbol target, ImmutableArray<IArgumentOperation> arguments)
+    /// <param name="call">呼出しか構築か演算子の operation</param>
+    /// <param name="target">呼び出す method か constructor か演算子</param>
+    /// <param name="arguments">呼出しの実引数か演算子の被演算子</param>
+    private void HandleCall(IOperation call, IMethodSymbol target, ImmutableArray<CallArgument> arguments)
     {
         CheckDeadlineArguments(arguments);
-        var timeout = false;
-        var replacement = false;
-        foreach (var callee in CalleeSummaries(call, target))
-            ApplyCallee(callee, arguments, ref timeout, ref replacement);
+        if (target.MethodKind == MethodKind.Constructor)
+            NoteConstructorDelegates(arguments);
+
+        var timeout = FlowValue.None;
+        var replaced = false;
+        foreach (var callee in _callees.Callees(call, target))
+        {
+            ApplyMemberWrites(callee, arguments);
+            var sunk = AbsorbSink(callee, arguments);
+            timeout = sunk.Derived ? timeout.Join(sunk) : timeout;
+            replaced |= AbsorbReplacement(call, callee, arguments);
+        }
 
         if (findings is null)
             return;
 
-        if (timeout)
-            findings.TimeoutSink(unit, call);
-        if (replacement)
+        if (timeout.Derived)
+            findings.TimeoutSink(unit, call, timeout);
+
+        if (replaced)
             findings.Replacement(unit, call);
     }
 
-    /// <summary>呼出し先の要約を実引数へ適用した遅延と置換の流れの記録</summary>
-    /// <param name="callee">呼出し先の要約</param>
-    /// <param name="arguments">呼出しの実引数</param>
-    /// <param name="timeout">遅延が timeout の生成へ渡った場合に true へ更新する旗</param>
-    /// <param name="replacement">遅延が別の Deadline の生成へ渡った場合に true へ更新する旗</param>
-    private void ApplyCallee(
-        UnitSummary callee,
-        ImmutableArray<IArgumentOperation> arguments,
-        ref bool timeout,
-        ref bool replacement)
+    /// <summary>呼出し先の要約の値を実引数の由来で置き換えた値</summary>
+    /// <param name="callee">呼出し先の流れ</param>
+    /// <param name="arguments">呼出しの実引数か演算子の被演算子</param>
+    /// <param name="value">呼出し先の引数への依存を含む要約の値</param>
+    /// <returns>実引数の由来と delegate 引数の呼出し結果を取り込んだ値</returns>
+    private FlowValue Flow(CalleeFlow callee, ImmutableArray<CallArgument> arguments, FlowValue value) =>
+        _evaluator.ThroughFrames(
+            _evaluator.Substitute(callee.Summary, callee.Method, arguments, value),
+            callee.Frame);
+
+    /// <summary>呼出し先の timeout の生成へ流れる値の記録</summary>
+    /// <param name="callee">呼出し先の流れ</param>
+    /// <param name="arguments">呼出しの実引数か演算子の被演算子</param>
+    /// <returns>timeout の生成へ渡る値の由来</returns>
+    private FlowValue AbsorbSink(CalleeFlow callee, ImmutableArray<CallArgument> arguments)
     {
-        foreach (var argument in arguments)
+        var sunk = Flow(callee, arguments, callee.Summary.Sink);
+        _sink = _sink.Join(sunk.DependenciesOnly());
+        return sunk;
+    }
+
+    /// <summary>呼出し先の別の Deadline の生成へ流れる値の記録</summary>
+    /// <param name="call">呼出しか構築か演算子の operation</param>
+    /// <param name="callee">呼出し先の流れ</param>
+    /// <param name="arguments">呼出しの実引数か演算子の被演算子</param>
+    /// <returns>受け取った Deadline を別の Deadline へ置き換える流れなら true</returns>
+    private bool AbsorbReplacement(IOperation call, CalleeFlow callee, ImmutableArray<CallArgument> arguments)
+    {
+        var rebuilt = Flow(callee, arguments, callee.Summary.Replacement);
+        _replacement = _replacement.Join(rebuilt.DependenciesOnly());
+        return rebuilt.Derived ||
+            (rebuilt.Inexact && DeadlineOperationFacts.HasIncomingDeadline(call, unit, model.Symbols));
+    }
+
+    /// <summary>呼出し先が書き込む field と property への由来の記録</summary>
+    /// <param name="callee">呼出し先の流れ</param>
+    /// <param name="arguments">呼出しの実引数か演算子の被演算子</param>
+    private void ApplyMemberWrites(CalleeFlow callee, ImmutableArray<CallArgument> arguments)
+    {
+        foreach (var write in callee.Summary.MemberWrites)
         {
-            var ordinal = argument.Parameter?.Ordinal ?? -1;
-            if (DeadlineTaint.Contains(callee.SinkParameters, ordinal))
-                timeout |= Absorb(argument, ref _sinkParameters);
-            if (DeadlineTaint.Contains(callee.ReplacementParameters, ordinal))
-                replacement |= Absorb(argument, ref _replacementParameters);
+            NoteMember(write.Key, Flow(callee, arguments, write.Value));
+            NoteStoredDelegates(write.Key, write.Value, callee, arguments);
         }
     }
 
-    /// <summary>実引数の由来から依存する引数の集合への合流</summary>
-    /// <param name="argument">評価する実引数</param>
-    /// <param name="mask">依存する引数の集合の更新先</param>
-    /// <returns>実引数が Deadline から直接導かれていれば true</returns>
-    private bool Absorb(IArgumentOperation argument, ref ulong mask)
+    /// <summary>呼出し先が member へ保存した delegate 引数の実引数の定義値としての記録</summary>
+    /// <param name="member">書き込まれる field か property</param>
+    /// <param name="written">呼出し先が書き込む値の引数への依存</param>
+    /// <param name="callee">呼出し先の流れ</param>
+    /// <param name="arguments">呼出しの実引数か演算子の被演算子</param>
+    private void NoteStoredDelegates(
+        ISymbol member,
+        FlowValue written,
+        CalleeFlow callee,
+        ImmutableArray<CallArgument> arguments)
     {
-        var taint = _evaluator.Evaluate(argument.Value);
-        mask |= taint.Parameters;
-        return taint.Intrinsic;
+        if (!DeadlineOperationFacts.IsDelegateMember(member))
+            return;
+
+        var stored = arguments.Where(argument =>
+            DeadlineOperationFacts.ParameterOf(argument, callee.Method) is { Type.TypeKind: TypeKind.Delegate } parameter &&
+            written.Depends.Contains(parameter));
+        foreach (var argument in stored)
+            model.NoteDelegateDefinition(member, argument.Value);
+    }
+
+    /// <summary>primary constructor の delegate 引数に渡された実引数の定義値としての記録</summary>
+    /// <param name="arguments">構築の実引数</param>
+    private void NoteConstructorDelegates(ImmutableArray<CallArgument> arguments)
+    {
+        var captured = arguments
+            .Where(argument =>
+                argument.Parameter is { Type.TypeKind: TypeKind.Delegate } parameter &&
+                DeadlineOperationFacts.IsPrimaryParameter(parameter))
+            .Select(argument => (Parameter: argument.Parameter!, argument.Value));
+        foreach (var (parameter, value) in captured)
+        {
+            model.NoteDelegateDefinition(parameter, value);
+            if (DeadlineOperationFacts.PositionalPropertyOf(parameter) is { } property)
+                model.NoteDelegateDefinition(property, value);
+        }
     }
 
     /// <summary>下流へ渡す Deadline 型の引数が受け取った Deadline そのものかの検査</summary>
-    /// <param name="arguments">呼出しの実引数</param>
-    private void CheckDeadlineArguments(ImmutableArray<IArgumentOperation> arguments)
+    /// <param name="arguments">呼出しの実引数か演算子の被演算子</param>
+    private void CheckDeadlineArguments(ImmutableArray<CallArgument> arguments)
     {
-        foreach (var argument in arguments)
+        var replaced = arguments
+            .Where(argument => model.Symbols.IsDeadline(argument.Parameter?.Type))
+            .Select(argument => (Argument: argument, Value: _evaluator.Evaluate(argument.Value)))
+            .Where(pair => !pair.Value.PreservesIdentity)
+            .ToList();
+        foreach (var pair in replaced)
         {
-            if (!model.Symbols.IsDeadline(argument.Parameter?.Type) ||
-                DeadlineIdentityFacts.PreservesIncoming(argument.Value, model.Symbols))
-            {
-                continue;
-            }
-
-            _replacementParameters |= _evaluator.Evaluate(argument.Value).Parameters;
-            if (findings is not null && DeadlineOperationFacts.HasIncomingDeadline(argument, unit, model.Symbols))
-                findings.Replacement(unit, argument.Value);
+            _replacement = _replacement.Join(pair.Value.DependenciesOnly());
+            if (findings is not null && DeadlineOperationFacts.HasIncomingDeadline(pair.Argument.Value, unit, model.Symbols))
+                findings.Replacement(unit, pair.Argument.Value);
         }
-    }
-
-    /// <summary>呼出し先として遅延か置換の流れを持つ要約の列挙</summary>
-    /// <param name="call">呼出しか構築の operation</param>
-    /// <param name="target">呼び出す method か constructor</param>
-    /// <returns>framework の timeout 生成面と source の呼出し先に対応する要約の列</returns>
-    private IEnumerable<UnitSummary> CalleeSummaries(IOperation call, IMethodSymbol target)
-    {
-        if (target.MethodKind != MethodKind.DelegateInvoke)
-        {
-            foreach (var summary in SummariesOf(target))
-                yield return summary;
-
-            yield break;
-        }
-
-        foreach (var method in _delegates.Resolve((call as IInvocationOperation)?.Instance).Methods)
-        {
-            foreach (var summary in SummariesOf(method))
-                yield return summary;
-        }
-    }
-
-    /// <summary>method の呼出しが持つ遅延か置換の流れの要約</summary>
-    /// <param name="method">呼び出す method か constructor</param>
-    /// <returns>framework の timeout 生成面と source の本体に対応する要約の列</returns>
-    private IEnumerable<UnitSummary> SummariesOf(IMethodSymbol method)
-    {
-        var sinks = TimeoutSinkCatalog.DurationParameters(method);
-        if (sinks != 0UL)
-            yield return new UnitSummary(false, 0UL, sinks, 0UL);
-
-        if (model.TryGetUnit(method, out var callee))
-            yield return model.SummaryOf(callee.Symbol);
     }
 }

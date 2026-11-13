@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
-namespace EffectSystem.Analyzers.Diagnostics.CapturedRequirementBypass;
+namespace EffectSystem.Analyzers.Facts;
 
 /// <summary>delegate メンバの全定義値索引</summary>
 internal sealed class DelegateMemberDefinitionIndex
@@ -21,11 +21,11 @@ internal sealed class DelegateMemberDefinitionIndex
         {
             case IFieldInitializerOperation fieldInitializer:
                 foreach (var field in fieldInitializer.InitializedFields)
-                    Add(field, fieldInitializer.Value);
+                    AddDefinition(field, fieldInitializer.Value);
                 break;
             case IPropertyInitializerOperation propertyInitializer:
                 foreach (var property in propertyInitializer.InitializedProperties)
-                    Add(property, propertyInitializer.Value);
+                    AddDefinition(property, propertyInitializer.Value);
                 break;
             case ISimpleAssignmentOperation assignment:
                 IOperation target = assignment.Target;
@@ -36,14 +36,14 @@ internal sealed class DelegateMemberDefinitionIndex
                         Field.Type.TypeKind: TypeKind.Delegate,
                     } fieldTarget)
                 {
-                    Add(fieldTarget.Field, assignment.Value);
+                    AddDefinition(fieldTarget.Field, assignment.Value);
                 }
                 else if (target is IPropertyReferenceOperation
                     {
                         Property.Type.TypeKind: TypeKind.Delegate,
                     } propertyTarget)
                 {
-                    Add(propertyTarget.Property, assignment.Value);
+                    AddDefinition(propertyTarget.Property, assignment.Value);
                 }
                 break;
         }
@@ -61,7 +61,7 @@ internal sealed class DelegateMemberDefinitionIndex
     /// <summary>member 索引への定義値追加</summary>
     /// <param name="member">値が代入される member</param>
     /// <param name="value">代入される delegate 値</param>
-    private void Add(ISymbol member, IOperation value) =>
+    internal void AddDefinition(ISymbol member, IOperation value) =>
         _definitions.GetOrAdd(
             member,
             static _ => new ConcurrentQueue<IOperation>())

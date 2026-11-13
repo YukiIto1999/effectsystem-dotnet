@@ -22,9 +22,14 @@ public sealed class DeadlineFlowAnalyzer : DiagnosticAnalyzer
         category: "Effect",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "判定は同じ compilation の source で追跡できる値の流れ、helper、field、既知の delegate と、署名付き framework の timeout 生成面に限る。" +
-            "外部 assembly と、interface、virtual、abstract、delegate 引数の呼出し先は追跡できず、そこで作られる timeout は検査できない。" +
-            "Run を呼ばない境界の例外は、Deadline を自分で作る外側の入口が EffectRuntime.Run へ到達しないと証明できた場合だけに与え、証明できなければ与えない。" +
+        description: "判定は同じ compilation の source で追跡できる値の流れ、helper の引数と戻り値と member への書込み、field、既知の delegate と、署名付き framework の timeout 生成面に限る。" +
+            "helper が呼ぶ delegate 引数の結果は、渡された既知の delegate まで追い、timeout と member への書込みと戻り値へ流れる場合を含む。" +
+            "member や primary constructor の引数や record の positional property に保存された delegate は、呼出し元が渡した実引数を辿り、source の factory や getter が返す delegate は、factory の引数を呼出し元の値へ束縛して辿る。" +
+            "source の演算子と変換は Roslyn が選んだ method の呼出しとして被演算子を引数へ束縛して追い、他の assembly の演算子と変換は結果を未知として扱う。" +
+            "外部 assembly と、interface、virtual、abstract の呼出し先、dynamic、source で解決できない delegate は追跡できず、そこで作られる timeout は検査できない。" +
+            "Run を呼ばない境界の例外は、Deadline を自分で作った外側の入口が、その Deadline から timeout を作り、EffectRuntime.Run へ到達しないと証明できた場合だけに与える。" +
+            "証明は、source の呼出し、using と foreach と await が暗黙に起動するコード、補間文字列と文字列連結の ToString、dynamic、framework の明示的な一覧にある member に限り、一覧にない framework の呼出しは Run へ届かないとは扱わない。" +
+            "framework の collection や comparer が呼ぶ Equals と GetHashCode と ToString は追わない。本体を持たない constructor と、呼出し元が渡した delegate 実引数でしか決まらない delegate は証明できないものとして扱う。" +
             "この診断が出ないことは、全体の適合の証明ではない.",
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
@@ -37,6 +42,10 @@ public sealed class DeadlineFlowAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: "判定は同じ compilation の source で追跡できる引数、helper、既知の delegate に限り、外部 assembly と動的な呼出し先へ渡る置換は検査できない。" +
+            "helper が呼ぶ delegate 引数が返す Deadline も、渡された既知の delegate まで追う。" +
+            "source の演算子と変換は Roslyn が選んだ method の呼出しとして追い、他の assembly の演算子と変換は未知の Deadline を返すものとして扱う。" +
+            "nullable な Deadline の欠如と、無関係な型引数の値と、呼出し元が渡した delegate の結果と、未知の task の待機結果は、受け取った Deadline そのものとは扱わない。" +
+            "受け取った Deadline は、引数の再代入と helper の戻り値を含む到達する定義が全て、呼出し時の値そのままの場合だけ保たれたとする。" +
             "この診断が出ないことは、全体の適合の証明ではない.",
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
@@ -61,9 +70,10 @@ public sealed class DeadlineFlowAnalyzer : DiagnosticAnalyzer
             var model = new DeadlineFlowModel(symbols);
             startContext.RegisterOperationBlockAction(model.Record);
             startContext.RegisterOperationAction(
-                model.RecordInitializer,
+                model.RecordOperation,
                 OperationKind.FieldInitializer,
-                OperationKind.PropertyInitializer);
+                OperationKind.PropertyInitializer,
+                OperationKind.SimpleAssignment);
             startContext.RegisterCompilationEndAction(
                 endContext => new DeadlineFlowReporter(model, TimeoutRule, ForwardingRule, endContext).ReportAll());
         });

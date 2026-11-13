@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
@@ -37,7 +39,7 @@ internal static class DeadlineOperationFacts
         return null;
     }
 
-    /// <summary>operation が受け取った Deadline の範囲にあるかの判定</summary>
+    /// <summary>operation が受け取った Deadline の範囲にある真偽の判定</summary>
     /// <param name="operation">所属範囲を調べる operation</param>
     /// <param name="unit">operation を含む最上位の単位</param>
     /// <param name="symbols">Deadline の symbol 照合器</param>
@@ -62,19 +64,55 @@ internal static class DeadlineOperationFacts
         return false;
     }
 
-    /// <summary>単位が自分で Deadline を作るかの判定</summary>
-    /// <param name="unit">判定する単位</param>
-    /// <param name="symbols">Deadline の symbol 照合器</param>
-    /// <returns><c>Deadline.FromBudget</c> の呼出しか <c>Deadline</c> の構築を含むなら true</returns>
-    internal static bool CreatesDeadline(DeadlineUnit unit, DeadlineSymbols symbols) =>
-        unit.Operations().Any(operation => operation switch
-        {
-            IInvocationOperation invocation => symbols.IsFromBudget(invocation.TargetMethod),
-            IObjectCreationOperation creation => symbols.IsDeadline(creation.Type),
-            _ => false,
-        });
+    /// <summary>実引数に対応する呼出し先の引数</summary>
+    /// <param name="argument">呼出しの実引数</param>
+    /// <param name="method">呼出し先の method か delegate の呼出しで呼び出される method</param>
+    /// <returns>対応が無ければ <c>null</c> となる実引数の位置に対応する引数</returns>
+    internal static IParameterSymbol? ParameterOf(CallArgument argument, IMethodSymbol method)
+    {
+        var ordinal = argument.Parameter?.Ordinal ?? -1;
+        ImmutableArray<IParameterSymbol> parameters = method.Parameters;
+        return ordinal >= 0 && ordinal < parameters.Length ? parameters[ordinal] : null;
+    }
 
-    /// <summary>効果を実行する <c>EffectRuntime.Run</c> か内部の <c>Effect.Run</c> かの判定</summary>
+    /// <summary>delegate 型の値を保持する field か property の判定</summary>
+    /// <param name="member">判定する symbol</param>
+    /// <returns>delegate 型の field か property なら true</returns>
+    internal static bool IsDelegateMember(ISymbol member) =>
+        member switch
+        {
+            IFieldSymbol field => field.Type.TypeKind == TypeKind.Delegate,
+            IPropertySymbol property => property.Type.TypeKind == TypeKind.Delegate,
+            _ => false,
+        };
+
+    /// <summary>型の宣言に書かれた primary constructor の引数の判定</summary>
+    /// <param name="parameter">判定する引数</param>
+    /// <returns>型の状態として本体から参照される primary constructor の引数なら true</returns>
+    internal static bool IsPrimaryParameter(IParameterSymbol parameter) =>
+        parameter.DeclaringSyntaxReferences.Any(reference =>
+            reference.GetSyntax() is ParameterSyntax { Parent: ParameterListSyntax { Parent: TypeDeclarationSyntax } });
+
+    /// <summary>record の primary constructor の引数が初期化する positional property</summary>
+    /// <param name="parameter">primary constructor の引数</param>
+    /// <returns>record の引数でなければ <c>null</c> となる同名の delegate 型の property</returns>
+    internal static IPropertySymbol? PositionalPropertyOf(IParameterSymbol parameter) =>
+        parameter.ContainingSymbol.ContainingType is { IsRecord: true } recordType
+            ? recordType.GetMembers(parameter.Name)
+                .OfType<IPropertySymbol>()
+                .FirstOrDefault(property => property.Type.TypeKind == TypeKind.Delegate)
+            : null;
+
+    /// <summary>呼出し先が実行時の型で決まる dispatch の判定</summary>
+    /// <param name="method">呼び出す method</param>
+    /// <returns>virtual・abstract・override・interface の member なら true</returns>
+    internal static bool IsDispatched(IMethodSymbol method) =>
+        method.IsVirtual ||
+        method.IsAbstract ||
+        method.IsOverride ||
+        method.ContainingType.TypeKind == TypeKind.Interface;
+
+    /// <summary>効果を実行する <c>EffectRuntime.Run</c> か内部の <c>Effect.Run</c> の判定</summary>
     /// <param name="method">判定する method</param>
     /// <returns>効果の実行 method なら true</returns>
     internal static bool IsEffectRun(IMethodSymbol method) =>

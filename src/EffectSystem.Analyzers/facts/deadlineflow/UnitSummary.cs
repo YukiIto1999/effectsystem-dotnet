@@ -1,42 +1,69 @@
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.CodeAnalysis;
+
 namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
 
 /// <summary>呼出し先として観測できる Deadline 由来の遅延の流れの要約</summary>
-/// <param name="returnsDerived">引数によらず Deadline 由来の値を返すか</param>
-/// <param name="returnParameters">戻り値へ流れる引数の bit 集合</param>
-/// <param name="sinkParameters">timeout の生成へ流れる引数の bit 集合</param>
-/// <param name="replacementParameters">下流へ渡す別の Deadline の生成へ流れる引数の bit 集合</param>
+/// <param name="own">呼出し先自身の引数</param>
+/// <param name="returned">戻り値の由来</param>
+/// <param name="sink">timeout の生成へ流れる値の引数への依存</param>
+/// <param name="replacement">下流へ渡す別の Deadline の生成へ流れる値の引数への依存</param>
+/// <param name="memberWrites">field と property へ書き込む値の由来</param>
 internal sealed class UnitSummary(
-    bool returnsDerived,
-    ulong returnParameters,
-    ulong sinkParameters,
-    ulong replacementParameters)
+    ParameterSet own,
+    FlowValue returned,
+    FlowValue sink,
+    FlowValue replacement,
+    IReadOnlyDictionary<ISymbol, FlowValue> memberWrites)
 {
     /// <summary>何も流れない要約</summary>
     /// <value>固定点計算の初期値</value>
-    internal static UnitSummary Empty { get; } = new(false, 0UL, 0UL, 0UL);
+    internal static UnitSummary Empty { get; } = new(
+        ParameterSet.Empty,
+        FlowValue.None,
+        FlowValue.None,
+        FlowValue.None,
+        new Dictionary<ISymbol, FlowValue>(SymbolEqualityComparer.Default));
 
-    /// <summary>引数によらず Deadline 由来の値を返すか</summary>
-    /// <value>戻り値が Deadline から直接導かれる場合に true</value>
-    internal bool ReturnsDerived { get; } = returnsDerived;
+    /// <summary>呼出し先自身の引数</summary>
+    /// <value>実引数で置き換える引数の集合</value>
+    internal ParameterSet Own { get; } = own;
 
-    /// <summary>戻り値へ流れる引数の bit 集合</summary>
-    /// <value>戻り値に依存する引数の集合</value>
-    internal ulong ReturnParameters { get; } = returnParameters;
+    /// <summary>戻り値の由来</summary>
+    /// <value>呼出し先の引数への依存を含む値</value>
+    internal FlowValue Return { get; } = returned;
 
-    /// <summary>timeout の生成へ流れる引数の bit 集合</summary>
-    /// <value>遅延として使われる引数の集合</value>
-    internal ulong SinkParameters { get; } = sinkParameters;
+    /// <summary>timeout の生成へ流れる値</summary>
+    /// <value>遅延として使われる引数と delegate 引数の依存だけを持つ値</value>
+    internal FlowValue Sink { get; } = sink;
 
-    /// <summary>下流へ渡す別の Deadline の生成へ流れる引数の bit 集合</summary>
-    /// <value>置換される Deadline の材料になる引数の集合</value>
-    internal ulong ReplacementParameters { get; } = replacementParameters;
+    /// <summary>下流へ渡す別の Deadline の生成へ流れる値</summary>
+    /// <value>置換される Deadline の材料になる引数と delegate 引数の依存だけを持つ値</value>
+    internal FlowValue Replacement { get; } = replacement;
+
+    /// <summary>field と property へ書き込む値の由来</summary>
+    /// <value>書込み先ごとの呼出し先の引数への依存を含む値</value>
+    internal IReadOnlyDictionary<ISymbol, FlowValue> MemberWrites { get; } = memberWrites;
+
+    /// <summary>framework の timeout 生成面を表す要約</summary>
+    /// <param name="durations">遅延を受ける framework の引数</param>
+    /// <returns>遅延を受ける引数だけが timeout の生成へ流れる要約</returns>
+    internal static UnitSummary ForTimeoutSink(ParameterSet durations) => new(
+        durations,
+        FlowValue.None,
+        FlowValue.None with { Depends = durations },
+        FlowValue.None,
+        Empty.MemberWrites);
 
     /// <summary>固定点計算の収束判定のための内容比較</summary>
     /// <param name="other">比較する要約</param>
     /// <returns>全ての流れが一致する場合に true</returns>
     internal bool SameAs(UnitSummary other) =>
-        ReturnsDerived == other.ReturnsDerived &&
-        ReturnParameters == other.ReturnParameters &&
-        SinkParameters == other.SinkParameters &&
-        ReplacementParameters == other.ReplacementParameters;
+        Return.Equals(other.Return) &&
+        Sink.Equals(other.Sink) &&
+        Replacement.Equals(other.Replacement) &&
+        MemberWrites.Count == other.MemberWrites.Count &&
+        MemberWrites.All(write =>
+            other.MemberWrites.TryGetValue(write.Key, out var value) && write.Value.Equals(value));
 }

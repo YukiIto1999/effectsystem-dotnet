@@ -51,6 +51,18 @@ internal static class DeadlineAnalyzerSupport
             $"effect-discipline-analyzer-consumer-{Guid.NewGuid():N}", consumer, [effectSystem, vendor]));
     }
 
+    /// <summary>EffectSystem を参照する別 assembly の利用側コードを参照する利用側 source の解析</summary>
+    /// <param name="library">EffectSystem を参照して別 assembly として compile する source</param>
+    /// <param name="consumer">利用側 source</param>
+    /// <returns>解析結果の診断</returns>
+    internal static Task<ImmutableArray<Diagnostic>> RunConsumerWithEffectLibrary(string library, string consumer)
+    {
+        var effectSystem = EmitReference(CreateCompilation(DeadlineApi));
+        var vendor = EmitReference(Compile("Vendor.Library", library, [effectSystem]));
+        return GetAnalyzerDiagnostics(Compile(
+            $"effect-discipline-analyzer-consumer-{Guid.NewGuid():N}", consumer, [effectSystem, vendor]));
+    }
+
     /// <summary>診断が指す source 断片と順序の照合</summary>
     /// <param name="diagnostics">解析結果の診断</param>
     /// <param name="id">照合する診断 ID</param>
