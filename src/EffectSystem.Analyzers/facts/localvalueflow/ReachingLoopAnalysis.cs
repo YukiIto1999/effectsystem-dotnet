@@ -78,7 +78,7 @@ internal static class ReachingLoopAnalysis
         return analysis.Transfers.At(loop.ExitLabel, exited);
     }
 
-    /// <summary>零回以上の列挙の反復と明示的な終了の解析</summary>
+    /// <summary>零回以上の列挙の反復と明示的な終了と各反復の列挙が失敗する例外経路の解析</summary>
     /// <param name="analysis">source の再帰解析</param>
     /// <param name="loop">解析する列挙 loop</param>
     /// <param name="incoming">列挙対象の評価より前の状態</param>
@@ -93,6 +93,8 @@ internal static class ReachingLoopAnalysis
             ? analysis.AnalyzeOperation(each.Collection, incoming)
             : incoming;
         var head = analysis.Transfers.AtHead(loop, initial);
+        if (loop is IForEachLoopOperation)
+            analysis.Transfers.Throw(head);
         var afterBody = analysis.AnalyzeOperation(loop.Body, head);
         var bottom = analysis.Transfers.At(loop.ContinueLabel, afterBody);
         analysis.Transfers.Repeat(loop, bottom);

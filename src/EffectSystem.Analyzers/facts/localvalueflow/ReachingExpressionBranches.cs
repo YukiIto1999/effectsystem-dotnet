@@ -27,6 +27,9 @@ internal static class ReachingExpressionBranches
             } binary:
                 result = AnalyzeShortCircuit(analysis, binary, incoming);
                 return true;
+            case ICoalesceAssignmentOperation assignment:
+                result = AnalyzeCoalesceAssignment(analysis, assignment, incoming);
+                return true;
             case ICoalesceOperation coalesce:
                 result = AnalyzeOptional(analysis, coalesce.Value, coalesce.WhenNull, incoming);
                 return true;
@@ -78,6 +81,22 @@ internal static class ReachingExpressionBranches
     {
         var evaluated = analysis.AnalyzeOperation(first, incoming);
         return FlowStateMerger.Merge(evaluated, analysis.AnalyzeOperation(optional, evaluated));
+    }
+
+    /// <summary>代入先の評価後に右辺の評価と代入を条件付きで行う合体代入の解析</summary>
+    /// <param name="analysis">source の再帰解析</param>
+    /// <param name="operation">解析する合体代入</param>
+    /// <param name="incoming">代入先の評価前の状態</param>
+    /// <returns>右辺を評価して代入する経路と代入先の値が残り右辺を省略する経路の合流</returns>
+    private static FlowState AnalyzeCoalesceAssignment(
+        ReachingLocalValueAnalysis analysis,
+        ICoalesceAssignmentOperation operation,
+        FlowState incoming
+    )
+    {
+        var skipped = analysis.AnalyzeOperation(operation.Target, incoming);
+        var evaluated = analysis.AnalyzeOperation(operation.Value, skipped);
+        return FlowStateMerger.Merge(skipped, analysis.Write(operation, evaluated));
     }
 
     /// <summary>switch 式の各 arm の到達状態の解析</summary>

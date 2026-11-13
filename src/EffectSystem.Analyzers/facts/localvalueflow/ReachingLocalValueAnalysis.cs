@@ -38,7 +38,7 @@ internal sealed class ReachingLocalValueAnalysis(ISymbol target, int beforePosit
         FlowState completed;
         do
         {
-            Transfers.Changed = false;
+            Transfers.BeginPass();
             completed = AnalyzeOperation(root, incoming);
         } while (Transfers.Changed);
         return _query.Result(FlowStateMerger.Merge(completed, Transfers.Returns));
@@ -55,15 +55,18 @@ internal sealed class ReachingLocalValueAnalysis(ISymbol target, int beforePosit
         _query.Observe(operation, incoming);
         if (IsSkippedFunction(operation))
             return incoming;
-        if (MayThrow(operation))
+        var mayThrow = MayThrow(operation);
+        if (mayThrow)
             Transfers.Throw(incoming);
         if (ReachingLocalBranchAnalysis.TryAnalyze(this, operation, incoming, out var branched))
             return branched;
         if (operation is ITryOperation guarded)
-            return ReachingTryAnalysis.Analyze(this, guarded, incoming);
+            return Transfers.AnalyzeTry(this, guarded, incoming);
         var state = incoming;
         foreach (var child in operation.ChildOperations)
             state = AnalyzeOperation(child, state);
+        if (mayThrow && !ReferenceEquals(state, incoming))
+            Transfers.Throw(state);
         if (operation is IBranchOperation or IReturnOperation)
         {
             Transfers.Depart(operation, state);
@@ -74,12 +77,18 @@ internal sealed class ReachingLocalValueAnalysis(ISymbol target, int beforePosit
             Transfers.Throw(state);
             return new FlowState([], false);
         }
-        return
-            state.CanContinue
-            && ReachingLocalValueTransfer.TryApply(target, operation, state, out var transferred)
-            ? transferred
-            : state;
+        return Write(operation, state);
     }
+
+    /// <summary>operation 自身が対象へ書き込む値の適用</summary>
+    /// <param name="operation">書込み候補の operation</param>
+    /// <param name="state">operation の operand の評価後の状態</param>
+    /// <returns>対象へ書き込む operation なら書込み後の状態、それ以外は入力の状態</returns>
+    internal FlowState Write(IOperation operation, FlowState state) =>
+        state.CanContinue
+        && ReachingLocalValueTransfer.TryApply(target, operation, state, out var written)
+            ? written
+            : state;
 
     /// <summary>分岐先のラベルを含む source operation 列の評価</summary>
     /// <param name="operations">評価する operation 列</param>
@@ -100,7 +109,7 @@ internal sealed class ReachingLocalValueAnalysis(ISymbol target, int beforePosit
         operation is IAnonymousFunctionOperation or ILocalFunctionOperation
         && !operation.Syntax.Span.Contains(beforePosition);
 
-    /// <summary>例外経路にも評価前の状態を渡す operation の識別</summary>
+    /// <summary>例外経路にも operand の評価前と評価後の状態を渡す operation の識別</summary>
     /// <param name="operation">評価する operation</param>
     /// <returns>利用側の呼出しか失敗し得る値の評価なら true</returns>
     private static bool MayThrow(IOperation operation) =>

@@ -67,6 +67,15 @@ internal sealed partial class VariableWriteIndex
         }
 
         /// <inheritdoc />
+        public override void VisitCoalesceAssignment(ICoalesceAssignmentOperation operation)
+        {
+            if (VariableOf(operation.Target) is { } variable)
+                Add(variable, new VariableWrite(operation.Value, operation, flowable: true));
+
+            base.VisitCoalesceAssignment(operation);
+        }
+
+        /// <inheritdoc />
         public override void VisitCompoundAssignment(ICompoundAssignmentOperation operation)
         {
             if (VariableOf(operation.Target) is { } variable)

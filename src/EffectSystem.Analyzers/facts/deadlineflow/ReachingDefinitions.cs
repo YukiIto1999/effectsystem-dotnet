@@ -41,7 +41,12 @@ internal static class ReachingDefinitions
     {
         for (var current = value.Parent; current is not null; current = current.Parent)
         {
-            if (current is ISimpleAssignmentOperation or IVariableDeclaratorOperation)
+            if (
+                current
+                is ISimpleAssignmentOperation
+                    or ICoalesceAssignmentOperation
+                    or IVariableDeclaratorOperation
+            )
                 return current.Syntax.SpanStart;
         }
 

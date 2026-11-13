@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.Operations;
 namespace EffectSystem.Analyzers.Facts.LocalValueFlow;
 
 /// <summary>分岐先と loop の戻り辺へ届く定義の有限な合流</summary>
-internal sealed class ReachingControlTransfers
+internal sealed partial class ReachingControlTransfers
 {
     /// <summary>分岐先ごとの到達状態</summary>
     private Dictionary<ILabelSymbol, FlowState>? _labels;
@@ -16,16 +16,9 @@ internal sealed class ReachingControlTransfers
     /// <summary>分岐先を所有する source の operation</summary>
     private Dictionary<ILabelSymbol, IOperation>? _owners;
 
-    /// <summary>try を持つ本体だけに作成する領域の stack</summary>
-    private Stack<ReachingTryScope>? _scopes;
-
-    /// <summary>通過する finally を持ち得る現在の try 領域</summary>
-    /// <value>内側の try を先頭とする解析中の領域</value>
-    internal Stack<ReachingTryScope> Scopes => _scopes ??= new();
-
     /// <summary>最後の走査で分岐先の定義が増えた状態</summary>
     /// <value>分岐先か戻り辺の状態に増分があれば true</value>
-    internal bool Changed { get; set; }
+    internal bool Changed { get; private set; }
 
     /// <summary>正常な return へ届く状態</summary>
     /// <value>finally の通過後の正常終了の合流</value>
@@ -80,6 +73,9 @@ internal sealed class ReachingControlTransfers
             Changed |= Add(_backedges ??= new(), loop, state);
     }
 
+    /// <summary>分岐先と戻り辺の増分の観測を始める走査の開始</summary>
+    internal void BeginPass() => Changed = false;
+
     /// <summary>finally の通過を含む分岐と正常終了の記録</summary>
     /// <param name="operation">break と continue と goto か return</param>
     /// <param name="state">制御を渡す直前の状態</param>
@@ -87,9 +83,9 @@ internal sealed class ReachingControlTransfers
     {
         if (!state.CanContinue)
             return;
-        if (_scopes is { Count: > 0 } && Exits(_scopes.Peek(), operation))
+        if (_region is { } region && Exits(region, operation))
         {
-            _scopes.Peek().Departures.Add((operation, state));
+            region.Departures.Add(new Departure(operation, state));
             return;
         }
         if (operation is IBranchOperation branch)
@@ -99,11 +95,11 @@ internal sealed class ReachingControlTransfers
     }
 
     /// <summary>現在の try の例外経路への状態の追加</summary>
-    /// <param name="state">例外が発生する直前の状態</param>
+    /// <param name="state">例外が発生する直前か発生させる評価の operand の評価後の状態</param>
     internal void Throw(FlowState state)
     {
-        if (_scopes is { Count: > 0 })
-            _scopes.Peek().Thrown = FlowStateMerger.Merge(_scopes.Peek().Thrown, state);
+        if (_region is { } region)
+            region.Thrown = FlowStateMerger.Merge(region.Thrown, state);
     }
 
     /// <summary>分岐先の source の所有者の保持</summary>
@@ -111,16 +107,6 @@ internal sealed class ReachingControlTransfers
     /// <param name="owner">ラベルを宣言する operation</param>
     private void Register(ILabelSymbol label, IOperation owner) =>
         (_owners ??= new(SymbolEqualityComparer.Default))[label] = owner;
-
-    /// <summary>分岐が現在の try 領域を出るかの判定</summary>
-    /// <param name="scope">現在の try 領域</param>
-    /// <param name="operation">分岐か return</param>
-    /// <returns>return か領域の外への分岐なら true</returns>
-    private bool Exits(ReachingTryScope scope, IOperation operation) =>
-        operation is not IBranchOperation branch
-        || _owners is null
-        || !_owners.TryGetValue(branch.Target, out var owner)
-        || !scope.Operation.Syntax.Span.Contains(owner.Syntax.Span);
 
     /// <summary>既存の合流点へ増分だけを追加する処理</summary>
     /// <typeparam name="T">合流点の key の型</typeparam>

@@ -9,8 +9,8 @@ internal static class ReachingLocalValueTransfer
 {
     /// <summary>対象の変数への値転送</summary>
     /// <param name="target">解析対象の変数か自身の member</param>
-    /// <param name="operation">転送候補の operation</param>
-    /// <param name="incoming">operation 直前の状態</param>
+    /// <param name="operation">転送候補の operation。合体代入は右辺を評価して代入する経路の転送だけを表す</param>
+    /// <param name="incoming">operation の operand の評価後の状態</param>
     /// <param name="result">転送後の状態</param>
     /// <returns>対象の変数への転送なら true</returns>
     internal static bool TryApply(
@@ -32,7 +32,9 @@ internal static class ReachingLocalValueTransfer
         }
 
         if (
-            operation is ISimpleAssignmentOperation assignment
+            operation
+                is IAssignmentOperation assignment
+                    and (ISimpleAssignmentOperation or ICoalesceAssignmentOperation)
             && ReferencesTarget(target, assignment.Target)
         )
         {
