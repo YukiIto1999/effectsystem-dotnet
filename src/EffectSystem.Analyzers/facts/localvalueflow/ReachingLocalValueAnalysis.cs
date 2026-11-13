@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.FlowAnalysis;
 using Microsoft.CodeAnalysis.Operations;
+using Microsoft.CodeAnalysis.Text;
 
 namespace EffectSystem.Analyzers.Facts.LocalValueFlow;
 
@@ -62,15 +63,13 @@ internal sealed class ReachingLocalValueAnalysis(ISymbol target, int beforePosit
             return branched;
         if (operation is ITryOperation guarded)
             return Transfers.AnalyzeTry(this, guarded, incoming);
-        var state = incoming;
-        foreach (var child in operation.ChildOperations)
-            state = AnalyzeOperation(child, state);
+        var state = AnalyzeChildren(operation, incoming);
         if (mayThrow && !ReferenceEquals(state, incoming))
             Transfers.Throw(state);
         if (operation is IBranchOperation or IReturnOperation)
         {
             Transfers.Depart(operation, state);
-            return new FlowState([], false);
+            return operation.Kind == OperationKind.YieldReturn ? state : new FlowState([], false);
         }
         if (operation is IThrowOperation)
         {
@@ -94,11 +93,48 @@ internal sealed class ReachingLocalValueAnalysis(ISymbol target, int beforePosit
     /// <param name="operations">評価する operation 列</param>
     /// <param name="incoming">列の先頭の状態</param>
     /// <returns>列の末尾まで進む状態</returns>
-    internal FlowState AnalyzeSequence(ImmutableArray<IOperation> operations, FlowState incoming)
+    internal FlowState AnalyzeSequence(ImmutableArray<IOperation> operations, FlowState incoming) =>
+        AnalyzeSequence(operations, 0, incoming);
+
+    /// <summary>using 宣言が列の残りを所有する途中位置からの source operation 列の評価</summary>
+    /// <param name="operations">評価する operation 列の全体</param>
+    /// <param name="start">評価を始める列の位置</param>
+    /// <param name="incoming">開始位置の直前の状態</param>
+    /// <returns>列の末尾まで進み列の残りを所有する using 宣言の解放を通過した状態</returns>
+    internal FlowState AnalyzeSequence(
+        ImmutableArray<IOperation> operations,
+        int start,
+        FlowState incoming
+    )
     {
         var state = incoming;
-        foreach (var operation in operations)
-            state = AnalyzeOperation(operation, state);
+        for (var index = start; index < operations.Length; index++)
+        {
+            state = AnalyzeOperation(operations[index], state);
+            if (operations[index] is not IUsingDeclarationOperation declaration)
+                continue;
+            var scope = TextSpan.FromBounds(
+                declaration.Syntax.SpanStart,
+                operations[operations.Length - 1].Syntax.Span.End
+            );
+            state = Transfers.AnalyzeDisposing(this, scope, operations, index + 1, state);
+            Transfers.Throw(state);
+            break;
+        }
+        return state;
+    }
+
+    /// <summary>文列の解放 scope を保つ block と式の operand の評価</summary>
+    /// <param name="operation">子要素を評価する operation</param>
+    /// <param name="incoming">最初の子要素の直前の状態</param>
+    /// <returns>全ての子要素の評価後の状態</returns>
+    private FlowState AnalyzeChildren(IOperation operation, FlowState incoming)
+    {
+        if (operation is IBlockOperation block)
+            return AnalyzeSequence(block.Operations, incoming);
+        var state = incoming;
+        foreach (var child in operation.ChildOperations)
+            state = AnalyzeOperation(child, state);
         return state;
     }
 

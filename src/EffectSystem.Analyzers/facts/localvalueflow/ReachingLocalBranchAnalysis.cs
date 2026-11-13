@@ -3,15 +3,15 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Facts.LocalValueFlow;
 
-/// <summary>代替経路を逐次実行と混同しない source の分岐解析</summary>
+/// <summary>代替経路と暗黙の解放を逐次実行と混同しない source の分岐解析</summary>
 internal static class ReachingLocalBranchAnalysis
 {
-    /// <summary>分岐か反復の到達状態の解析</summary>
+    /// <summary>分岐か反復か using の到達状態の解析</summary>
     /// <param name="analysis">source の再帰解析</param>
     /// <param name="operation">解析する operation</param>
     /// <param name="incoming">評価前の状態</param>
-    /// <param name="result">代替経路の合流</param>
-    /// <returns>分岐か反復を解析した場合に true</returns>
+    /// <param name="result">代替経路の合流か解放を通過した状態</param>
+    /// <returns>分岐か反復か using を解析した場合に true</returns>
     internal static bool TryAnalyze(
         ReachingLocalValueAnalysis analysis,
         IOperation operation,
@@ -29,6 +29,9 @@ internal static class ReachingLocalBranchAnalysis
                 return true;
             case ILoopOperation loop:
                 result = ReachingLoopAnalysis.Analyze(analysis, loop, incoming);
+                return true;
+            case IUsingOperation scoped:
+                result = AnalyzeUsing(analysis, scoped, incoming);
                 return true;
             default:
                 return ReachingExpressionBranches.TryAnalyze(
@@ -94,5 +97,27 @@ internal static class ReachingLocalBranchAnalysis
         if (!hasDefault)
             result = FlowStateMerger.Merge(result, input);
         return analysis.Transfers.At(operation.ExitLabel, result);
+    }
+
+    /// <summary>資源の取得と本体と全終了経路の解放の解析</summary>
+    /// <param name="analysis">source の再帰解析</param>
+    /// <param name="operation">解析する using と await using</param>
+    /// <param name="incoming">資源の取得より前の状態</param>
+    /// <returns>本体の完了か本体の finally を通過した後に解放した状態</returns>
+    private static FlowState AnalyzeUsing(
+        ReachingLocalValueAnalysis analysis,
+        IUsingOperation operation,
+        FlowState incoming
+    )
+    {
+        var acquired = analysis.AnalyzeOperation(operation.Resources, incoming);
+        var completed = analysis.Transfers.AnalyzeDisposing(
+            analysis,
+            operation.Syntax.Span,
+            operation.Body,
+            acquired
+        );
+        analysis.Transfers.Throw(completed);
+        return completed;
     }
 }

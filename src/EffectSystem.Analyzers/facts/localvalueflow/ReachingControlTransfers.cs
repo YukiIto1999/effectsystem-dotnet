@@ -76,7 +76,7 @@ internal sealed partial class ReachingControlTransfers
     /// <summary>分岐先と戻り辺の増分の観測を始める走査の開始</summary>
     internal void BeginPass() => Changed = false;
 
-    /// <summary>finally の通過を含む分岐と正常終了の記録</summary>
+    /// <summary>finally と暗黙の解放の通過を含む分岐と正常終了の記録</summary>
     /// <param name="operation">break と continue と goto か return</param>
     /// <param name="state">制御を渡す直前の状態</param>
     internal void Depart(IOperation operation, FlowState state)
@@ -85,7 +85,7 @@ internal sealed partial class ReachingControlTransfers
             return;
         if (_region is { } region && Exits(region, operation))
         {
-            region.Departures.Add(new Departure(operation, state));
+            region.AddDeparture(new Departure(operation, state));
             return;
         }
         if (operation is IBranchOperation branch)
@@ -96,10 +96,16 @@ internal sealed partial class ReachingControlTransfers
 
     /// <summary>現在の try の例外経路への状態の追加</summary>
     /// <param name="state">例外が発生する直前か発生させる評価の operand の評価後の状態</param>
+    /// <remarks>解放の領域を通過して最も内側の try 領域へ渡す例外</remarks>
     internal void Throw(FlowState state)
     {
-        if (_region is { } region)
-            region.Thrown = FlowStateMerger.Merge(region.Thrown, state);
+        for (var region = _region; region is not null; region = region.Enclosing)
+        {
+            if (region is not TryRegion guarded)
+                continue;
+            guarded.Thrown = FlowStateMerger.Merge(guarded.Thrown, state);
+            return;
+        }
     }
 
     /// <summary>分岐先の source の所有者の保持</summary>

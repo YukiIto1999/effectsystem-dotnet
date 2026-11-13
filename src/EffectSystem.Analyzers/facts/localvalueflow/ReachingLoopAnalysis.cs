@@ -78,27 +78,39 @@ internal static class ReachingLoopAnalysis
         return analysis.Transfers.At(loop.ExitLabel, exited);
     }
 
-    /// <summary>零回以上の列挙の反復と明示的な終了と各反復の列挙が失敗する例外経路の解析</summary>
+    /// <summary>零回以上の列挙の反復と明示的な終了と各反復の列挙の失敗と出口の解放が失敗する例外経路の解析</summary>
     /// <param name="analysis">source の再帰解析</param>
     /// <param name="loop">解析する列挙 loop</param>
     /// <param name="incoming">列挙対象の評価より前の状態</param>
     /// <returns>列挙の完了か break を経た終了状態</returns>
+    /// <remarks>
+    /// 解放が実行され得る列挙の例外経路は完了と break と本体から出る return と goto
+    /// 完了と break の終了状態が含む反復の先頭の状態が表す各反復の列挙の失敗
+    /// 解放を持たない列挙の例外経路は反復の先頭の状態だけ
+    /// </remarks>
     private static FlowState AnalyzeEnumeration(
         ReachingLocalValueAnalysis analysis,
         ILoopOperation loop,
         FlowState incoming
     )
     {
-        var initial = loop is IForEachLoopOperation each
-            ? analysis.AnalyzeOperation(each.Collection, incoming)
-            : incoming;
+        var each = loop as IForEachLoopOperation;
+        var initial = each is null
+            ? incoming
+            : analysis.AnalyzeOperation(each.Collection, incoming);
         var head = analysis.Transfers.AtHead(loop, initial);
-        if (loop is IForEachLoopOperation)
+        var disposing = each is not null && EnumeratorDisposalFacts.MayDispose(each);
+        if (each is not null && !disposing)
             analysis.Transfers.Throw(head);
-        var afterBody = analysis.AnalyzeOperation(loop.Body, head);
+        var afterBody = disposing
+            ? analysis.Transfers.AnalyzeDisposing(analysis, loop.Syntax.Span, loop.Body, head)
+            : analysis.AnalyzeOperation(loop.Body, head);
         var bottom = analysis.Transfers.At(loop.ContinueLabel, afterBody);
         analysis.Transfers.Repeat(loop, bottom);
-        return analysis.Transfers.At(loop.ExitLabel, FlowStateMerger.Merge(head, bottom));
+        var exited = analysis.Transfers.At(loop.ExitLabel, FlowStateMerger.Merge(head, bottom));
+        if (disposing)
+            analysis.Transfers.Throw(exited);
+        return exited;
     }
 
     /// <summary>定数の条件が許す分岐の判定</summary>

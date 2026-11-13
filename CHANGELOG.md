@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Native-call conformance now checks both accessors of a `??=` property target. A conditional extern setter is no longer missed when the getter has a different native primitive; an ordinary read still checks only the getter.
 - Conditional assignments now preserve their expression results, member writes, and delegate targets through direct calls, helper arguments, and returned callbacks. A known absent target no longer invalidates the replacement callback's incoming-deadline identity or Run-free proof; unresolved targets remain unproven.
 - Loop references now use the shared reaching-definition analysis instead of merging every write in the enclosing body. A value reinitialized within each iteration no longer inherits a later write, while values carried across iterations remain tracked. Untracked writes and cross-function flows retain conservative handling.
+- Reaching values now follow compiler-inserted disposal when `using` or `foreach` exits through `break`, `return`, or `goto`, including an inner `finally` and an outer disposal exception. Indexed array, string, and core-library span loops do not invent disposal paths. Iterator suspension retains both resumption and disposal paths.
 
 ## [0.2.0] - 2026-08-25
 
