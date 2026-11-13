@@ -39,7 +39,7 @@ internal static class EffectEnvironmentGeneratorTestHarness
                 CSharpSyntaxTree.ParseText(EffectSystemSource, parseOptions),
                 CSharpSyntaxTree.ParseText(source, parseOptions),
             ],
-            References(),
+            PlatformMetadata.References,
             new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable));
@@ -83,11 +83,6 @@ internal static class EffectEnvironmentGeneratorTestHarness
         var diagnostic = diagnostics.Single(item => item.Id == id);
         await Assert.That(diagnostic.Descriptor.HelpLinkUri).IsNotNull().And.IsNotEmpty();
     }
-
-    internal static ImmutableArray<MetadataReference> References() =>
-        [.. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
-            .Split(Path.PathSeparator)
-            .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))];
 
     internal sealed record GeneratorResult(
         Compilation Compilation,

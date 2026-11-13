@@ -52,6 +52,9 @@ devenv が .NET SDK と検証入口を管理する。
 基点は、upstream があればその分岐点、無ければ `origin/develop` との分岐点とする。
 影響を受けるテストは project の参照の依存関係から選び、build に入らない文書だけの変更ではテストを実行しない。
 
+analyzer の test は、不変の platform metadata 参照を `PlatformMetadata` で一度だけ作って共有する。
+利用側と参照用の compilation、および解析状態は検査ごとに作る。
+
 変更した行の mutation は、独立した `devenv shell mutation-changed-lines` で分析する。
 差分を取得できない場合は失敗とし、生存・未被覆を含む元の report と終了状態を保存する。
 分析の未実行、未分類、未検出数や score を commit、push、merge、release の承認条件にしない。

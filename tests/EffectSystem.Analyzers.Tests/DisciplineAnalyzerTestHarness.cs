@@ -104,7 +104,7 @@ internal static partial class DisciplineAnalyzerTestHarness
         return CSharpCompilation.Create(
             assemblyName,
             [.. sources.Select(source => CSharpSyntaxTree.ParseText(source, parseOptions))],
-            References().Add(MetadataReference.CreateFromImage(stream.ToArray())),
+            PlatformMetadata.References.Add(MetadataReference.CreateFromImage(stream.ToArray())),
             new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable));
@@ -119,7 +119,7 @@ internal static partial class DisciplineAnalyzerTestHarness
                 CSharpSyntaxTree.ParseText(EffectSystemSource, parseOptions),
                 .. sources.Select(source => CSharpSyntaxTree.ParseText(source, parseOptions)),
             ],
-            References(),
+            PlatformMetadata.References,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
     }
 
@@ -180,11 +180,6 @@ internal static partial class DisciplineAnalyzerTestHarness
             !optionalRuleIds.Contains(diagnostic.Id, StringComparer.Ordinal) ||
             expectedIds.Contains(diagnostic.Id, StringComparer.Ordinal))];
     }
-
-    internal static ImmutableArray<MetadataReference> References() =>
-        [.. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
-            .Split(Path.PathSeparator)
-            .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))];
 
     internal sealed record AnalyzerRun(
         ImmutableArray<Diagnostic> CompilerDiagnostics,
