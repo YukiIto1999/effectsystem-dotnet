@@ -17,7 +17,7 @@ internal sealed class DeadlineSymbols
 
     /// <summary>compilation から <c>Deadline</c> を解決する照合器の作成</summary>
     /// <param name="compilation">解析対象の compilation</param>
-    /// <returns><c>Deadline</c> を参照する場合の照合器。参照しなければ <c>null</c></returns>
+    /// <returns><c>Deadline</c> を参照しなければ <c>null</c> となる照合器</returns>
     internal static DeadlineSymbols? Create(Compilation compilation) =>
         compilation.GetTypeByMetadataName(DeadlineMetadataName) is { } deadline
             ? new DeadlineSymbols(deadline)

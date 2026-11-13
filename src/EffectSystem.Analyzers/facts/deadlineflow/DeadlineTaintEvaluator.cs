@@ -12,18 +12,18 @@ namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
 /// <param name="unit">評価する式を含む単位</param>
 internal sealed class DeadlineTaintEvaluator(DeadlineFlowModel model, DeadlineUnit unit)
 {
-    /// <summary>評価中のローカル変数。ループによる自己参照の打ち切りに使う</summary>
+    /// <summary>自己参照による再帰を打ち切る評価中のローカル変数の集合</summary>
     private readonly HashSet<ILocalSymbol> _visiting = new(SymbolEqualityComparer.Default);
 
     /// <summary>delegate の呼出し先の解決器</summary>
     private readonly DelegateTargetResolver _delegates = new(model);
 
-    /// <summary>本体の起点ごとの複合代入。ローカル変数ごとの再走査を避ける</summary>
+    /// <summary>ローカル変数ごとの再走査を避ける本体起点別の複合代入の一覧</summary>
     private readonly Dictionary<IOperation, List<ICompoundAssignmentOperation>> _compoundAssignments = new();
 
     /// <summary>式の値の由来の評価</summary>
     /// <param name="operation">評価する式</param>
-    /// <returns>Deadline 由来かと、依存する引数の集合</returns>
+    /// <returns>Deadline からの導出と引数への依存を表す値の由来</returns>
     internal DeadlineTaint Evaluate(IOperation? operation)
     {
         if (operation is null || operation.ConstantValue.HasValue)
@@ -56,7 +56,7 @@ internal sealed class DeadlineTaintEvaluator(DeadlineFlowModel model, DeadlineUn
     internal DeadlineTaint EvaluateArguments(ImmutableArray<IArgumentOperation> arguments) =>
         arguments.Aggregate(DeadlineTaint.None, (taint, argument) => taint.Union(Evaluate(argument.Value)));
 
-    /// <summary>算術、選択、代入、構築による値の由来の評価</summary>
+    /// <summary>算術・選択・代入・構築による値の由来の評価</summary>
     /// <param name="operation">評価する式</param>
     /// <returns>オペランドの由来を合成した値</returns>
     private DeadlineTaint EvaluateComposite(IOperation operation)
@@ -112,7 +112,7 @@ internal sealed class DeadlineTaintEvaluator(DeadlineFlowModel model, DeadlineUn
 
     /// <summary>method 呼出しの結果の由来の評価</summary>
     /// <param name="invocation">評価する呼出し</param>
-    /// <returns>Deadline の API、framework の演算、呼出し先の要約に従う由来</returns>
+    /// <returns>Deadline の API・framework の演算・呼出し先の要約に従う由来</returns>
     private DeadlineTaint EvaluateInvocation(IInvocationOperation invocation)
     {
         var method = invocation.TargetMethod;
@@ -149,7 +149,7 @@ internal sealed class DeadlineTaintEvaluator(DeadlineFlowModel model, DeadlineUn
 
     /// <summary>property 参照の値の由来の評価</summary>
     /// <param name="reference">評価する property 参照</param>
-    /// <returns><c>Deadline.At</c>、framework の値型の member、書込みで由来を得た property、getter の要約に従う由来</returns>
+    /// <returns><c>Deadline.At</c>・framework の値型の member・書込み・getter の要約に従う由来</returns>
     private DeadlineTaint EvaluateProperty(IPropertyReferenceOperation reference)
     {
         var property = reference.Property;
@@ -207,7 +207,7 @@ internal sealed class DeadlineTaintEvaluator(DeadlineFlowModel model, DeadlineUn
     /// <summary>呼出し先の要約を実引数へ適用した戻り値の由来</summary>
     /// <param name="summary">呼出し先の要約</param>
     /// <param name="arguments">呼出しの実引数</param>
-    /// <returns>引数によらない由来と、戻り値へ流れる引数の由来を合成した値</returns>
+    /// <returns>呼出し先の要約に実引数の由来を適用した戻り値の由来</returns>
     private DeadlineTaint ApplyReturn(UnitSummary summary, ImmutableArray<IArgumentOperation> arguments)
     {
         var taint = summary.ReturnsDerived ? DeadlineTaint.Derived : DeadlineTaint.None;

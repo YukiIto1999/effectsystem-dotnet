@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis;
 
 namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
 
-/// <summary>framework の呼出しが値の演算か、利用側の callback へ到達し得ないかの判定</summary>
+/// <summary>利用側の callback へ到達しない framework の値演算の判定</summary>
 internal static class FrameworkCallFacts
 {
     /// <summary>入力から結果を計算するだけの framework の型</summary>
@@ -37,7 +37,7 @@ internal static class FrameworkCallFacts
 
     /// <summary>framework の method が利用側の callback や override へ到達し得ないかの判定</summary>
     /// <param name="method">判定する method</param>
-    /// <returns>署名付き framework の非 virtual で非 generic な member で、全ての引数が値型か sealed な型なら true</returns>
+    /// <returns>署名付き framework の非 virtual で非 generic な member の全引数が値型か sealed な型なら true</returns>
     internal static bool IsCallbackFree(IMethodSymbol method) =>
         FrameworkAssemblies.IsFramework(method.ContainingAssembly) &&
         !method.IsVirtual &&
@@ -49,7 +49,7 @@ internal static class FrameworkCallFacts
 
     /// <summary>型の値が利用側の callback や override を運べないかの判定</summary>
     /// <param name="type">判定する引数の型</param>
-    /// <returns>値型か sealed な型で、delegate、型引数、dynamic でなければ true。利用側が派生できる型と interface は false</returns>
+    /// <returns>delegate・型引数・dynamic・派生可能な型・interface を除く値型か sealed な型なら true</returns>
     private static bool CannotCarryCallback(ITypeSymbol type) =>
         type switch
         {

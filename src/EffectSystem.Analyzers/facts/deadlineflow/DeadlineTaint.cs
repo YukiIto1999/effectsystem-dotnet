@@ -1,6 +1,6 @@
 namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
 
-/// <summary>値が Deadline から導かれた遅延か、どの引数に依存するかの記録</summary>
+/// <summary>Deadline 由来の遅延と引数への依存を表す値の由来</summary>
 internal readonly struct DeadlineTaint
 {
     /// <summary>値が Deadline の <c>Remaining</c> か <c>At</c> から直接導かれたかの判定</summary>
@@ -30,7 +30,7 @@ internal readonly struct DeadlineTaint
 
     /// <summary>指定した序数の引数だけに依存する値</summary>
     /// <param name="ordinal">依存する引数の序数</param>
-    /// <returns>追跡できる序数なら引数への依存、そうでなければ由来を持たない値</returns>
+    /// <returns>追跡できない序数なら由来を持たない値となる引数への依存</returns>
     internal static DeadlineTaint OfParameter(int ordinal) =>
         ordinal is >= 0 and < 64 ? new DeadlineTaint(false, 1UL << ordinal) : None;
 

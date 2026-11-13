@@ -77,7 +77,7 @@ internal static class AnalyzerScope
 
     /// <summary>Deadline を自分で作る境界になり得る外側の入口の識別</summary>
     /// <param name="containingNamespace">判定対象の名前空間</param>
-    /// <returns>Domain、Application、Infrastructure の区分を持たない名前空間、または global 名前空間なら true</returns>
+    /// <returns>Domain・Application・Infrastructure の区分を持たない名前空間なら true</returns>
     internal static bool IsOuterEntry(string containingNamespace)
     {
         var segments = containingNamespace.Split('.');

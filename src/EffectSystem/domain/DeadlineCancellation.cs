@@ -2,7 +2,7 @@ using System.Runtime.ExceptionServices;
 
 namespace EffectSystem.Domain;
 
-/// <summary>一つの絶対期限の timer と親の取り消しの中継を所有する、実行境界で唯一の取り消し元の所有者</summary>
+/// <summary>親の取り消しと絶対期限の停止要求を集約する単一の通知所有者</summary>
 internal sealed partial class DeadlineCancellation : IAsyncDisposable
 {
     /// <summary>native timer が受け付ける一回の最大待機時間</summary>
@@ -17,7 +17,7 @@ internal sealed partial class DeadlineCancellation : IAsyncDisposable
     /// <summary>期限の観測と通知に使用する時計</summary>
     private readonly TimeProvider _timeProvider;
 
-    /// <summary>親の取り消しと期限超過と所有者の欠陥の全ての停止要求を集約する、下流が観測する唯一の取り消し元</summary>
+    /// <summary>全ての停止要求を下流へ届ける唯一の取り消し元</summary>
     private readonly CancellationTokenSource _source = new();
 
     /// <summary>native の上限内で再設定する一つの timer</summary>
@@ -73,8 +73,8 @@ internal sealed partial class DeadlineCancellation : IAsyncDisposable
         Rearm();
     }
 
-    /// <summary>親の取り消し、期限超過、所有者の欠陥のいずれかによる停止の通知</summary>
-    /// <value>下流がそのまま観測する、所有者が集約した唯一の token</value>
+    /// <summary>親の取り消しか期限超過か所有者の欠陥による停止通知</summary>
+    /// <value>下流がそのまま観測する集約済みの唯一の token</value>
     internal CancellationToken Token => _source.Token;
 
     /// <summary>所有者の欠陥と区別した期限超過の状態</summary>

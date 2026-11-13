@@ -6,8 +6,11 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace EffectSystem.Analyzers.Diagnostics.DeadlineFlow;
 
-/// <summary>Deadline から別の timeout を作らず、受け取った Deadline をそのまま下流へ渡しているかの検査</summary>
-/// <remarks>Deadline の Remaining と At から導いた遅延の timeout 生成の EFFSYS014 と、下流へ渡す Deadline の置換の EFFSYS015 の報告</remarks>
+/// <summary>Deadline の伝播における通知元と期限の同一性の検査</summary>
+/// <remarks>
+/// Deadline 由来の追加 timeout を検出する EFFSYS014
+/// 下流へ渡す Deadline の置換を検出する EFFSYS015
+/// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DeadlineFlowAnalyzer : DiagnosticAnalyzer
 {
@@ -40,7 +43,7 @@ public sealed class DeadlineFlowAnalyzer : DiagnosticAnalyzer
     /// <summary>このアナライザーが報告する EFFSYS014 と EFFSYS015 の診断情報の取得</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [TimeoutRule, ForwardingRule];
 
-    /// <summary>呼出し単位の記録と、compilation 終了時の報告の登録</summary>
+    /// <summary>compilation 全体の流れを解析する callback の登録</summary>
     /// <param name="context">解析処理を登録するコンテキスト</param>
     public override void Initialize(AnalysisContext context)
     {

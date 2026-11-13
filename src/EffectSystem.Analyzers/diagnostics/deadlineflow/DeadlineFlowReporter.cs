@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Diagnostics.DeadlineFlow;
 
-/// <summary>固定点に達した Deadline 由来の遅延の流れから、例外を除いた診断を報告する</summary>
+/// <summary>固定点に達した Deadline 由来の遅延の流れに基づく診断の報告</summary>
 /// <param name="model">記録した呼出し単位と要約を保持する model</param>
 /// <param name="timeoutRule">Deadline から導いた timeout の診断規則</param>
 /// <param name="forwardingRule">Deadline の置換の診断規則</param>
@@ -32,7 +32,7 @@ internal sealed class DeadlineFlowReporter(
 
     /// <summary>Deadline から導いた遅延で timeout を作る呼出しの診断</summary>
     /// <param name="unit">呼出しを含む最上位の単位</param>
-    /// <param name="operation">timeout を作る呼出しか、遅延を timeout へ渡す helper の呼出し</param>
+    /// <param name="operation">timeout の生成か生成先の helper への遅延の受け渡しを行う呼出し</param>
     public void TimeoutSink(DeadlineUnit unit, IOperation operation)
     {
         if (IsOwnedNotification(unit, operation) || IsBoundary(unit, operation))
@@ -43,7 +43,7 @@ internal sealed class DeadlineFlowReporter(
 
     /// <summary>受け取った Deadline を別の Deadline に置き換える箇所の診断</summary>
     /// <param name="unit">箇所を含む最上位の単位</param>
-    /// <param name="operation">置換した Deadline の引数式か、相対時間から Deadline を作り直す helper の呼出し</param>
+    /// <param name="operation">Deadline の置換が生じる引数式か相対時間から再構築する helper の呼出し</param>
     public void Replacement(DeadlineUnit unit, IOperation operation) =>
         context.ReportDiagnostic(Diagnostic.Create(forwardingRule, operation.Syntax.GetLocation()));
 
@@ -58,7 +58,7 @@ internal sealed class DeadlineFlowReporter(
     /// <summary>Run を呼ばない外側の入口が自分の Deadline で作る timeout かの判定</summary>
     /// <param name="unit">呼出しを含む最上位の単位</param>
     /// <param name="operation">判定する呼出し</param>
-    /// <returns>外側の入口が Deadline を自分で作り、Run への到達しないことを証明できる場合に true</returns>
+    /// <returns>自前の Deadline を持つ外側の入口から Run への到達が無いと証明できる場合に true</returns>
     private bool IsBoundary(DeadlineUnit unit, IOperation operation) =>
         unit.Symbol is IMethodSymbol method &&
         AnalyzerScope.IsOuterEntry(AnalyzerScope.NamespaceOf(method)) &&

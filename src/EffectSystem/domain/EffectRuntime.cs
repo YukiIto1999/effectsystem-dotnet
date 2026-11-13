@@ -30,7 +30,7 @@ public sealed class EffectRuntime<TRequirements>
     /// 親の取り消しを優先する中断原因の帰属
     /// 期限超過後も書き換えない確定済みの成功・想定内失敗・欠陥
     /// 期限超過後も完了まで待機する非取消の後始末
-    /// 親の取り消しを runtime が所有する単一の通知元から非同期に伝え、利用側 callback の欠陥を取り消しを要求した側へ漏らさない所有
+    /// 親の取り消しによる callback の欠陥を要求元へ漏らさない単一通知元の非同期中継
     /// </remarks>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <typeparam name="TValue">成功の値の型</typeparam>

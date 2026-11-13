@@ -8,7 +8,7 @@ using static EffectSystem.Analyzers.Facts.MethodBodyIndex;
 
 namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
 
-/// <summary>compilation 内の呼出し単位と、Deadline 由来の遅延の流れの固定点</summary>
+/// <summary>compilation 内の呼出し単位を通る Deadline 由来の遅延の固定点</summary>
 /// <param name="symbols">Deadline の symbol 照合器</param>
 internal sealed class DeadlineFlowModel(DeadlineSymbols symbols)
 {
@@ -33,10 +33,10 @@ internal sealed class DeadlineFlowModel(DeadlineSymbols symbols)
     internal DeadlineSymbols Symbols { get; } = symbols;
 
     /// <summary>入れ子でない呼出し単位</summary>
-    /// <value>診断の起点になる method、constructor、initializer</value>
+    /// <value>診断の起点になる method・constructor・initializer</value>
     internal IEnumerable<DeadlineUnit> TopLevelUnits => _units.Values.Where(unit => !unit.IsNested);
 
-    /// <summary>method、constructor、accessor の本体の呼出し単位としての記録</summary>
+    /// <summary>method・constructor・accessor の本体の呼出し単位としての記録</summary>
     /// <param name="context">解析中の operation block 文脈</param>
     internal void Record(OperationBlockAnalysisContext context)
     {
@@ -90,7 +90,7 @@ internal sealed class DeadlineFlowModel(DeadlineSymbols symbols)
     }
 
     /// <summary>symbol に対応する記録済みの単位の取得</summary>
-    /// <param name="symbol">method、local function、匿名関数の symbol</param>
+    /// <param name="symbol">method・local function・匿名関数の symbol</param>
     /// <param name="unit">対応する単位の格納先</param>
     /// <returns>同じ compilation の source に本体があれば true</returns>
     internal bool TryGetUnit(IMethodSymbol symbol, out DeadlineUnit unit) =>
@@ -98,7 +98,7 @@ internal sealed class DeadlineFlowModel(DeadlineSymbols symbols)
 
     /// <summary>単位の現在の要約</summary>
     /// <param name="symbol">要約を取得する単位の symbol</param>
-    /// <returns>固定点計算が進んだ要約。未計算なら空の要約</returns>
+    /// <returns>未計算なら空となる固定点計算の途中の要約</returns>
     internal UnitSummary SummaryOf(ISymbol symbol) =>
         _summaries.TryGetValue(symbol, out var summary) ? summary : UnitSummary.Empty;
 
@@ -118,7 +118,7 @@ internal sealed class DeadlineFlowModel(DeadlineSymbols symbols)
 
     /// <summary>delegate を保持する member へ書き込まれた全ての値</summary>
     /// <param name="member">field か property</param>
-    /// <returns>initializer と代入の値。記録が無ければ空</returns>
+    /// <returns>記録が無ければ空となる initializer と代入の値の集合</returns>
     internal IReadOnlyCollection<IOperation> DelegateDefinitions(ISymbol member) =>
         _delegateDefinitions.TryGetValue(member, out var values) ? values : [];
 

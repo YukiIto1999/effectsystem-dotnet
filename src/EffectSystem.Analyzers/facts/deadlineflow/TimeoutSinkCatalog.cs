@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis;
 
 namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
 
-/// <summary>.NET framework が提供する timeout の生成面と、その遅延を受ける引数の照合</summary>
+/// <summary>.NET framework の timeout 生成面が遅延を受け取る引数の照合</summary>
 internal static class TimeoutSinkCatalog
 {
     /// <summary>遅延を受けて timeout を作る framework の member</summary>
@@ -44,7 +44,7 @@ internal static class TimeoutSinkCatalog
 
     /// <summary>framework の timeout 生成面が遅延を受ける引数の集合</summary>
     /// <param name="method">呼び出す method か constructor</param>
-    /// <returns>遅延を受ける引数の序数を表す bit 集合。timeout の生成面でなければ 0</returns>
+    /// <returns>timeout の生成面でなければ 0 となる遅延引数の序数の bit 集合</returns>
     internal static ulong DurationParameters(IMethodSymbol method)
     {
         if (!FrameworkAssemblies.IsFramework(method.ContainingAssembly) ||

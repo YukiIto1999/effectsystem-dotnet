@@ -16,7 +16,7 @@ internal static class FrameworkAssemblies
 
     /// <summary>assembly が .NET framework の署名鍵で署名されているかの判定</summary>
     /// <param name="assembly">判定する assembly</param>
-    /// <returns>framework の署名鍵の公開鍵 token を持つなら true。名前だけの一致は認めない</returns>
+    /// <returns>名前だけでなく framework の署名鍵の公開鍵 token を持つ場合に true</returns>
     internal static bool IsFramework(IAssemblySymbol? assembly)
     {
         if (assembly is null)

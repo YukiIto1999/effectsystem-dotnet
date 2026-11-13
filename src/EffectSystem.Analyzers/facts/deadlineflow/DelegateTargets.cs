@@ -7,11 +7,11 @@ namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
 internal sealed class DelegateTargets
 {
     /// <summary>解決できた呼出し先の method</summary>
-    /// <value>匿名関数、local function、method group の method</value>
+    /// <value>匿名関数・local function・method group の method</value>
     internal List<IMethodSymbol> Methods { get; } = [];
 
-    /// <summary>解決できない値を含むか</summary>
-    /// <value>引数、外部の値、定義の見つからない member を含む場合に true</value>
+    /// <summary>追跡できない delegate 値の存在</summary>
+    /// <value>引数・外部の値・定義の見つからない member を含む場合に true</value>
     internal bool Unresolved { get; private set; }
 
     /// <summary>解決できない値を含むことの記録</summary>

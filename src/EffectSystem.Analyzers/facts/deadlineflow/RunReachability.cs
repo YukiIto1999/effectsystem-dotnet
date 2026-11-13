@@ -17,7 +17,7 @@ internal sealed class RunReachability(DeadlineFlowModel model)
 
     /// <summary>入口の source から見える全ての呼出しが Run へ到達しないことの判定</summary>
     /// <param name="unit">入口の単位</param>
-    /// <returns>Run への到達も、追跡できない呼出しも無いと証明できた場合だけ true</returns>
+    /// <returns>Run への到達も追跡できない呼出しも無いと証明できた場合だけ true</returns>
     internal bool IsRunFree(DeadlineUnit unit)
     {
         if (!_proofs.TryGetValue(unit.Symbol, out var proven))
@@ -31,7 +31,7 @@ internal sealed class RunReachability(DeadlineFlowModel model)
 
     /// <summary>単位の本体と入れ子の関数の全ての呼出しの探索</summary>
     /// <param name="unit">探索する単位</param>
-    /// <param name="visited">探索済みの単位の symbol。循環を安全に打ち切る</param>
+    /// <param name="visited">循環を打ち切る探索済みの単位の symbol の集合</param>
     /// <returns>全ての呼出しが Run へ到達しないと証明できた場合に true</returns>
     private bool Explore(DeadlineUnit unit, HashSet<ISymbol> visited) =>
         !visited.Add(unit.Symbol) || unit.Operations().All(operation => IsOperationRunFree(operation, visited));
@@ -39,7 +39,7 @@ internal sealed class RunReachability(DeadlineFlowModel model)
     /// <summary>operation が暗黙の呼出しを含めて Run へ到達しないことの判定</summary>
     /// <param name="operation">判定する operation</param>
     /// <param name="visited">探索済みの単位の symbol</param>
-    /// <returns>呼出しでない、または呼出し先を証明できた場合に true</returns>
+    /// <returns>呼出しでない場合か呼出し先を証明できた場合に true</returns>
     private bool IsOperationRunFree(IOperation operation, HashSet<ISymbol> visited)
     {
         switch (operation)
@@ -66,7 +66,7 @@ internal sealed class RunReachability(DeadlineFlowModel model)
     /// <summary>delegate 呼出しの全ての呼出し先が Run へ到達しないことの判定</summary>
     /// <param name="instance">呼び出す delegate 値</param>
     /// <param name="visited">探索済みの単位の symbol</param>
-    /// <returns>呼出し先を全て解決でき、いずれも Run へ到達しなければ true</returns>
+    /// <returns>全て解決できたいずれの呼出し先も Run へ到達しない場合に true</returns>
     private bool IsDelegateRunFree(IOperation? instance, HashSet<ISymbol> visited)
     {
         var targets = _delegates.Resolve(instance);
@@ -88,7 +88,7 @@ internal sealed class RunReachability(DeadlineFlowModel model)
     /// <summary>method の呼出しが Run へ到達しないことの判定</summary>
     /// <param name="method">呼び出す method か constructor</param>
     /// <param name="visited">探索済みの単位の symbol</param>
-    /// <returns>Run でなく、本体か framework の規則で証明できた場合に true</returns>
+    /// <returns>Run 以外の本体か framework の規則で証明できた場合に true</returns>
     private bool IsMethodRunFree(IMethodSymbol method, HashSet<ISymbol> visited)
     {
         if (DeadlineOperationFacts.IsEffectRun(method))
@@ -103,7 +103,7 @@ internal sealed class RunReachability(DeadlineFlowModel model)
 
     /// <summary>呼出し先が実行時の型で決まる dispatch かの判定</summary>
     /// <param name="method">呼び出す method</param>
-    /// <returns>virtual、abstract、override、interface の member なら true</returns>
+    /// <returns>virtual・abstract・override・interface の member なら true</returns>
     private static bool IsDispatched(IMethodSymbol method) =>
         method.IsVirtual ||
         method.IsAbstract ||

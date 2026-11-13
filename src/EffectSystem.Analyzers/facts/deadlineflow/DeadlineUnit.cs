@@ -6,17 +6,17 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
 
-/// <summary>呼出し単位として Deadline 由来の遅延の流れを追う method、local function、匿名関数、initializer</summary>
+/// <summary>Deadline 由来の遅延の流れを追う一つの呼出し単位</summary>
 /// <param name="symbol">単位を表す symbol</param>
 /// <param name="roots">単位の本体を構成する operation</param>
-/// <param name="function">入れ子の関数を表す operation。最上位の単位では <c>null</c></param>
+/// <param name="function">最上位の単位では <c>null</c> となる入れ子の関数の operation</param>
 internal sealed class DeadlineUnit(
     ISymbol symbol,
     ImmutableArray<IOperation> roots,
     IOperation? function)
 {
     /// <summary>単位を表す symbol</summary>
-    /// <value>method、local function、匿名関数、field、property のいずれか</value>
+    /// <value>method・local function・匿名関数・field・property のいずれか</value>
     internal ISymbol Symbol { get; } = symbol;
 
     /// <summary>単位の本体を構成する operation</summary>
@@ -24,11 +24,11 @@ internal sealed class DeadlineUnit(
     internal ImmutableArray<IOperation> Roots { get; } = roots;
 
     /// <summary>入れ子の関数を表す operation</summary>
-    /// <value>local function か匿名関数の operation。最上位の単位では <c>null</c></value>
+    /// <value>最上位の単位では <c>null</c> となる local function か匿名関数の operation</value>
     internal IOperation? Function { get; } = function;
 
     /// <summary>単位が宣言する引数</summary>
-    /// <value>method 系の単位の引数。それ以外は空</value>
+    /// <value>method 系以外の単位では空となる引数の列</value>
     internal ImmutableArray<IParameterSymbol> Parameters { get; } =
         symbol is IMethodSymbol method ? method.Parameters : ImmutableArray<IParameterSymbol>.Empty;
 
@@ -42,7 +42,7 @@ internal sealed class DeadlineUnit(
 
     /// <summary>引数の単位内での序数</summary>
     /// <param name="parameter">位置を調べる引数</param>
-    /// <returns>単位の引数なら序数、そうでなければ -1</returns>
+    /// <returns>単位の引数でなければ -1 となる序数</returns>
     internal int OrdinalOf(IParameterSymbol parameter)
     {
         for (var index = 0; index < Parameters.Length; index++)

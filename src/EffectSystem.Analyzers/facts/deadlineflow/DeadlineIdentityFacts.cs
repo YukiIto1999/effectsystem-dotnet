@@ -9,10 +9,10 @@ namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
 /// <summary>下流へ渡す Deadline が受け取った Deadline そのものかの判定</summary>
 internal static class DeadlineIdentityFacts
 {
-    /// <summary>値が受け取った Deadline の別名か、それらの条件選択だけかの判定</summary>
+    /// <summary>受け取った Deadline の別名だけから成る値の判定</summary>
     /// <param name="value">下流へ渡す Deadline の式</param>
     /// <param name="symbols">Deadline の symbol 照合器</param>
-    /// <returns>Deadline 型の引数の参照だけから成る場合に true。構築、default、with、呼出し、field は false</returns>
+    /// <returns>構築・default・with・呼出し・field を含まず Deadline 型の引数参照だけから成る場合に true</returns>
     internal static bool PreservesIncoming(IOperation value, DeadlineSymbols symbols) =>
         Preserves(value, symbols, new HashSet<ISymbol>(SymbolEqualityComparer.Default));
 

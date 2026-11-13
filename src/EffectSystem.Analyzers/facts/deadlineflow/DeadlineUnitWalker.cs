@@ -5,10 +5,10 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
 
-/// <summary>単位の本体を走査した Deadline 由来の遅延の流れの要約と、見つけた timeout と置換の通知</summary>
+/// <summary>単位の本体からの Deadline 由来の遅延の流れの抽出</summary>
 /// <param name="model">要約と member の由来を保持する model</param>
 /// <param name="unit">走査する単位</param>
-/// <param name="findings">見つけた箇所の受け取り。要約だけを求める走査では <c>null</c></param>
+/// <param name="findings">要約だけを求める走査では <c>null</c> となる診断箇所の受け取り</param>
 internal sealed class DeadlineUnitWalker(DeadlineFlowModel model, DeadlineUnit unit, IDeadlineFindings? findings)
 {
     /// <summary>式の値の由来の評価器</summary>
@@ -126,7 +126,7 @@ internal sealed class DeadlineUnitWalker(DeadlineFlowModel model, DeadlineUnit u
         }
     }
 
-    /// <summary>実引数の由来の評価と、依存する引数の集合への合流</summary>
+    /// <summary>実引数の由来から依存する引数の集合への合流</summary>
     /// <param name="argument">評価する実引数</param>
     /// <param name="mask">依存する引数の集合の更新先</param>
     /// <returns>実引数が Deadline から直接導かれていれば true</returns>
@@ -158,7 +158,7 @@ internal sealed class DeadlineUnitWalker(DeadlineFlowModel model, DeadlineUnit u
     /// <summary>呼出し先として遅延か置換の流れを持つ要約の列挙</summary>
     /// <param name="call">呼出しか構築の operation</param>
     /// <param name="target">呼び出す method か constructor</param>
-    /// <returns>framework の timeout 生成面と、source で追跡できる呼出し先の要約</returns>
+    /// <returns>framework の timeout 生成面と source の呼出し先に対応する要約の列</returns>
     private IEnumerable<UnitSummary> CalleeSummaries(IOperation call, IMethodSymbol target)
     {
         if (target.MethodKind != MethodKind.DelegateInvoke)
@@ -178,7 +178,7 @@ internal sealed class DeadlineUnitWalker(DeadlineFlowModel model, DeadlineUnit u
 
     /// <summary>method の呼出しが持つ遅延か置換の流れの要約</summary>
     /// <param name="method">呼び出す method か constructor</param>
-    /// <returns>framework の timeout 生成面の要約と、source の本体の要約</returns>
+    /// <returns>framework の timeout 生成面と source の本体に対応する要約の列</returns>
     private IEnumerable<UnitSummary> SummariesOf(IMethodSymbol method)
     {
         var sinks = TimeoutSinkCatalog.DurationParameters(method);

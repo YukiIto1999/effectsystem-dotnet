@@ -11,7 +11,7 @@ internal sealed class DelegateTargetResolver(DeadlineFlowModel model)
 {
     /// <summary>delegate 値から source で追跡できる呼出し先の収集</summary>
     /// <param name="value">呼び出す delegate 値</param>
-    /// <returns>解決できた呼出し先と、解決できない値の有無</returns>
+    /// <returns>未解決の値の有無を含む呼出し先の解決結果</returns>
     internal DelegateTargets Resolve(IOperation? value)
     {
         var targets = new DelegateTargets();
