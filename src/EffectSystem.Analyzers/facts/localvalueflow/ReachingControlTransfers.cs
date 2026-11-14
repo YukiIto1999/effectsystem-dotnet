@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
@@ -101,10 +100,8 @@ internal sealed partial class ReachingControlTransfers
     {
         for (var region = _region; region is not null; region = region.Enclosing)
         {
-            if (region is not TryRegion guarded)
-                continue;
-            guarded.Thrown = FlowStateMerger.Merge(guarded.Thrown, state);
-            return;
+            if (region.AddThrown(state))
+                return;
         }
     }
 
