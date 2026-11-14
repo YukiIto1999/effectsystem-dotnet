@@ -95,9 +95,14 @@ internal static class EnumeratorDisposalFacts
         var disposable = asynchronous
             ? compilation.GetTypeByMetadataName("System.IAsyncDisposable")
             : compilation.GetSpecialType(SpecialType.System_IDisposable);
-        return disposable is not null
-            && !enumerator.AllInterfaces.Any(candidate =>
-                SymbolEqualityComparer.Default.Equals(candidate, disposable)
-            );
+        if (disposable is null)
+            return false;
+        var interfaces = enumerator.AllInterfaces;
+        for (var index = 0; index < interfaces.Length; index++)
+        {
+            if (SymbolEqualityComparer.Default.Equals(interfaces[index], disposable))
+                return false;
+        }
+        return true;
     }
 }
