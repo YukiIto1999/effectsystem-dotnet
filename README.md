@@ -17,7 +17,8 @@ In plain C#, a method signature does not show which dependencies it reaches, whi
 
 ## Requirements and distribution
 
-The runtime and the Testing API target .NET 10; the analyzers target `netstandard2.0`. The current release is `v0.1.0`. The library is not published to a package registry: check out the release tag into the same workspace as the consuming repository and reference it with `ProjectReference`.
+The runtime and the Testing API target .NET 10; the analyzers target `netstandard2.0`. The current release is `v0.3.0`. The library is not published to a package registry: check out the release tag into the same workspace as the consuming repository and reference it with `ProjectReference`.
+Use TypeModeling `v0.3.0` in the adjacent `typemodeling-dotnet` checkout.
 
 ## Installation
 
