@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
@@ -24,11 +23,10 @@ internal sealed partial class ReachingControlTransfers
     )
     {
         var enclosing = _region;
-        var region = new TryRegion(operation, enclosing);
+        var region = new Region(operation.Syntax.Span, enclosing, RegionKind.Try);
         _region = region;
         var result = analysis.AnalyzeOperation(operation.Body, incoming);
-        var bodyThrown = region.Thrown;
-        region.Thrown = new FlowState([], false);
+        var bodyThrown = region.TakeThrown();
         var catchInput = FlowStateMerger.Merge(incoming, bodyThrown);
         foreach (var handler in operation.Catches)
         {
@@ -41,13 +39,13 @@ internal sealed partial class ReachingControlTransfers
             );
         }
         _region = enclosing;
-        var thrown = FlowStateMerger.Merge(bodyThrown, region.Thrown);
-        if (region.Departures is { } departures)
+        var escaped = FlowStateMerger.Merge(bodyThrown, region.TakeThrown());
+        if (region.TakeDepartures() is { } departures)
         {
             foreach (var departure in departures)
                 Depart(departure.Operation, Finalize(analysis, operation.Finally, departure.State));
         }
-        Throw(Finalize(analysis, operation.Finally, thrown));
+        Throw(Finalize(analysis, operation.Finally, escaped));
         return Finalize(analysis, operation.Finally, result);
     }
 
@@ -103,7 +101,7 @@ internal sealed partial class ReachingControlTransfers
     /// <returns>現在の領域として登録した領域</returns>
     private Region Enter(TextSpan scope)
     {
-        var region = new Region(scope, _region);
+        var region = new Region(scope, _region, RegionKind.Cleanup);
         _region = region;
         return region;
     }
@@ -113,7 +111,7 @@ internal sealed partial class ReachingControlTransfers
     private void Leave(Region region)
     {
         _region = region.Enclosing;
-        if (region.Departures is not { } departures)
+        if (region.TakeDepartures() is not { } departures)
             return;
         foreach (var departure in departures)
         {
@@ -142,42 +140,4 @@ internal sealed partial class ReachingControlTransfers
         IBlockOperation? block,
         FlowState state
     ) => block is not null && state.CanContinue ? analysis.AnalyzeOperation(block, state) : state;
-
-    /// <summary>この所有者だけが更新する領域を出る制御移譲の作業状態</summary>
-    /// <param name="scope">この領域を所有する構文の範囲</param>
-    /// <param name="enclosing">この領域を囲む領域</param>
-    private class Region(TextSpan scope, Region? enclosing)
-    {
-        /// <summary>この領域を所有する構文の範囲</summary>
-        /// <value>領域の外へ出る分岐先の判定に使う source の範囲</value>
-        internal TextSpan Scope { get; } = scope;
-
-        /// <summary>この領域を囲む最も内側の領域</summary>
-        /// <value>囲む領域か最も外側を示す null</value>
-        internal Region? Enclosing { get; } = enclosing;
-
-        /// <summary>領域を出た後の finally か解放の評価の後に再開する分岐と return</summary>
-        /// <value>移譲がなければ null となる所有者の外へ渡さない移譲の記録</value>
-        internal List<Departure>? Departures { get; private set; }
-
-        /// <summary>領域を出る分岐か return の記録</summary>
-        /// <param name="departure">移譲する分岐か return</param>
-        internal void AddDeparture(Departure departure) => (Departures ??= []).Add(departure);
-    }
-
-    /// <summary>catch が受ける例外の状態を持つ try 領域</summary>
-    /// <param name="operation">この領域を所有する try</param>
-    /// <param name="enclosing">この領域を囲む領域</param>
-    private sealed class TryRegion(ITryOperation operation, Region? enclosing)
-        : Region(operation.Syntax.Span, enclosing)
-    {
-        /// <summary>現在の本体か handler から例外へ移る状態</summary>
-        /// <value>所有者が合流と本体から handler への切替えを行う例外の状態</value>
-        internal FlowState Thrown { get; set; } = new([], false);
-    }
-
-    /// <summary>try か解放の領域を出る分岐か return の記録</summary>
-    /// <param name="Operation">移譲する分岐か return</param>
-    /// <param name="State">移譲する直前の状態</param>
-    private readonly record struct Departure(IOperation Operation, FlowState State);
 }
