@@ -78,11 +78,11 @@ public sealed class Effsys014IteratorResumptionTests
     {
         var diagnostics = await RunConsumer(IteratorSource);
 
-        await AssertSites(
+        await AssertMemberSites(
             diagnostics,
             "EFFSYS014",
-            "Task.Delay(delay, token)",
-            "Task.Delay(delay, token)"
+            ("Resumed", "Task.Delay(delay, token)"),
+            ("ResumedInBranch", "Task.Delay(delay, token)")
         );
     }
 }

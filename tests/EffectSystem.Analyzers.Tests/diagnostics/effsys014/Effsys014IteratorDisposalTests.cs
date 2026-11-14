@@ -77,11 +77,11 @@ public sealed class Effsys014IteratorDisposalTests
     public async Task Effsys014_preserves_suspension_state_until_iterator_disposal()
     {
         var diagnostics = await RunConsumer(IteratorSource);
-        await AssertSites(
+        await AssertMemberSites(
             diagnostics,
             "EFFSYS014",
-            "Task.Delay(delay, token)",
-            "Task.Delay(delay, token)"
+            ("Suspended", "Task.Delay(delay, token)"),
+            ("WithResource", "Task.Delay(delay, token)")
         );
     }
 }

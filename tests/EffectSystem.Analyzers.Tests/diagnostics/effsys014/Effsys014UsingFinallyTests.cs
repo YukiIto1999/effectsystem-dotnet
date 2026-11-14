@@ -104,11 +104,11 @@ public sealed class Effsys014UsingFinallyTests
     {
         var diagnostics = await RunConsumer(FinallySource);
 
-        await AssertSites(
+        await AssertMemberSites(
             diagnostics,
             "EFFSYS014",
-            "Task.Delay(delay, token)",
-            "Task.Delay(delay, token)"
+            ("FinallyRestored", "Task.Delay(delay, token)"),
+            ("InnerCatch", "Task.Delay(delay, token)")
         );
     }
 }
