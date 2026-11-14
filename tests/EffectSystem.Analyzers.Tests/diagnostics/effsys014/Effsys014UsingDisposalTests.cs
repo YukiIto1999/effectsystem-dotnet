@@ -146,13 +146,13 @@ public sealed class Effsys014UsingDisposalTests
     {
         var diagnostics = await RunConsumer(ExitSource);
 
-        await AssertSites(
+        await AssertMemberSites(
             diagnostics,
             "EFFSYS014",
-            "Task.Delay(delay, token)",
-            "Task.Delay(delay, token)",
-            "Task.Delay(delay, token)",
-            "Task.Delay(delay, token)"
+            ("Completed", "Task.Delay(delay, token)"),
+            ("Returned", "Task.Delay(delay, token)"),
+            ("Broken", "Task.Delay(delay, token)"),
+            ("Awaited", "Task.Delay(delay, token)")
         );
     }
 }

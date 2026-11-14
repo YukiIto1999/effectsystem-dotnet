@@ -181,11 +181,11 @@ public sealed class Effsys014EnumerationCleanupTests
     {
         var diagnostics = await RunConsumer(CleanupSource);
 
-        await AssertSites(
+        await AssertMemberSites(
             diagnostics,
             "EFFSYS014",
-            "Task.Delay(delay, token)",
-            "Task.Delay(delay, token)"
+            ("OverSequence", "Task.Delay(delay, token)"),
+            ("OverDisposableCursor", "Task.Delay(delay, token)")
         );
     }
 }

@@ -108,6 +108,10 @@ public sealed class Effsys014UsingDeclarationScopeTests
     {
         var diagnostics = await RunConsumer(ScopeSource);
 
-        await AssertSites(diagnostics, "EFFSYS014", "Task.Delay(delay, token)");
+        await AssertMemberSites(
+            diagnostics,
+            "EFFSYS014",
+            ("FinallyRestored", "Task.Delay(delay, token)")
+        );
     }
 }

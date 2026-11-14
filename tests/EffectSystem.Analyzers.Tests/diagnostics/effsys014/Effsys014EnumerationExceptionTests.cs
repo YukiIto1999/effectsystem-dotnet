@@ -56,6 +56,10 @@ public sealed class Effsys014EnumerationExceptionTests
     {
         var diagnostics = await RunConsumer(EnumerationSource);
 
-        await AssertSites(diagnostics, "EFFSYS014", "Task.Delay(delay, token)");
+        await AssertMemberSites(
+            diagnostics,
+            "EFFSYS014",
+            ("Enumerated", "Task.Delay(delay, token)")
+        );
     }
 }

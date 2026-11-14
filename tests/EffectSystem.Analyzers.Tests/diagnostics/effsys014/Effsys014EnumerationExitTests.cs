@@ -191,14 +191,14 @@ public sealed class Effsys014EnumerationExitTests
     {
         var diagnostics = await RunConsumer(ExitSource);
 
-        await AssertSites(
+        await AssertMemberSites(
             diagnostics,
             "EFFSYS014",
-            "Task.Delay(delay, token)",
-            "Task.Delay(delay, token)",
-            "Task.Delay(delay, token)",
-            "Task.Delay(delay, token)",
-            "Task.Delay(delay, token)"
+            ("Broken", "Task.Delay(delay, token)"),
+            ("Returned", "Task.Delay(delay, token)"),
+            ("Jumped", "Task.Delay(delay, token)"),
+            ("NestedReturned", "Task.Delay(delay, token)"),
+            ("Streamed", "Task.Delay(delay, token)")
         );
     }
 }
