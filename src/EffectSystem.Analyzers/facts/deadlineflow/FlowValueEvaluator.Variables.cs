@@ -69,7 +69,7 @@ internal sealed partial class FlowValueEvaluator
     /// <param name="root">変数を含む本体の起点</param>
     /// <param name="position">参照の構文位置</param>
     /// <param name="initial">引数の呼出し時の値の由来</param>
-    /// <returns>何も届かなければ出所不明の値となる到達する定義と残る呼出し時の値の由来の合流</returns>
+    /// <returns>何も届かなければ出所不明の値となる到達する定義と残る呼出し時の値の由来の合流で、null でないと確かめられた定義は欠如を除いた由来</returns>
     private FlowValue JoinReaching(
         ISymbol variable,
         ITypeSymbol? type,
@@ -82,13 +82,16 @@ internal sealed partial class FlowValueEvaluator
         if (reaching.Values.Count == 0 && !reaching.IncomingReaches)
             return Unknown(type);
 
-        var start = FlowValue.None;
+        var joined = FlowValue.None;
         if (reaching.IncomingReaches)
-            start = reaching.IncomingPresent ? initial.WithoutAbsent() : initial;
-        return reaching.Values.Aggregate(
-            start,
-            (value, definition) => value.Join(Evaluate(definition))
-        );
+            joined = reaching.IncomingPresent ? initial.WithoutAbsent() : initial;
+        foreach (var definition in reaching.Values)
+        {
+            var evaluated = Evaluate(definition.Value);
+            joined = joined.Join(definition.Present ? evaluated.WithoutAbsent() : evaluated);
+        }
+
+        return joined;
     }
 
     /// <summary>引数が参照の位置から字句的に見える引数かの判定</summary>

@@ -147,7 +147,7 @@ internal sealed class AwaitableOrigin(DeadlineFlowModel model)
         );
         return !reaching.IncomingReaches
             && reaching.Values.Count > 0
-            && reaching.Values.All(value => IsValueProven(value, walk));
+            && reaching.Values.All(definition => IsValueProven(definition.Value, walk));
     }
 
     /// <summary>一回の証明で辿り中の変数の参照と method の記録</summary>

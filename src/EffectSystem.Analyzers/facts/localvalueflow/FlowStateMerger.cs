@@ -9,7 +9,7 @@ internal static class FlowStateMerger
     /// <summary>二つの到達状態の合流</summary>
     /// <param name="first">先行する到達状態</param>
     /// <param name="second">後続する到達状態</param>
-    /// <returns>重複値を除いた到達状態</returns>
+    /// <returns>重複する定義値を除いた到達状態で、両方の経路で確認済みの定義値だけが確認済みの状態</returns>
     internal static FlowState Merge(FlowState first, FlowState second)
     {
         if (!first.CanContinue)
@@ -17,24 +17,14 @@ internal static class FlowStateMerger
         if (!second.CanContinue)
             return first;
 
-        var result = new List<IOperation>(first.Values);
+        var result = new List<ReachingDefinition>(first.Values);
         foreach (var candidate in second.Values)
         {
-            var duplicate = false;
-            foreach (var existingSyntax in result.Select(existing => existing.Syntax))
-            {
-                if (
-                    existingSyntax.SyntaxTree == candidate.Syntax.SyntaxTree
-                    && existingSyntax.Span == candidate.Syntax.Span
-                )
-                {
-                    duplicate = true;
-                    break;
-                }
-            }
-
-            if (!duplicate)
+            var index = IndexOf(result, candidate.Value);
+            if (index < 0)
                 result.Add(candidate);
+            else if (result[index].Present && !candidate.Present)
+                result[index] = result[index] with { Present = false };
         }
 
         return new FlowState(
@@ -50,4 +40,40 @@ internal static class FlowStateMerger
     /// <returns>どちらかの経路で null かもしれない開始時の値が届けば未確認で、届く経路が全て null でないと確かめた後なら確認済みで、届かなければ届かない状態</returns>
     internal static IncomingState Join(IncomingState first, IncomingState second) =>
         first > second ? first : second;
+
+    /// <summary>先行する状態へ合流した結果が先行する状態から広がらなかったかの判定</summary>
+    /// <param name="previous">合流で先行した状態</param>
+    /// <param name="merged">previous を先行して合流した状態</param>
+    /// <returns>定義値が増えず、開始時の値の状態と各定義値の確認済みの区別が変わらなければ true</returns>
+    /// <remarks>合流は先行する状態の定義値を順序のまま残すので、同じ位置の定義値を比べる規則</remarks>
+    internal static bool IsUnchanged(FlowState previous, FlowState merged)
+    {
+        if (merged.Values.Count != previous.Values.Count || merged.Incoming != previous.Incoming)
+            return false;
+
+        for (var index = 0; index < previous.Values.Count; index++)
+        {
+            if (merged.Values[index].Present != previous.Values[index].Present)
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>同じ source の位置の定義値の検索</summary>
+    /// <param name="definitions">検索する定義値</param>
+    /// <param name="value">探す定義値</param>
+    /// <returns>同じ構文木の同じ範囲を持つ定義値の位置で、無ければ負の値</returns>
+    private static int IndexOf(List<ReachingDefinition> definitions, IOperation value)
+    {
+        var syntax = value.Syntax;
+        for (var index = 0; index < definitions.Count; index++)
+        {
+            var existing = definitions[index].Value.Syntax;
+            if (existing.SyntaxTree == syntax.SyntaxTree && existing.Span == syntax.Span)
+                return index;
+        }
+
+        return -1;
+    }
 }

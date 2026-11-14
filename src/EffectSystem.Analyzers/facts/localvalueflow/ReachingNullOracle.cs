@@ -6,12 +6,14 @@ namespace EffectSystem.Analyzers.Facts.LocalValueFlow;
 
 /// <summary>一つの本体の中の変数が位置の直前で null か null でないかを解析の循環を打ち切って求める問合せ</summary>
 /// <param name="root">変数を含む本体の起点</param>
+/// <param name="entries">引数の呼出し時の値の開始状態を呼出し側の文脈から決める問合せで、呼出し側を持たない単独の本体なら null</param>
 /// <remarks>
 /// 同じ変数と位置の問合せの答えを一度だけ求めて保つ規則
 /// 求めている最中の変数と位置への再入は解析の循環として決められない状態を返す規則
 /// 決められない状態は右辺を評価し得る経路を残すので、循環を打ち切った答えを保っても確実さを増やさない規則
+/// 引数の開始状態は問合せの起点の変数も解析が辿る他の変数も同じ問合せから決める規則
 /// </remarks>
-internal sealed class ReachingNullOracle(IOperation root)
+internal sealed class ReachingNullOracle(IOperation root, IParameterEntries? entries = null)
 {
     /// <summary>変数と位置ごとに求めた答え</summary>
     private readonly Dictionary<ISymbol, Dictionary<int, NullState>> _answers = new(
@@ -36,12 +38,7 @@ internal sealed class ReachingNullOracle(IOperation root)
         )
             return known;
 
-        if (
-            _active.Exists(query =>
-                query.Position == position
-                && SymbolEqualityComparer.Default.Equals(query.Variable, variable)
-            )
-        )
+        if (IsActive(variable, position))
             return NullState.Unknown;
 
         var state = Compute(variable, position);
@@ -55,6 +52,24 @@ internal sealed class ReachingNullOracle(IOperation root)
         return state;
     }
 
+    /// <summary>変数と位置の答えを求めている最中かの判定</summary>
+    /// <param name="variable">調べるローカル変数か引数</param>
+    /// <param name="position">値を観測する構文位置</param>
+    /// <returns>同じ変数と位置の答えを求めている最中なら true</returns>
+    private bool IsActive(ISymbol variable, int position)
+    {
+        foreach (var query in _active)
+        {
+            if (
+                query.Position == position
+                && SymbolEqualityComparer.Default.Equals(query.Variable, variable)
+            )
+                return true;
+        }
+
+        return false;
+    }
+
     /// <summary>変数と位置の答えの計算</summary>
     /// <param name="variable">調べるローカル変数か引数</param>
     /// <param name="position">値を観測する構文位置</param>
@@ -64,10 +79,10 @@ internal sealed class ReachingNullOracle(IOperation root)
         _active.Add((variable, position));
         try
         {
-            var analysis = new ReachingLocalValueAnalysis(variable, position, this);
+            var analysis = new ReachingLocalValueAnalysis(variable, position, this, entries);
             var reaching = analysis.AnalyzeRoot(root, analysis.StartState());
             return analysis.IsTracked()
-                ? ValueNullness.Of(reaching.Values, reaching.Incoming)
+                ? ValueNullness.Of(reaching.Values, reaching.Incoming, this)
                 : NullState.Unknown;
         }
         finally

@@ -160,18 +160,27 @@ internal sealed partial class DelegateTargetResolver
         }
 
         var inner = new DelegateFrame(call, method, arguments, frame, lexical);
-        var returns = unit.Operations()
-            .OfType<IReturnOperation>()
-            .Where(returned =>
-                returned.Kind == OperationKind.Return
-                && returned.ReturnedValue is not null
+        foreach (var returned in ReturnedValues(unit))
+            Collect(returned, inner, targets, visits);
+    }
+
+    /// <summary>factory の本体が返す全ての値の列挙</summary>
+    /// <param name="unit">factory の単位</param>
+    /// <returns>単位の関数自身の <c>return</c> が返す値で、入れ子の関数と <c>yield return</c> の値を含まない列</returns>
+    private static IEnumerable<IOperation> ReturnedValues(DeadlineUnit unit)
+    {
+        foreach (var operation in unit.Operations())
+        {
+            if (
+                operation
+                    is IReturnOperation { Kind: OperationKind.Return, ReturnedValue: { } value }
                 && ReferenceEquals(
-                    OperationTraversalFacts.EnclosingFunction(returned),
+                    OperationTraversalFacts.EnclosingFunction(operation),
                     unit.Function
                 )
-            );
-        foreach (var returned in returns)
-            Collect(returned.ReturnedValue, inner, targets, visits);
+            )
+                yield return value;
+        }
     }
 
     /// <summary>戻り値を source の本体から求められる factory の判定</summary>

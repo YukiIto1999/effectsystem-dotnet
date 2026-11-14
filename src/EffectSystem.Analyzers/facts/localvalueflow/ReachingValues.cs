@@ -1,16 +1,15 @@
 using System.Collections.Generic;
-using Microsoft.CodeAnalysis;
 
 namespace EffectSystem.Analyzers.Facts.LocalValueFlow;
 
 /// <summary>指定位置へ到達するローカル変数か引数の定義値と引数の呼出し時の値の残存</summary>
-/// <param name="values">指定位置へ到達する代入と初期化の値</param>
+/// <param name="values">指定位置へ到達する代入と初期化の値と各定義値が null でないと確かめられているか</param>
 /// <param name="incoming">引数の呼出し時の値が書き換えられずに残るか、残るとき null でないと確かめられているか</param>
-internal sealed class ReachingValues(List<IOperation> values, IncomingState incoming)
+internal sealed class ReachingValues(List<ReachingDefinition> values, IncomingState incoming)
 {
     /// <summary>指定位置へ到達する代入と初期化の値</summary>
-    /// <value>到達する定義値の operation の一覧</value>
-    internal List<IOperation> Values { get; } = values;
+    /// <value>到達する定義値の operation と、各定義値が届く全ての経路で null でないと確かめられているかの区別の一覧</value>
+    internal List<ReachingDefinition> Values { get; } = values;
 
     /// <summary>呼出し時の値の指定位置での状態</summary>
     /// <value>残らなければ <see cref="IncomingState.None" /> で、残るなら null でないと確かめた後かの区別</value>

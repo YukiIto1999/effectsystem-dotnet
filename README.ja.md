@@ -222,6 +222,12 @@ EFFSYS014 は `Deadline` から別の timeout を作ることを拒否する。
 遅延の由来は、local と引数の到達する定義、算術、`Math.Min`・`Math.Max`、source の見える helper の引数と戻り値、helper が書き込む field と property、既知の delegate を経て追跡する。
 helper の引数の個数に上限はない。
 条件付き代入は、保存される値だけでなく式の戻り値も追跡し、直接呼び出す delegate、helper に渡す delegate、factory が返す delegate も対象にする。
+`??` と `??=` は、左辺か代入先の値が null でないと証明できれば、評価されない右辺と、その例外経路を除く。
+null と証明できれば置換後の値だけを残し、証明できなければ両方の候補を残す。
+nullable な引数や local の複写を含め、保存された値を後から読むときも、代入を省略した経路で確かめた非 null の条件を保ち、除いた欠如を戻さない。
+追跡できない書込み、参照の別名、関数を跨ぐ書込みは、保守的に扱う。
+source の見える delegate を返す helper でも、束縛した実引数に基づいて分岐を選び、書込みを位置で追える local への複写も対象にする。
+捕捉された local が null かどうかの証明は、保守的に扱う。
 helper が呼ぶ delegate 引数は、その結果が戻り値・timeout・member への書込み・再構築した `Deadline` のどこへ流れても追う。
 delegate 引数への再代入を反映した呼出し先に、実際の引数を束縛する。
 既知の callback が捨てた入力の由来は、結果へ伝播させない。
@@ -241,6 +247,9 @@ test 以外の全ての層を generated code も含めて検査し、EFFSYS001 �
 `Deadline` の所有は、timeout を作る実際の `Deadline` の出所で判定する。
 呼出し元から受け取った `Deadline` や field、そこから作り直した `Deadline` は、自分で作った `Deadline` と見なさない。
 Run への到達は、source の呼出し、`using`・`foreach`・`await` が暗黙に起動するコード、補間文字列と文字列連結の `ToString`、`dynamic` を含めて探す。
+Run に到達しないことの証明でも、`??` と `??=` の左辺が null でないと証明できれば、評価されない右辺を、その中で生成されない lambda の本体も含めて除く。
+ほかの入れ子の関数は、従来どおり実行されるものとして保守的に調べる。
+program 全体の到達不能性を証明する解析ではない。
 property の読み書き、複合代入、分解代入、増減が実際に起動する accessor と演算子を追い、ref を返す property では getter を追う。
 暗黙の呼出しには、compiler が選ぶ await の継続登録、foreach の要素変換と解放、using の解放を含む。
 解放は、compiler が選んだ pattern の member または解決できた interface 実装を追い、同名の別の解放 method へ置き換えない。

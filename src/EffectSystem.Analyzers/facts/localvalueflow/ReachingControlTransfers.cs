@@ -116,7 +116,7 @@ internal sealed partial class ReachingControlTransfers
     /// <param name="states">合流点ごとの状態</param>
     /// <param name="key">更新する合流点</param>
     /// <param name="state">新しい経路の状態</param>
-    /// <returns>到達可能性か初期値か定義集合が増えた場合に true</returns>
+    /// <returns>到達可能性か初期値か定義集合か定義値の確認済みの区別が増分した場合に true</returns>
     private static bool Add<T>(Dictionary<T, FlowState> states, T key, FlowState state)
         where T : notnull
     {
@@ -128,7 +128,7 @@ internal sealed partial class ReachingControlTransfers
             return true;
         }
         var merged = FlowStateMerger.Merge(previous, state);
-        if (merged.Values.Count == previous.Values.Count && merged.Incoming == previous.Incoming)
+        if (FlowStateMerger.IsUnchanged(previous, merged))
             return false;
         states[key] = merged;
         return true;

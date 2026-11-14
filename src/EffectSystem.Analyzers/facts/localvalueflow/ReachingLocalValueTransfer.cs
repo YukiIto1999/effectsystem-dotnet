@@ -26,7 +26,10 @@ internal static class ReachingLocalValueTransfer
         )
         {
             result = declarator.Initializer?.Value is { } initializer
-                ? new FlowState([initializer], incoming.CanContinue)
+                ? new FlowState(
+                    [new ReachingDefinition(initializer, Present: false)],
+                    incoming.CanContinue
+                )
                 : incoming;
             return true;
         }
@@ -38,7 +41,10 @@ internal static class ReachingLocalValueTransfer
             && ReferencesTarget(target, assignment.Target)
         )
         {
-            result = new FlowState([assignment.Value], incoming.CanContinue);
+            result = new FlowState(
+                [new ReachingDefinition(assignment.Value, Present: false)],
+                incoming.CanContinue
+            );
             return true;
         }
 
@@ -50,21 +56,25 @@ internal static class ReachingLocalValueTransfer
     /// <param name="nullness">合体代入の直前に対象の変数へ到達する定義値と開始時の値から証明した null の有無</param>
     /// <param name="skipped">代入先の評価後で右辺の評価前の状態</param>
     /// <param name="assigned">右辺を評価して代入した後の状態</param>
+    /// <param name="oracle">定義値が参照する変数の null の有無を問い合わせる共有の問合せで、式の形だけから決めるなら null</param>
     /// <returns>null と証明できれば右辺を代入する経路だけ、null でないと証明できれば null でない値が残る経路だけ、決められなければ null でない値と null でないと確かめた開始時の値が残る経路と右辺を代入する経路の合流</returns>
-    internal static FlowState Coalesce(NullState nullness, FlowState skipped, FlowState assigned)
+    /// <remarks>null でない値が残る経路の定義値は、その経路で代入先が null でなかったので全て確認済みの定義値になる規則</remarks>
+    internal static FlowState Coalesce(
+        NullState nullness,
+        FlowState skipped,
+        FlowState assigned,
+        ReachingNullOracle? oracle
+    )
     {
         if (nullness == NullState.Null)
             return assigned;
 
         var retained = new FlowState(
-            ValueNullness.WithoutNull(skipped.Values),
+            ValueNullness.WithoutNull(skipped.Values, oracle),
             skipped.CanContinue,
             skipped.Incoming == IncomingState.Unfiltered ? IncomingState.Present : skipped.Incoming
         );
-        return FlowStateMerger.Merge(
-            retained,
-            nullness == NullState.Present ? new FlowState([], false) : assigned
-        );
+        return nullness == NullState.Present ? retained : FlowStateMerger.Merge(retained, assigned);
     }
 
     /// <summary>合体代入が対象でない変数の null の有無で分ける二つの経路の合流</summary>
@@ -77,10 +87,12 @@ internal static class ReachingLocalValueTransfer
         FlowState skipped,
         FlowState assigned
     ) =>
-        FlowStateMerger.Merge(
-            nullness == NullState.Null ? new FlowState([], false) : skipped,
-            nullness == NullState.Present ? new FlowState([], false) : assigned
-        );
+        nullness switch
+        {
+            NullState.Null => assigned,
+            NullState.Present => skipped,
+            _ => FlowStateMerger.Merge(skipped, assigned),
+        };
 
     /// <summary>対象の変数の参照の判定</summary>
     /// <param name="target">解析対象の変数か自身の member</param>

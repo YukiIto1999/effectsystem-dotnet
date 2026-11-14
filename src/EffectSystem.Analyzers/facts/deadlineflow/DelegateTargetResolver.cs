@@ -110,6 +110,7 @@ internal sealed partial class DelegateTargetResolver(DeadlineFlowModel model, bo
     /// <remarks>
     /// 左辺が null と証明できれば右辺だけ、null でないと証明できれば左辺だけを集める規則
     /// 証明できなければ右辺と左辺の null でない値の両方を集める規則
+    /// 左辺の null の有無は呼出し文脈が束縛した実引数まで辿って決める規則
     /// </remarks>
     private void CollectCoalesce(
         IOperation existing,
@@ -119,7 +120,7 @@ internal sealed partial class DelegateTargetResolver(DeadlineFlowModel model, bo
         DelegateVisits visits
     )
     {
-        var state = ReachingDefinitions.NullStateOf(existing);
+        var state = NullStateIn(existing, frame);
         if (state != NullState.Present)
             Collect(replacement, frame, targets, visits);
 
