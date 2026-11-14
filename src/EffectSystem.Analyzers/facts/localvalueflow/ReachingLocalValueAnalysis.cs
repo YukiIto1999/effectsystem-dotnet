@@ -1,163 +1,161 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Diagnostics.CodeAnalysis;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.FlowAnalysis;
 using Microsoft.CodeAnalysis.Operations;
+using Microsoft.CodeAnalysis.Text;
 
 namespace EffectSystem.Analyzers.Facts.LocalValueFlow;
 
-/// <summary>指定位置へ到達するローカル変数値の制御フロー解析</summary>
-/// <param name="target">解析対象のローカル変数</param>
-/// <param name="beforePosition">解析を打ち切る構文位置</param>
-internal sealed class ReachingLocalValueAnalysis(
-    ILocalSymbol target,
-    int beforePosition)
+/// <summary>source の分岐先へ届く定義が増えなくなるまでの到達解析</summary>
+/// <param name="target">追跡する変数か自身の storage</param>
+/// <param name="beforePosition">評価前の状態を観測する構文位置</param>
+internal sealed class ReachingLocalValueAnalysis(ISymbol target, int beforePosition)
 {
-    /// <summary>現在の例外領域が収集する throw 状態</summary>
-    private readonly Stack<List<FlowState>> _throwCollectors = new();
+    /// <summary>指定位置に届く状態の観測</summary>
+    private readonly ReachingFlowQuery _query = new(beforePosition);
 
-    /// <summary>指定位置へ到達する値の解析</summary>
-    /// <param name="controlFlowGraph">解析対象の制御フローグラフ</param>
-    /// <returns>指定位置へ到達する operation の一覧</returns>
+    /// <summary>分岐先と loop の戻り辺の到達状態</summary>
+    /// <value>この解析だけが所有する合流点</value>
+    internal ReachingControlTransfers Transfers { get; } = new();
+
+    /// <summary>本体の開始状態</summary>
+    /// <returns>引数だけが呼出し時の値を持つ状態</returns>
+    internal FlowState StartState() => new([], true, target is IParameterSymbol);
+
+    /// <summary>制御フローが保持する source 本体の解析</summary>
+    /// <param name="controlFlowGraph">解析する本体の制御フロー</param>
+    /// <returns>指定位置へ到達する source の値</returns>
     internal List<IOperation> Analyze(ControlFlowGraph controlFlowGraph) =>
-        AnalyzeOperation(
-            controlFlowGraph.OriginalOperation,
-            new FlowState([], canContinue: true)).Values;
+        AnalyzeRoot(controlFlowGraph.OriginalOperation, StartState()).Values;
 
-    /// <summary>operation の到達状態解析</summary>
-    /// <param name="operation">解析対象の operation</param>
-    /// <param name="incoming">operation 直前の状態</param>
-    /// <returns>operation 直後の状態</returns>
-    [SuppressMessage(
-        "Critical Code Smell",
-        "S3776",
-        Justification = "基線台帳 docs/conformance-baseline.json の S3776-003(複雑さ 23)。operation の種類ごとの到達状態の遷移を一つの分岐列で処理")]
-    internal FlowState AnalyzeOperation(
-        IOperation operation,
-        FlowState incoming)
+    /// <summary>本体内の分岐と反復の固定点での到達状態の解析</summary>
+    /// <param name="root">解析する source 本体</param>
+    /// <param name="incoming">本体の開始状態</param>
+    /// <returns>指定位置か全正常終了へ届く状態</returns>
+    internal FlowState AnalyzeRoot(IOperation root, FlowState incoming)
     {
-        if (operation.Syntax.SpanStart >= beforePosition)
-            return incoming;
-
-        if (operation is IAnonymousFunctionOperation anonymous)
+        _query.Locate(root, Transfers);
+        FlowState completed;
+        do
         {
-            return anonymous.Syntax.Span.Contains(beforePosition)
-                ? AnalyzeOperation(anonymous.Body, incoming)
-                : incoming;
-        }
-
-        if (operation is ILocalFunctionOperation localFunction)
-        {
-            return localFunction.Syntax.Span.Contains(beforePosition) &&
-                localFunction.Body is { } body
-                ? AnalyzeOperation(body, incoming)
-                : incoming;
-        }
-
-        if (ReachingLocalValueTransfer.TryApply(
-                target,
-                operation,
-                incoming,
-                out var transferred))
-        {
-            return transferred;
-        }
-
-        if (operation is IThrowOperation &&
-            !operation.Syntax.Span.Contains(beforePosition))
-        {
-            if (_throwCollectors.Count > 0)
-                _throwCollectors.Peek().Add(incoming.Copy());
-            return new FlowState([], canContinue: false);
-        }
-
-        if (operation is IReturnOperation &&
-            !operation.Syntax.Span.Contains(beforePosition))
-        {
-            return new FlowState([], canContinue: false);
-        }
-
-        if (ReachingLocalBranchAnalysis.TryAnalyze(
-                this,
-                operation,
-                incoming,
-                beforePosition,
-                out var branched))
-        {
-            return branched;
-        }
-
-        if (operation is ITryOperation tryOperation)
-            return AnalyzeTry(tryOperation, incoming);
-
-        var state = incoming;
-        foreach (var child in operation.ChildOperations)
-        {
-            if (child.Syntax.SpanStart >= beforePosition)
-                continue;
-            if (!state.CanContinue)
-                break;
-            state = AnalyzeOperation(child, state);
-        }
-
-        return state;
+            Transfers.BeginPass();
+            completed = AnalyzeOperation(root, incoming);
+        } while (Transfers.Changed);
+        return _query.Result(FlowStateMerger.Merge(completed, Transfers.Returns));
     }
 
-    /// <summary>operation 列の到達状態解析</summary>
-    /// <param name="operations">解析対象の operation 列</param>
-    /// <param name="incoming">先頭 operation 直前の状態</param>
-    /// <returns>末尾 operation 直後の状態</returns>
+    /// <summary>source operation の評価順序に従う状態の遷移</summary>
+    /// <param name="operation">評価する operation</param>
+    /// <param name="incoming">評価前の状態</param>
+    /// <returns>次の operation へ進む経路の状態</returns>
+    internal FlowState AnalyzeOperation(IOperation operation, FlowState incoming)
+    {
+        if (operation is ILabeledOperation label)
+            incoming = Transfers.At(label.Label, incoming);
+        _query.Observe(operation, incoming);
+        if (IsSkippedFunction(operation))
+            return incoming;
+        var mayThrow = MayThrow(operation);
+        if (mayThrow)
+            Transfers.Throw(incoming);
+        if (ReachingLocalBranchAnalysis.TryAnalyze(this, operation, incoming, out var branched))
+            return branched;
+        if (operation is ITryOperation guarded)
+            return Transfers.AnalyzeTry(this, guarded, incoming);
+        var state = AnalyzeChildren(operation, incoming);
+        if (mayThrow && !ReferenceEquals(state, incoming))
+            Transfers.Throw(state);
+        if (operation is IBranchOperation or IReturnOperation)
+        {
+            Transfers.Depart(operation, state);
+            return operation.Kind == OperationKind.YieldReturn ? state : new FlowState([], false);
+        }
+        if (operation is IThrowOperation)
+        {
+            Transfers.Throw(state);
+            return new FlowState([], false);
+        }
+        return Write(operation, state);
+    }
+
+    /// <summary>operation 自身が対象へ書き込む値の適用</summary>
+    /// <param name="operation">書込み候補の operation</param>
+    /// <param name="state">operation の operand の評価後の状態</param>
+    /// <returns>対象へ書き込む operation なら書込み後の状態、それ以外は入力の状態</returns>
+    internal FlowState Write(IOperation operation, FlowState state) =>
+        state.CanContinue
+        && ReachingLocalValueTransfer.TryApply(target, operation, state, out var written)
+            ? written
+            : state;
+
+    /// <summary>分岐先のラベルを含む source operation 列の評価</summary>
+    /// <param name="operations">評価する operation 列</param>
+    /// <param name="incoming">列の先頭の状態</param>
+    /// <returns>列の末尾まで進む状態</returns>
+    internal FlowState AnalyzeSequence(ImmutableArray<IOperation> operations, FlowState incoming) =>
+        AnalyzeSequence(operations, 0, incoming);
+
+    /// <summary>using 宣言が列の残りを所有する途中位置からの source operation 列の評価</summary>
+    /// <param name="operations">評価する operation 列の全体</param>
+    /// <param name="start">評価を始める列の位置</param>
+    /// <param name="incoming">開始位置の直前の状態</param>
+    /// <returns>列の末尾まで進み列の残りを所有する using 宣言の解放を通過した状態</returns>
     internal FlowState AnalyzeSequence(
         ImmutableArray<IOperation> operations,
-        FlowState incoming)
+        int start,
+        FlowState incoming
+    )
     {
         var state = incoming;
-        foreach (var operation in operations)
+        for (var index = start; index < operations.Length; index++)
         {
-            if (!state.CanContinue ||
-                operation.Syntax.SpanStart >= beforePosition)
-            {
-                break;
-            }
-
-            state = AnalyzeOperation(operation, state);
+            state = AnalyzeOperation(operations[index], state);
+            if (operations[index] is not IUsingDeclarationOperation declaration)
+                continue;
+            var scope = TextSpan.FromBounds(
+                declaration.Syntax.SpanStart,
+                operations[operations.Length - 1].Syntax.Span.End
+            );
+            state = Transfers.AnalyzeDisposing(this, scope, operations, index + 1, state);
+            Transfers.Throw(state);
+            break;
         }
-
         return state;
     }
 
-    /// <summary>try operation の到達状態解析</summary>
-    /// <param name="operation">解析対象の try operation</param>
-    /// <param name="incoming">try operation 直前の状態</param>
-    /// <returns>try operation 直後の状態</returns>
-    private FlowState AnalyzeTry(
-        ITryOperation operation,
-        FlowState incoming)
+    /// <summary>文列の解放 scope を保つ block と式の operand の評価</summary>
+    /// <param name="operation">子要素を評価する operation</param>
+    /// <param name="incoming">最初の子要素の直前の状態</param>
+    /// <returns>全ての子要素の評価後の状態</returns>
+    private FlowState AnalyzeChildren(IOperation operation, FlowState incoming)
     {
-        var thrown = new List<FlowState>();
-        _throwCollectors.Push(thrown);
-        var bodyResult = AnalyzeOperation(operation.Body, incoming.Copy());
-        _throwCollectors.Pop();
-
-        var result = bodyResult;
-        if (!operation.Catches.IsEmpty)
-        {
-            var catchInput = incoming.Copy();
-            foreach (var thrownState in thrown)
-                catchInput = FlowStateMerger.Merge(catchInput, thrownState);
-            foreach (var catchClause in operation.Catches)
-            {
-                result = FlowStateMerger.Merge(
-                    result,
-                    AnalyzeOperation(
-                        catchClause.Handler,
-                        catchInput.Copy()));
-            }
-        }
-
-        return operation.Finally is { } finallyBlock
-            ? AnalyzeOperation(finallyBlock, result)
-            : result;
+        if (operation is IBlockOperation block)
+            return AnalyzeSequence(block.Operations, incoming);
+        var state = incoming;
+        foreach (var child in operation.ChildOperations)
+            state = AnalyzeOperation(child, state);
+        return state;
     }
+
+    /// <summary>現在の観測位置を含まない関数宣言の識別</summary>
+    /// <param name="operation">評価する operation</param>
+    /// <returns>作成時に実行しない関数本体なら true</returns>
+    private bool IsSkippedFunction(IOperation operation) =>
+        operation is IAnonymousFunctionOperation or ILocalFunctionOperation
+        && !operation.Syntax.Span.Contains(beforePosition);
+
+    /// <summary>例外経路にも operand の評価前と評価後の状態を渡す operation の識別</summary>
+    /// <param name="operation">評価する operation</param>
+    /// <returns>利用側の呼出しか失敗し得る値の評価なら true</returns>
+    private static bool MayThrow(IOperation operation) =>
+        operation
+            is IInvocationOperation
+                or IObjectCreationOperation
+                or IPropertyReferenceOperation
+                or IArrayElementReferenceOperation
+                or IAwaitOperation
+                or IConversionOperation
+                or IBinaryOperation
+                or IForEachLoopOperation;
 }

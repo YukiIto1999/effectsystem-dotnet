@@ -4,8 +4,7 @@ namespace EffectSystem.Testing.Tests.Unsafe.PInvoke;
 internal static class UnsafeTerminationProbeSources
 {
     /// <summary>adapter 宣言 PInvoke use-site の発火 source</summary>
-    internal const string PInvokeUseSites =
-        """
+    internal const string PInvokeUseSites = """
         using System;
         using System.Runtime.InteropServices;
 
@@ -47,8 +46,7 @@ internal static class UnsafeTerminationProbeSources
         """;
 
     /// <summary>PInvoke 暗黙呼び出しの発火 source</summary>
-    internal const string PInvokeOperatorAccessorUseSites =
-        """
+    internal const string PInvokeOperatorAccessorUseSites = """
         using System;
         using System.Runtime.InteropServices;
 
@@ -104,9 +102,40 @@ internal static class UnsafeTerminationProbeSources
         }
         """;
 
+    /// <summary>通常の読取りと条件付き書込みで異なる native accessor を起動する source</summary>
+    internal const string CoalescingAccessorUseSites = """
+        using System.Runtime.InteropServices;
+
+        namespace Probe.Infrastructure
+        {
+            internal static class NativeMembers
+            {
+            #pragma warning disable CS0626
+                public static extern int? Value
+                {
+                    [DllImport("probe")]
+                    get;
+                    set;
+                }
+            #pragma warning restore CS0626
+            }
+        }
+
+        namespace Probe.Application
+        {
+            internal static class NativeUseSites
+            {
+                internal static void ReadAndAssign()
+                {
+                    _ = Probe.Infrastructure.NativeMembers.Value;
+                    Probe.Infrastructure.NativeMembers.Value ??= 42;
+                }
+            }
+        }
+        """;
+
     /// <summary>extern member 宣言の発火 source</summary>
-    internal const string ExternMembers =
-        """
+    internal const string ExternMembers = """
         using System;
         using System.Runtime.InteropServices;
 

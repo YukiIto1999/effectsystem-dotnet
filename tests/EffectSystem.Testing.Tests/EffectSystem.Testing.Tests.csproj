@@ -22,7 +22,8 @@
 
   <ItemGroup>
     <PackageReference Include="TUnit" />
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <!-- EffectSystem.Testing と同じ版。TypeModeling.Testing が 5.9.0 以上を要求する -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.9.0" />
   </ItemGroup>
 
 </Project>

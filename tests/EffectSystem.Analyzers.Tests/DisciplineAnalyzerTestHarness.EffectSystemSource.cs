@@ -11,6 +11,18 @@ internal static partial class DisciplineAnalyzerTestHarness
 
         public sealed class NoRequirements : IEffectRequirements;
 
+        public readonly partial record struct Deadline(System.DateTimeOffset At);
+
+        public interface IDeadlineDiagnostics
+        {
+            void RecordOverrun(Deadline deadline, System.TimeSpan overrun);
+        }
+
+        public abstract record EffectExit<TFailure, TValue>
+        {
+            public sealed record Succeeded(TValue Value) : EffectExit<TFailure, TValue>;
+        }
+
         public readonly struct Effect<TRequirements, TFailure, TValue>
             where TRequirements : IEffectRequirements
         {
@@ -18,11 +30,13 @@ internal static partial class DisciplineAnalyzerTestHarness
 
             internal Effect(System.Func<
                 TRequirements,
+                Deadline,
                 System.Threading.CancellationToken,
-                System.Threading.Tasks.ValueTask<TValue>> run) { }
+                System.Threading.Tasks.ValueTask<EffectExit<TFailure, TValue>>> run) { }
 
-            internal System.Threading.Tasks.ValueTask<TValue> Run(
+            internal System.Threading.Tasks.ValueTask<EffectExit<TFailure, TValue>> Run(
                 TRequirements requirements,
+                Deadline deadline,
                 System.Threading.CancellationToken cancellationToken) => default;
 
             public Effect<TRequirements, TFailure, TResult> Map<TResult>(
@@ -59,12 +73,12 @@ internal static partial class DisciplineAnalyzerTestHarness
                 bool staticOverload) => new(true);
 
             public Effect<TRequirements, TFailure, TValue> Try<TValue>(
-                System.Func<TRequirements, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TValue>> body,
+                System.Func<TRequirements, Deadline, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TValue>> body,
                 System.Func<System.Exception, TFailure> onError) => new(true);
 
             public Effect<TRequirements, TFailure, TValue> AcquireRelease<TResource, TValue>(
                 Effect<TRequirements, TFailure, TResource> acquire,
-                System.Func<TResource, System.Threading.Tasks.ValueTask> release,
+                System.Func<TResource, Deadline, System.Threading.Tasks.ValueTask> release,
                 System.Func<TResource, Effect<TRequirements, TFailure, TValue>> use) => new(true);
 
             public Effect<TRequirements, TFailure, TValue> Access<TValue>(
@@ -83,7 +97,21 @@ internal static partial class DisciplineAnalyzerTestHarness
         public sealed class EffectRuntime<TRequirements>
             where TRequirements : IEffectRequirements
         {
-            public void Run<TFailure, TValue>(Effect<TRequirements, TFailure, TValue> effect) { }
+            private readonly IDeadlineDiagnostics _diagnostics;
+
+            public EffectRuntime(
+                TRequirements requirements,
+                System.TimeProvider timeProvider,
+                IDeadlineDiagnostics diagnostics)
+            {
+                _diagnostics = diagnostics;
+            }
+
+            public System.Threading.Tasks.ValueTask<EffectExit<TFailure, TValue>> Run<TFailure, TValue>(
+                Effect<TRequirements, TFailure, TValue> effect,
+                Deadline deadline,
+                System.Func<Deadline, TFailure> onDeadlineExceeded,
+                System.Threading.CancellationToken cancellationToken) => default;
         }
 
         [System.AttributeUsage(System.AttributeTargets.Class | System.AttributeTargets.Struct)]

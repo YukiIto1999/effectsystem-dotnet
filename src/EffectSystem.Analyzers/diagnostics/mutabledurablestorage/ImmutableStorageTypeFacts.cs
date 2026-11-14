@@ -16,7 +16,8 @@ internal static class ImmutableStorageTypeFacts
     internal static bool IsImmutableInstanceFieldType(ITypeSymbol type) =>
         IsImmutableInstanceFieldType(
             type,
-            new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default));
+            new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default)
+        );
 
     /// <summary>循環を余帰納的に扱う格納型の不変性検査</summary>
     /// <param name="type">現在の検査対象型</param>
@@ -25,28 +26,33 @@ internal static class ImmutableStorageTypeFacts
     [SuppressMessage(
         "Critical Code Smell",
         "S3776",
-        Justification = "基線台帳 docs/conformance-baseline.json の S3776-001(複雑さ 16)。型の種類ごとの不変性判定を一つの再帰に集約")]
+        Justification = "基線台帳 docs/conformance-baseline.json の S3776-001(複雑さ 16)。型の種類ごとの不変性判定を一つの再帰に集約"
+    )]
     internal static bool IsImmutableInstanceFieldType(
         ITypeSymbol type,
-        HashSet<ITypeSymbol> visited)
+        HashSet<ITypeSymbol> visited
+    )
     {
         if (type.TypeKind is TypeKind.Enum or TypeKind.Delegate)
             return true;
 
-        if (type.SpecialType is SpecialType.System_Boolean or
-            SpecialType.System_Byte or
-            SpecialType.System_Char or
-            SpecialType.System_Decimal or
-            SpecialType.System_Double or
-            SpecialType.System_Int16 or
-            SpecialType.System_Int32 or
-            SpecialType.System_Int64 or
-            SpecialType.System_SByte or
-            SpecialType.System_Single or
-            SpecialType.System_String or
-            SpecialType.System_UInt16 or
-            SpecialType.System_UInt32 or
-            SpecialType.System_UInt64)
+        if (
+            type.SpecialType
+            is SpecialType.System_Boolean
+                or SpecialType.System_Byte
+                or SpecialType.System_Char
+                or SpecialType.System_Decimal
+                or SpecialType.System_Double
+                or SpecialType.System_Int16
+                or SpecialType.System_Int32
+                or SpecialType.System_Int64
+                or SpecialType.System_SByte
+                or SpecialType.System_Single
+                or SpecialType.System_String
+                or SpecialType.System_UInt16
+                or SpecialType.System_UInt32
+                or SpecialType.System_UInt64
+        )
         {
             return true;
         }
@@ -67,19 +73,16 @@ internal static class ImmutableStorageTypeFacts
             if (IsKnownImmutableFrameworkType(named))
                 return true;
 
-            if (named.OriginalDefinition.ToDisplayString() ==
-                "System.Nullable<T>")
+            if (named.OriginalDefinition.ToDisplayString() == "System.Nullable<T>")
             {
-                return IsImmutableInstanceFieldType(
-                    named.TypeArguments[0],
-                    visited);
+                return IsImmutableInstanceFieldType(named.TypeArguments[0], visited);
             }
 
             if (IsImmutableCollectionType(named))
             {
-                return named.TypeArguments.All(
-                    argument =>
-                        IsImmutableInstanceFieldType(argument, visited));
+                return named.TypeArguments.All(argument =>
+                    IsImmutableInstanceFieldType(argument, visited)
+                );
             }
 
             if (named.IsValueType)
@@ -90,9 +93,9 @@ internal static class ImmutableStorageTypeFacts
                 return HasImmutableInstanceStorage(named, visited);
             }
 
-            return named.TypeKind == TypeKind.Class &&
-                (named.IsSealed || IsClosedUnionType(named)) &&
-                HasImmutableInstanceStorage(named, visited);
+            return named.TypeKind == TypeKind.Class
+                && (named.IsSealed || IsClosedType(named))
+                && HasImmutableInstanceStorage(named, visited);
         }
         finally
         {
@@ -100,24 +103,25 @@ internal static class ImmutableStorageTypeFacts
         }
     }
 
-    /// <summary>閉じた派生集合を表す属性の検出</summary>
+    /// <summary>閉じた型を表す属性の検出</summary>
     /// <param name="type">属性を調べる型</param>
-    /// <returns>閉集合属性を持つ型なら true</returns>
-    internal static bool IsClosedUnionType(INamedTypeSymbol type) =>
-        type.GetAttributes().Any(attribute =>
-            attribute.AttributeClass?.ToDisplayString() ==
-            StorageMutabilityFacts.ClosedUnionAttributeMetadataName);
+    /// <returns>閉じた型の属性を持つ型なら true</returns>
+    internal static bool IsClosedType(INamedTypeSymbol type) =>
+        type.GetAttributes()
+            .Any(attribute =>
+                attribute.AttributeClass?.ToDisplayString()
+                == StorageMutabilityFacts.ClosedAttributeMetadataName
+            );
 
     /// <summary>状態を公開後に変更しない framework 型の分類</summary>
     /// <param name="type">分類する framework 型</param>
     /// <returns>既知の不変型なら true</returns>
-    internal static bool IsKnownImmutableFrameworkType(
-        INamedTypeSymbol type) =>
-        type.OriginalDefinition.ToDisplayString() is
-            "System.DateTime" or
-            "System.Guid" or
-            "System.Uri" or
-            "System.Version";
+    internal static bool IsKnownImmutableFrameworkType(INamedTypeSymbol type) =>
+        type.OriginalDefinition.ToDisplayString()
+            is "System.DateTime"
+                or "System.Guid"
+                or "System.Uri"
+                or "System.Version";
 
     /// <summary>基底型を含む instance storage の不変性検査</summary>
     /// <param name="type">格納構造を調べる型</param>
@@ -125,17 +129,22 @@ internal static class ImmutableStorageTypeFacts
     /// <returns>全 instance 格納が不変なら true</returns>
     internal static bool HasImmutableInstanceStorage(
         INamedTypeSymbol type,
-        HashSet<ITypeSymbol> visited)
+        HashSet<ITypeSymbol> visited
+    )
     {
-        for (var current = type;
-             current is not null &&
-             current.SpecialType != SpecialType.System_Object;
-             current = current.BaseType)
+        for (
+            var current = type;
+            current is not null && current.SpecialType != SpecialType.System_Object;
+            current = current.BaseType
+        )
         {
-            if (!current.GetMembers()
-                .OfType<IFieldSymbol>()
-                .Where(field => !field.IsStatic)
-                .All(field => HasImmutableFieldStorage(field, visited)))
+            if (
+                !current
+                    .GetMembers()
+                    .OfType<IFieldSymbol>()
+                    .Where(field => !field.IsStatic)
+                    .All(field => HasImmutableFieldStorage(field, visited))
+            )
                 return false;
         }
 
@@ -146,15 +155,12 @@ internal static class ImmutableStorageTypeFacts
     /// <param name="field">検査する instance field</param>
     /// <param name="visited">探索中の型の集合</param>
     /// <returns>再代入不能な不変値格納なら true</returns>
-    private static bool HasImmutableFieldStorage(
-        IFieldSymbol field,
-        HashSet<ITypeSymbol> visited)
+    private static bool HasImmutableFieldStorage(IFieldSymbol field, HashSet<ITypeSymbol> visited)
     {
         if (field.AssociatedSymbol is IPropertySymbol property)
             return HasImmutablePropertyStorage(property, visited);
 
-        return field.IsReadOnly &&
-            IsImmutableInstanceFieldType(field.Type, visited);
+        return field.IsReadOnly && IsImmutableInstanceFieldType(field.Type, visited);
     }
 
     /// <summary>property backing field の格納不変性の検査</summary>
@@ -163,29 +169,29 @@ internal static class ImmutableStorageTypeFacts
     /// <returns>設定経路を制限した不変値格納なら true</returns>
     private static bool HasImmutablePropertyStorage(
         IPropertySymbol property,
-        HashSet<ITypeSymbol> visited) =>
-        (property.SetMethod is null || property.SetMethod.IsInitOnly) &&
-        IsImmutableInstanceFieldType(property.Type, visited);
+        HashSet<ITypeSymbol> visited
+    ) =>
+        (property.SetMethod is null || property.SetMethod.IsInitOnly)
+        && IsImmutableInstanceFieldType(property.Type, visited);
 
     /// <summary>要素型を固定する immutable collection の分類</summary>
     /// <param name="type">分類する named type</param>
     /// <returns>既知の immutable collection 型なら true</returns>
-    internal static bool IsImmutableCollectionType(
-        INamedTypeSymbol type) =>
-        type.OriginalDefinition.ToDisplayString() is
-            "System.Collections.Immutable.IImmutableDictionary<TKey, TValue>" or
-            "System.Collections.Immutable.IImmutableList<T>" or
-            "System.Collections.Immutable.IImmutableQueue<T>" or
-            "System.Collections.Immutable.IImmutableSet<T>" or
-            "System.Collections.Immutable.IImmutableStack<T>" or
-            "System.Collections.Immutable.ImmutableArray<T>" or
-            "System.Collections.Immutable.ImmutableDictionary<TKey, TValue>" or
-            "System.Collections.Immutable.ImmutableHashSet<T>" or
-            "System.Collections.Immutable.ImmutableList<T>" or
-            "System.Collections.Immutable.ImmutableQueue<T>" or
-            "System.Collections.Immutable.ImmutableSortedDictionary<TKey, TValue>" or
-            "System.Collections.Immutable.ImmutableSortedSet<T>" or
-            "System.Collections.Immutable.ImmutableStack<T>" or
-            "System.Collections.Frozen.FrozenDictionary<TKey, TValue>" or
-            "System.Collections.Frozen.FrozenSet<T>";
+    internal static bool IsImmutableCollectionType(INamedTypeSymbol type) =>
+        type.OriginalDefinition.ToDisplayString()
+            is "System.Collections.Immutable.IImmutableDictionary<TKey, TValue>"
+                or "System.Collections.Immutable.IImmutableList<T>"
+                or "System.Collections.Immutable.IImmutableQueue<T>"
+                or "System.Collections.Immutable.IImmutableSet<T>"
+                or "System.Collections.Immutable.IImmutableStack<T>"
+                or "System.Collections.Immutable.ImmutableArray<T>"
+                or "System.Collections.Immutable.ImmutableDictionary<TKey, TValue>"
+                or "System.Collections.Immutable.ImmutableHashSet<T>"
+                or "System.Collections.Immutable.ImmutableList<T>"
+                or "System.Collections.Immutable.ImmutableQueue<T>"
+                or "System.Collections.Immutable.ImmutableSortedDictionary<TKey, TValue>"
+                or "System.Collections.Immutable.ImmutableSortedSet<T>"
+                or "System.Collections.Immutable.ImmutableStack<T>"
+                or "System.Collections.Frozen.FrozenDictionary<TKey, TValue>"
+                or "System.Collections.Frozen.FrozenSet<T>";
 }

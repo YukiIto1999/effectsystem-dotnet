@@ -1,9 +1,9 @@
 using EffectSystem.Application;
 using EffectSystem.Domain;
-using TypeModeling.Domain;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Domain;
 
 namespace EffectSystem.Tests;
 
@@ -23,14 +23,16 @@ public sealed class CapabilityContract
         await Assert.That(requirements.ClockReads).IsEqualTo(0);
         await Assert.That(clock.NowCalls).IsEqualTo(0);
 
-        var exit = await new EffectRuntime<ClockRequirements>(requirements)
-            .Run(effect, CancellationToken.None);
+        var exit = await EffectTestExecution.Run(effect, requirements, CancellationToken.None);
 
         await Assert.That(requirements.ClockReads).IsEqualTo(1);
         await Assert.That(clock.NowCalls).IsEqualTo(1);
-        await Assert.That(
-            exit is EffectExit<string, DateTimeOffset>.Succeeded { Value: var value } &&
-            value == expected).IsTrue();
+        await Assert
+            .That(
+                exit is EffectExit<string, DateTimeOffset>.Succeeded { Value: var value }
+                    && value == expected
+            )
+            .IsTrue();
     }
 
     /// <summary>識別子採番能力の実行時遅延参照</summary>
@@ -46,22 +48,25 @@ public sealed class CapabilityContract
         await Assert.That(requirements.IdMintReads).IsEqualTo(0);
         await Assert.That(idMint.MintCalls).IsEqualTo(0);
 
-        var exit = await new EffectRuntime<IdMintRequirements>(requirements)
-            .Run(effect, CancellationToken.None);
+        var exit = await EffectTestExecution.Run(effect, requirements, CancellationToken.None);
 
         await Assert.That(requirements.IdMintReads).IsEqualTo(1);
         await Assert.That(idMint.MintCalls).IsEqualTo(1);
-        await Assert.That(
-            exit is EffectExit<string, SequentialId>.Succeeded { Value: var value } &&
-            ReferenceEquals(value, expected)).IsTrue();
+        await Assert
+            .That(
+                exit is EffectExit<string, SequentialId>.Succeeded { Value: var value }
+                    && ReferenceEquals(value, expected)
+            )
+            .IsTrue();
     }
 
     private static SequentialId CreateSequentialId(Guid value) =>
-        SequentialId.Create(value) switch
+        SequentialId.Create(value).Value switch
         {
-            Result<SequentialId, SequentialIdFailure>.Succeeded succeeded => succeeded.Value,
-            Result<SequentialId, SequentialIdFailure>.Failed failed =>
-                throw new InvalidOperationException($"The contract fixture is invalid: {failed.Failure}"),
+            Succeeded<SequentialId>(var identifier) => identifier,
+            Failed<SequentialIdFailure>(var failure) => throw new InvalidOperationException(
+                $"The contract fixture is invalid: {failure}"
+            ),
         };
 
     private sealed class ClockRequirements(IClock clock) : IRequireClock

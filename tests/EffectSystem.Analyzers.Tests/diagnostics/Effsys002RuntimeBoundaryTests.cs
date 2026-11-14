@@ -16,7 +16,8 @@ public sealed class Effsys002RuntimeBoundaryTests
     [Test]
     public async Task Effsys002_detects_runtime_execution_in_libs_layers_only()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Domain
@@ -24,11 +25,11 @@ public sealed class Effsys002RuntimeBoundaryTests
                 internal static class DomainExecution
                 {
                     internal static void Run(EffectRuntime<NoRequirements> runtime, Effect<NoRequirements, string, int> effect) =>
-                        runtime.Run(effect);
+                        _ = runtime.Run(effect, default, _ => "deadline", default);
 
-                    internal static System.Threading.Tasks.ValueTask<int> RunDirect(
+                    internal static System.Threading.Tasks.ValueTask<EffectExit<string, int>> RunDirect(
                         Effect<NoRequirements, string, int> effect) =>
-                        effect.Run(new NoRequirements(), default);
+                        effect.Run(new NoRequirements(), default, default);
                 }
             }
 
@@ -37,11 +38,11 @@ public sealed class Effsys002RuntimeBoundaryTests
                 internal static class InfrastructureExecution
                 {
                     internal static void Run(EffectRuntime<NoRequirements> runtime, Effect<NoRequirements, string, int> effect) =>
-                        runtime.Run(effect);
+                        _ = runtime.Run(effect, default, _ => "deadline", default);
 
-                    internal static System.Threading.Tasks.ValueTask<int> RunDirect(
+                    internal static System.Threading.Tasks.ValueTask<EffectExit<string, int>> RunDirect(
                         Effect<NoRequirements, string, int> effect) =>
-                        effect.Run(new NoRequirements(), default);
+                        effect.Run(new NoRequirements(), default, default);
                 }
             }
 
@@ -50,11 +51,11 @@ public sealed class Effsys002RuntimeBoundaryTests
                 internal static class BoundaryExecution
                 {
                     internal static void Run(EffectRuntime<NoRequirements> runtime, Effect<NoRequirements, string, int> effect) =>
-                        runtime.Run(effect);
+                        _ = runtime.Run(effect, default, _ => "deadline", default);
 
-                    internal static System.Threading.Tasks.ValueTask<int> RunDirect(
+                    internal static System.Threading.Tasks.ValueTask<EffectExit<string, int>> RunDirect(
                         Effect<NoRequirements, string, int> effect) =>
-                        effect.Run(new NoRequirements(), default);
+                        effect.Run(new NoRequirements(), default, default);
                 }
             }
 
@@ -62,12 +63,13 @@ public sealed class Effsys002RuntimeBoundaryTests
             {
                 internal static class DefinitionExecution
                 {
-                    internal static System.Threading.Tasks.ValueTask<int> RunDirect(
+                    internal static System.Threading.Tasks.ValueTask<EffectExit<string, int>> RunDirect(
                         Effect<NoRequirements, string, int> effect) =>
-                        effect.Run(new NoRequirements(), default);
+                        effect.Run(new NoRequirements(), default, default);
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS002", "EFFSYS002", "EFFSYS002", "EFFSYS002");
     }

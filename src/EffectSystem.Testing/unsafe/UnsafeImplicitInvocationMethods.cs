@@ -15,11 +15,17 @@ internal static class UnsafeImplicitInvocationMethods
             IBinaryOperation { OperatorMethod: not null } binary => [binary.OperatorMethod],
             IUnaryOperation { OperatorMethod: not null } unary => [unary.OperatorMethod],
             ICompoundAssignmentOperation { OperatorMethod: not null } compound =>
-                [compound.OperatorMethod],
+            [
+                compound.OperatorMethod,
+            ],
             IIncrementOrDecrementOperation { OperatorMethod: not null } increment =>
-                [increment.OperatorMethod],
+            [
+                increment.OperatorMethod,
+            ],
             IConversionOperation { OperatorMethod: not null } conversion =>
-                [conversion.OperatorMethod],
+            [
+                conversion.OperatorMethod,
+            ],
             IPropertyReferenceOperation property => PropertyAccessors(property),
             IEventAssignmentOperation
             {
@@ -27,7 +33,8 @@ internal static class UnsafeImplicitInvocationMethods
             } eventAssignment => OptionalMethods(
                 eventAssignment.Adds
                     ? eventReference.Event.AddMethod
-                    : eventReference.Event.RemoveMethod),
+                    : eventReference.Event.RemoveMethod
+            ),
             _ => [],
         };
 
@@ -35,25 +42,35 @@ internal static class UnsafeImplicitInvocationMethods
     /// <param name="property">判定する property reference</param>
     /// <returns>read または write に対応する accessor method</returns>
     private static IEnumerable<IMethodSymbol> PropertyAccessors(
-        IPropertyReferenceOperation property) =>
+        IPropertyReferenceOperation property
+    ) =>
         property.Parent switch
         {
             ISimpleAssignmentOperation assignment
-                when ReferenceEquals(assignment.Target, property) =>
-                OptionalMethods(property.Property.SetMethod),
+                when ReferenceEquals(assignment.Target, property) => OptionalMethods(
+                property.Property.SetMethod
+            ),
             ICompoundAssignmentOperation assignment
-                when ReferenceEquals(assignment.Target, property) =>
-                OptionalMethods(property.Property.GetMethod, property.Property.SetMethod),
+                when ReferenceEquals(assignment.Target, property) => OptionalMethods(
+                property.Property.GetMethod,
+                property.Property.SetMethod
+            ),
+            ICoalesceAssignmentOperation assignment
+                when ReferenceEquals(assignment.Target, property) => OptionalMethods(
+                property.Property.GetMethod,
+                property.Property.SetMethod
+            ),
             IIncrementOrDecrementOperation increment
-                when ReferenceEquals(increment.Target, property) =>
-                OptionalMethods(property.Property.GetMethod, property.Property.SetMethod),
+                when ReferenceEquals(increment.Target, property) => OptionalMethods(
+                property.Property.GetMethod,
+                property.Property.SetMethod
+            ),
             _ => OptionalMethods(property.Property.GetMethod),
         };
 
     /// <summary>null を除いた method symbol の列挙</summary>
     /// <param name="methods">候補となる method symbols</param>
     /// <returns>null を含まない method symbol 列</returns>
-    private static IEnumerable<IMethodSymbol> OptionalMethods(
-        params IMethodSymbol?[] methods) =>
+    private static IEnumerable<IMethodSymbol> OptionalMethods(params IMethodSymbol?[] methods) =>
         methods.OfType<IMethodSymbol>();
 }

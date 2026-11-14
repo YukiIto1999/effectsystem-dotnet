@@ -1,3 +1,4 @@
+using EffectSystem.Analyzers.Facts;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
@@ -10,16 +11,27 @@ namespace EffectSystem.Analyzers.Diagnostics.PrimitiveEffectCall;
 /// <param name="rule">副作用の直接実行に対する診断規則</param>
 /// <param name="mutableGlobals">可変グローバル解析の compilation 状態</param>
 internal sealed class PrimitiveEffectOperationAnalyzer(
-    DiagnosticDescriptor rule, MutableGlobalCompilationState mutableGlobals)
+    DiagnosticDescriptor rule,
+    MutableGlobalCompilationState mutableGlobals
+)
 {
     /// <summary>副作用を直接実行するメソッド呼び出しかの検査</summary>
     /// <param name="context">invocation operation の解析文脈</param>
     internal void AnalyzeInvocation(OperationAnalysisContext context)
     {
         var invocation = (IInvocationOperation)context.Operation;
-        if (IsPureCore(NamespaceOf(context)) &&
-            PrimitiveEffectClassifier.TryClassifyMethod(
-                invocation.TargetMethod, invocation.Instance?.Type, out var description))
+        if (
+            IsPureCore(NamespaceOf(context))
+            && PrimitiveEffectClassifier.TryClassifyMethod(
+                invocation.TargetMethod,
+                invocation.Instance?.Type,
+                out var description
+            )
+            && !DeadlineNotificationOwnerFacts.IsOwnedInvocation(
+                context.ContainingSymbol,
+                invocation
+            )
+        )
             Report(context, invocation.Syntax.GetLocation(), description);
     }
 
@@ -28,9 +40,14 @@ internal sealed class PrimitiveEffectOperationAnalyzer(
     internal void AnalyzeMethodReference(OperationAnalysisContext context)
     {
         var reference = (IMethodReferenceOperation)context.Operation;
-        if (IsPureCore(NamespaceOf(context)) &&
-            PrimitiveEffectClassifier.TryClassifyMethod(
-                reference.Method, reference.Instance?.Type, out var description))
+        if (
+            IsPureCore(NamespaceOf(context))
+            && PrimitiveEffectClassifier.TryClassifyMethod(
+                reference.Method,
+                reference.Instance?.Type,
+                out var description
+            )
+        )
             Report(context, reference.Syntax.GetLocation(), description);
     }
 
@@ -49,14 +66,19 @@ internal sealed class PrimitiveEffectOperationAnalyzer(
             Report(context, reference.Syntax.GetLocation(), description);
             return;
         }
-        if (property.IsStatic &&
-            property.SetMethod is null &&
-            IsKnownMutableGlobalType(property.Type) &&
-            HasStablePropertyStorage(property))
+        if (
+            property.IsStatic
+            && property.SetMethod is null
+            && IsKnownMutableGlobalType(property.Type)
+            && HasStablePropertyStorage(property)
+        )
         {
-            mutableGlobals.Record(property, reference.Syntax.GetLocation(),
-                IsMutableGlobalMutation(reference) ||
-                property.DeclaredAccessibility != Accessibility.Private);
+            mutableGlobals.Record(
+                property,
+                reference.Syntax.GetLocation(),
+                IsMutableGlobalMutation(reference)
+                    || property.DeclaredAccessibility != Accessibility.Private
+            );
         }
     }
 
@@ -74,9 +96,12 @@ internal sealed class PrimitiveEffectOperationAnalyzer(
         {
             if (IsKnownMutableGlobalType(field.Type))
             {
-                mutableGlobals.Record(field, reference.Syntax.GetLocation(),
-                    IsMutableGlobalMutation(reference) ||
-                    field.DeclaredAccessibility != Accessibility.Private);
+                mutableGlobals.Record(
+                    field,
+                    reference.Syntax.GetLocation(),
+                    IsMutableGlobalMutation(reference)
+                        || field.DeclaredAccessibility != Accessibility.Private
+                );
             }
             return;
         }
@@ -92,7 +117,10 @@ internal sealed class PrimitiveEffectOperationAnalyzer(
             return;
 
         var assignment = (IEventAssignmentOperation)context.Operation;
-        if (assignment.EventReference is not IEventReferenceOperation { Event: { IsStatic: true } @event })
+        if (
+            assignment.EventReference
+            is not IEventReferenceOperation { Event: { IsStatic: true } @event }
+        )
             return;
 
         var description = @event.ContainingType.ToDisplayString() + "." + @event.Name;
@@ -104,13 +132,19 @@ internal sealed class PrimitiveEffectOperationAnalyzer(
     internal void AnalyzeObjectCreation(OperationAnalysisContext context)
     {
         var creation = (IObjectCreationOperation)context.Operation;
-        if (!IsPureCore(NamespaceOf(context)) ||
-            !PrimitiveEffectClassifier.IsPrimitiveEffectConstruction(creation))
+        if (
+            !IsPureCore(NamespaceOf(context))
+            || !PrimitiveEffectClassifier.IsPrimitiveEffectConstruction(creation)
+        )
         {
             return;
         }
 
-        Report(context, creation.Syntax.GetLocation(), "new " + creation.Type!.ToDisplayString() + "()");
+        Report(
+            context,
+            creation.Syntax.GetLocation(),
+            "new " + creation.Type!.ToDisplayString() + "()"
+        );
     }
 
     /// <summary>副作用を直接実行する操作の位置への診断の追加</summary>

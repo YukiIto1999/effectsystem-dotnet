@@ -8,31 +8,50 @@ namespace EffectSystem.Domain;
 public readonly struct Effect<TRequirements, TFailure, TValue>
     where TRequirements : IEffectRequirements
 {
-    /// <summary>依存関係と <c>CancellationToken</c> を受け取り、実行結果を返す関数</summary>
-    private readonly Func<TRequirements, CancellationToken, ValueTask<EffectExit<TFailure, TValue>>>? _run;
+    /// <summary>実行文脈を受け取る遅延処理</summary>
+    private readonly Func<
+        TRequirements,
+        Deadline,
+        CancellationToken,
+        ValueTask<EffectExit<TFailure, TValue>>
+    >? _run;
 
     /// <summary>実行時に呼び出す関数の保持</summary>
-    /// <param name="run">依存関係と <c>CancellationToken</c> を受け取り、実行結果を返す関数</param>
-    internal Effect(Func<TRequirements, CancellationToken, ValueTask<EffectExit<TFailure, TValue>>> run) =>
-        _run = run;
+    /// <param name="run">絶対期限を下流へ渡す遅延処理</param>
+    internal Effect(
+        Func<
+            TRequirements,
+            Deadline,
+            CancellationToken,
+            ValueTask<EffectExit<TFailure, TValue>>
+        > run
+    ) => _run = run;
 
     /// <summary>指定された依存関係を使った処理の実行</summary>
     /// <param name="requirements">処理に渡す依存関係</param>
+    /// <param name="deadline">境界で確定した絶対期限</param>
     /// <param name="cancellationToken">処理に渡す <c>CancellationToken</c></param>
     /// <returns>成功、想定内の失敗、予期しない例外、キャンセルのいずれかを表す実行結果</returns>
+    /// <exception cref="UninitializedEffectException">実行関数を持たない未初期化の効果</exception>
+    /// <exception cref="OperationCanceledException">実行前に通知された取り消し</exception>
     internal ValueTask<EffectExit<TFailure, TValue>> Run(
         TRequirements requirements,
-        CancellationToken cancellationToken) =>
-        RequireRun()(requirements, cancellationToken);
+        Deadline deadline,
+        CancellationToken cancellationToken
+    )
+    {
+        var run = RequireRun();
+        cancellationToken.ThrowIfCancellationRequested();
+        return run(requirements, deadline, cancellationToken);
+    }
 
     /// <summary>構築時に設定された実行関数の取得</summary>
     /// <returns>構築時に設定された実行関数</returns>
-    /// <exception cref="InvalidOperationException"><c>default(Effect)</c> など、実行関数が設定されていない値を操作した場合</exception>
-    internal Func<TRequirements, CancellationToken, ValueTask<EffectExit<TFailure, TValue>>> RequireRun() =>
-        _run ?? throw NotConstructed();
-
-    /// <summary>実行関数が設定されていないことを示す例外の作成</summary>
-    /// <returns>未構築の <c>Effect</c> が使われたことを示す例外</returns>
-    private static InvalidOperationException NotConstructed() =>
-        new("default(Effect) は実行できない。効果の生成には EffectContext の生成関数を用いる。");
+    /// <exception cref="UninitializedEffectException"><c>default(Effect)</c> など、実行関数が設定されていない値を操作した場合</exception>
+    internal Func<
+        TRequirements,
+        Deadline,
+        CancellationToken,
+        ValueTask<EffectExit<TFailure, TValue>>
+    > RequireRun() => _run ?? throw new UninitializedEffectException();
 }

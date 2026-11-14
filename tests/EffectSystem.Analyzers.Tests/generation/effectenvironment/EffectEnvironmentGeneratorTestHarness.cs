@@ -39,33 +39,53 @@ internal static class EffectEnvironmentGeneratorTestHarness
                 CSharpSyntaxTree.ParseText(EffectSystemSource, parseOptions),
                 CSharpSyntaxTree.ParseText(source, parseOptions),
             ],
-            References(),
+            PlatformMetadata.References,
             new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
-                nullableContextOptions: NullableContextOptions.Enable));
+                nullableContextOptions: NullableContextOptions.Enable
+            )
+        );
         var generator = CreateGenerator();
-        GeneratorDriver driver = CSharpGeneratorDriver.Create([generator.AsSourceGenerator()], parseOptions: parseOptions);
-        driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var updated, out var diagnostics);
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(
+            [generator.AsSourceGenerator()],
+            parseOptions: parseOptions
+        );
+        driver = driver.RunGeneratorsAndUpdateCompilation(
+            compilation,
+            out var updated,
+            out var diagnostics
+        );
         var run = driver.GetRunResult();
-        return new GeneratorResult(updated, diagnostics, run.Results.SelectMany(item => item.GeneratedSources).ToImmutableArray());
+        return new GeneratorResult(
+            updated,
+            diagnostics,
+            run.Results.SelectMany(item => item.GeneratedSources).ToImmutableArray()
+        );
     }
 
     internal static IIncrementalGenerator CreateGenerator()
     {
         var type = typeof(PrimitiveEffectCallAnalyzer).Assembly.GetType(
-            "EffectSystem.Analyzers.Generation.EffectEnvironment.EffectEnvironmentGenerator");
+            "EffectSystem.Analyzers.Generation.EffectEnvironment.EffectEnvironmentGenerator"
+        );
         return type is null
             ? throw new InvalidOperationException("EffectEnvironmentGenerator is not implemented.")
             : (IIncrementalGenerator)Activator.CreateInstance(type)!;
     }
 
     internal static ImmutableArray<Diagnostic> CompilationErrors(Compilation compilation) =>
-        [.. compilation.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)];
+        [
+            .. compilation
+                .GetDiagnostics()
+                .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error),
+        ];
 
     internal static string GeneratedEnvironmentSource(GeneratorResult result) =>
-        result.GeneratedSources.Single(source => source.HintName.EndsWith(".EffectEnvironment.g.cs", StringComparison.Ordinal))
-            .SourceText
-            .ToString();
+        result
+            .GeneratedSources.Single(source =>
+                source.HintName.EndsWith(".EffectEnvironment.g.cs", StringComparison.Ordinal)
+            )
+            .SourceText.ToString();
 
     internal static int Execute(Compilation compilation, string typeName, string methodName)
     {
@@ -84,13 +104,9 @@ internal static class EffectEnvironmentGeneratorTestHarness
         await Assert.That(diagnostic.Descriptor.HelpLinkUri).IsNotNull().And.IsNotEmpty();
     }
 
-    internal static ImmutableArray<MetadataReference> References() =>
-        [.. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
-            .Split(Path.PathSeparator)
-            .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))];
-
     internal sealed record GeneratorResult(
         Compilation Compilation,
         ImmutableArray<Diagnostic> GeneratorDiagnostics,
-        ImmutableArray<GeneratedSourceResult> GeneratedSources);
+        ImmutableArray<GeneratedSourceResult> GeneratedSources
+    );
 }

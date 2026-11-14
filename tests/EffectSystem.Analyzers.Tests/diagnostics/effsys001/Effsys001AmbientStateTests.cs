@@ -16,7 +16,8 @@ public sealed class Effsys001AmbientStateTests
     [Test]
     public async Task Effsys001_detects_environment_process_and_stopwatch_primitive_effects()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Application;
 
             internal static class PrimitiveEffects
@@ -29,7 +30,8 @@ public sealed class Effsys001AmbientStateTests
                 internal static System.Diagnostics.Stopwatch StartTimer() =>
                     System.Diagnostics.Stopwatch.StartNew();
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS001", "EFFSYS001", "EFFSYS001");
     }
@@ -38,7 +40,8 @@ public sealed class Effsys001AmbientStateTests
     [Test]
     public async Task Effsys001_detects_culture_info_ambient_setter_assignment()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Application;
 
             internal static class LocaleMutation
@@ -55,7 +58,8 @@ public sealed class Effsys001AmbientStateTests
                     System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = culture;
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001");
     }
@@ -64,7 +68,8 @@ public sealed class Effsys001AmbientStateTests
     [Test]
     public async Task Effsys001_does_not_detect_culture_info_invariant_culture_read()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain;
 
             internal static class LocaleReads
@@ -72,7 +77,8 @@ public sealed class Effsys001AmbientStateTests
                 internal static string FormatInvariant(int value) =>
                     value.ToString(System.Globalization.CultureInfo.InvariantCulture);
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics);
     }

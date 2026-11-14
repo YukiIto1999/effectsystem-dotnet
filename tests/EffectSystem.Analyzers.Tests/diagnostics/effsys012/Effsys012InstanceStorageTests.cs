@@ -1,7 +1,3 @@
-using System.Collections.Immutable;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.Diagnostics;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
@@ -34,12 +30,14 @@ public sealed class Effsys012InstanceStorageTests
             {
                 private int _allowed;
             }
-            """);
+            """
+        );
 
         var names = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS012")
-            .Select(diagnostic => diagnostic.Location.SourceTree!.GetText()
-                .ToString(diagnostic.Location.SourceSpan))
+            .Select(diagnostic =>
+                diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
+            )
             .Order()
             .ToArray();
         await Assert.That(names).IsEquivalentTo(["_replaceable"]);
@@ -65,8 +63,11 @@ public sealed class Effsys012InstanceStorageTests
             {
                 private readonly Bounds _bounds;
             }
-            """);
+            """
+        );
 
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS012")).IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS012"))
+            .IsEqualTo(0);
     }
 }

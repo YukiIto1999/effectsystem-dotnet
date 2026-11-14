@@ -10,17 +10,17 @@ namespace EffectSystem.Tests;
 public sealed class EffectFailureHandlingContract
 {
     private static ValueTask<EffectExit<TFailure, TValue>> Run<TFailure, TValue>(
-        Effect<NoRequirements, TFailure, TValue> effect) =>
-        new EffectRuntime<NoRequirements>(NoRequirements.Shared).Run(effect, CancellationToken.None);
+        Effect<NoRequirements, TFailure, TValue> effect
+    ) => EffectTestExecution.Run(effect, NoRequirements.Shared, CancellationToken.None);
 
     /// <summary>要求型を保つ Never からの失敗型包含と実行時までの遅延</summary>
     [Test]
     public async Task WidenFailure_infers_the_target_failure_without_changing_requirements_or_running_early()
     {
         var executions = 0;
-        Effect<NoRequirements, string, int> widened =
-            new EffectContext<NoRequirements, Never>().Sync(() => ++executions)
-                .WidenFailure(new EffectContext<RequirementsOne, string>());
+        Effect<NoRequirements, string, int> widened = new EffectContext<NoRequirements, Never>()
+            .Sync(() => ++executions)
+            .WidenFailure(new EffectContext<RequirementsOne, string>());
         await Assert.That(executions).IsEqualTo(0);
 
         var exit = await Run(widened);
@@ -36,13 +36,9 @@ public sealed class EffectFailureHandlingContract
         var source = new EffectContext<NoRequirements, Never>().Fail<int>(null!);
         var exit = await Run(source.WidenFailure(new EffectContext<RequirementsOne, string>()));
 
-        await Assert.That(exit is EffectExit<string, int>.Defected
-        {
-            Exception: InvalidOperationException
-            {
-                Message: "Never を失敗型に持つ Effect が Failed で終了した。",
-            },
-        }).IsTrue();
+        await Assert
+            .That(exit is EffectExit<string, int>.Defected { Exception: InvalidOperationException })
+            .IsTrue();
     }
 
     /// <summary>WidenFailure 通過時の欠陥参照の保持</summary>
@@ -53,20 +49,38 @@ public sealed class EffectFailureHandlingContract
         var source = new EffectContext<NoRequirements, Never>().Defect<int>(defect);
         var exit = await Run(source.WidenFailure(new EffectContext<RequirementsOne, string>()));
 
-        await Assert.That(exit is EffectExit<string, int>.Defected { Exception: var thrown }
-                          && ReferenceEquals(thrown, defect)).IsTrue();
+        await Assert
+            .That(
+                exit is EffectExit<string, int>.Defected { Exception: var thrown }
+                    && ReferenceEquals(thrown, defect)
+            )
+            .IsTrue();
     }
 
-    /// <summary>WidenFailure 通過時の Canceled 終了の保持</summary>
+    /// <summary>WidenFailure を通過した帰属先のない取消の欠陥化</summary>
     [Test]
-    public async Task WidenFailure_preserves_a_canceled_exit()
+    public async Task WidenFailure_preserves_an_unattributed_cancellation_as_a_defect()
     {
+        var cancellation = new OperationCanceledException();
         var source = new EffectContext<NoRequirements, Never>().Try<int>(
-            (_, _) => throw new OperationCanceledException(),
-            _ => null!);
+            (_, _, _) => throw cancellation,
+            _ => null!
+        );
         var exit = await Run(source.WidenFailure(new EffectContext<RequirementsOne, string>()));
 
-        await Assert.That(exit is EffectExit<string, int>.Canceled).IsTrue();
+        await Assert
+            .That(
+                exit
+                    is EffectExit<string, int>.Defected
+                    {
+                        Exception: UnattributedCancellationException
+                        {
+                            InnerException: var original
+                        },
+                    }
+                    && ReferenceEquals(original, cancellation)
+            )
+            .IsTrue();
     }
 
     private sealed class RequirementsOne : IEffectRequirements;

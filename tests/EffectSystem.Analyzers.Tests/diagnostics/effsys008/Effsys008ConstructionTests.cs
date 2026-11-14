@@ -12,50 +12,49 @@ namespace EffectSystem.Analyzers.Tests.Diagnostics.Effsys008;
 /// <summary>未構築 Effect 値の診断</summary>
 public sealed class Effsys008ConstructionTests
 {
-    private const string UnconstructedEffectProbeSource =
-        """
-            using EffectSystem.Domain;
+    private const string UnconstructedEffectProbeSource = """
+        using EffectSystem.Domain;
 
-            namespace Probe.Domain
+        namespace Probe.Domain
+        {
+            internal static class DomainDefaults
             {
-                internal static class DomainDefaults
+                internal static Effect<NoRequirements, string, int> Explicit() =>
+                    default(Effect<NoRequirements, string, int>);
+
+                internal static Effect<NoRequirements, string, int> Literal() => default;
+
+                internal static Effect<NoRequirements, string, int> Parameterless() =>
+                    new Effect<NoRequirements, string, int>();
+
+                internal static Effect<NoRequirements, string, int> TargetTyped() => new();
+            }
+        }
+
+        namespace Probe.Infrastructure
+        {
+            internal static class InfrastructureDefaults
+            {
+                internal static Effect<NoRequirements, string, int>[] Array(int length) =>
+                    new Effect<NoRequirements, string, int>[length];
+
+                internal static Effect<NoRequirements, string, int>[] FixedArray() =>
+                    new Effect<NoRequirements, string, int>[1];
+            }
+        }
+
+        namespace Probe.Composition
+        {
+            internal static class CompositionDefaults
+            {
+                internal static Effect<NoRequirements, string, int> Literal()
                 {
-                    internal static Effect<NoRequirements, string, int> Explicit() =>
-                        default(Effect<NoRequirements, string, int>);
-
-                    internal static Effect<NoRequirements, string, int> Literal() => default;
-
-                    internal static Effect<NoRequirements, string, int> Parameterless() =>
-                        new Effect<NoRequirements, string, int>();
-
-                    internal static Effect<NoRequirements, string, int> TargetTyped() => new();
+                    Effect<NoRequirements, string, int> effect = default;
+                    return effect;
                 }
             }
-
-            namespace Probe.Infrastructure
-            {
-                internal static class InfrastructureDefaults
-                {
-                    internal static Effect<NoRequirements, string, int>[] Array(int length) =>
-                        new Effect<NoRequirements, string, int>[length];
-
-                    internal static Effect<NoRequirements, string, int>[] FixedArray() =>
-                        new Effect<NoRequirements, string, int>[1];
-                }
-            }
-
-            namespace Probe.Composition
-            {
-                internal static class CompositionDefaults
-                {
-                    internal static Effect<NoRequirements, string, int> Literal()
-                    {
-                        Effect<NoRequirements, string, int> effect = default;
-                        return effect;
-                    }
-                }
-            }
-            """;
+        }
+        """;
 
     /// <summary>全 layer の未構築 Effect 式に対する EFFSYS008 発火</summary>
     [Test]
@@ -65,7 +64,14 @@ public sealed class Effsys008ConstructionTests
 
         await AssertIds(
             diagnostics,
-            "EFFSYS008", "EFFSYS008", "EFFSYS008", "EFFSYS008", "EFFSYS008", "EFFSYS008", "EFFSYS008");
+            "EFFSYS008",
+            "EFFSYS008",
+            "EFFSYS008",
+            "EFFSYS008",
+            "EFFSYS008",
+            "EFFSYS008",
+            "EFFSYS008"
+        );
 
         var expectedSyntax = new[]
         {
@@ -79,11 +85,8 @@ public sealed class Effsys008ConstructionTests
         };
         for (var index = 0; index < expectedSyntax.Length; index++)
         {
-            var source = await DiagnosticSourceAsync(
-                diagnostics[index],
-                CancellationToken.None);
-            await Assert.That(source)
-                .IsEqualTo(expectedSyntax[index]);
+            var source = await DiagnosticSourceAsync(diagnostics[index], CancellationToken.None);
+            await Assert.That(source).IsEqualTo(expectedSyntax[index]);
         }
     }
 
@@ -91,11 +94,10 @@ public sealed class Effsys008ConstructionTests
     [Test]
     public async Task Effsys008_ignores_nullable_empty_array_fully_initialized_array_and_constructed_effects()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace EffectSystem.Domain
             {
-                public readonly struct EffectExit<TFailure, TValue>;
-
                 internal static class Container
                 {
                     internal readonly struct Effect<TRequirements, TFailure, TValue>;
@@ -136,7 +138,8 @@ public sealed class Effsys008ConstructionTests
                     internal static Container.Effect<NoRequirements, string, int> NestedEffect() => default;
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics);
     }
@@ -145,7 +148,8 @@ public sealed class Effsys008ConstructionTests
     [Test]
     public async Task Effsys008_detects_uninitialized_effect_fields_and_auto_properties()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Domain;
@@ -167,7 +171,8 @@ public sealed class Effsys008ConstructionTests
                 internal Effect<NoRequirements, string, int> Computed =>
                     new Effect<NoRequirements, string, int>(true);
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS008", "EFFSYS008");
     }

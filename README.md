@@ -48,9 +48,12 @@ var context = new EffectContext<NoRequirements, string>();
 Effect<NoRequirements, string, int> effect =
     context.Succeed(20).Map(value => value + 1);
 
-var runtime = new EffectRuntime<NoRequirements>(NoRequirements.Shared);
+var timeProvider = TimeProvider.System;
+var deadline = Deadline.FromBudget(timeProvider, TimeSpan.FromSeconds(10));
+var runtime = new EffectRuntime<NoRequirements>(
+    NoRequirements.Shared, timeProvider, new ConsoleDeadlineDiagnostics());
 EffectExit<string, int> exit =
-    await runtime.Run(effect, CancellationToken.None);
+    await runtime.Run(effect, deadline, _ => "deadline exceeded", CancellationToken.None);
 
 var message = exit switch
 {
@@ -65,6 +68,12 @@ var message = exit switch
 };
 
 Console.WriteLine(message);
+
+sealed class ConsoleDeadlineDiagnostics : IDeadlineDiagnostics
+{
+    public void RecordOverrun(Deadline deadline, TimeSpan overrun) =>
+        Console.Error.WriteLine($"Deadline {deadline.At:O} exceeded by {overrun}.");
+}
 ```
 
 `Succeed` and `Map` only return a description; the work runs when `runtime.Run` is called.
@@ -90,12 +99,15 @@ using EffectSystem.Domain;
 var requirements = new ClockRequirements(
     new FixedClock(new DateTimeOffset(
         2026, 7, 29, 12, 0, 0, TimeSpan.Zero)));
-var runtime = new EffectRuntime<ClockRequirements>(requirements);
+var timeProvider = TimeProvider.System;
+var deadline = Deadline.FromBudget(timeProvider, TimeSpan.FromSeconds(10));
+var runtime = new EffectRuntime<ClockRequirements>(
+    requirements, timeProvider, new ConsoleDeadlineDiagnostics());
 
 Effect<ClockRequirements, string, string> effect =
     CurrentTime<ClockRequirements>();
 EffectExit<string, string> exit =
-    await runtime.Run(effect, CancellationToken.None);
+    await runtime.Run(effect, deadline, _ => "deadline exceeded", CancellationToken.None);
 
 static Effect<TRequirements, string, string> CurrentTime<TRequirements>()
     where TRequirements : IRequireClock =>
@@ -110,6 +122,12 @@ sealed class ClockRequirements(IClock clock) : IRequireClock
 sealed class FixedClock(DateTimeOffset value) : IClock
 {
     public DateTimeOffset Now() => value;
+}
+
+sealed class ConsoleDeadlineDiagnostics : IDeadlineDiagnostics
+{
+    public void RecordOverrun(Deadline deadline, TimeSpan overrun) =>
+        Console.Error.WriteLine($"Deadline {deadline.At:O} exceeded by {overrun}.");
 }
 ```
 
@@ -134,9 +152,83 @@ Effect<NoRequirements, string, int> widened =
 
 `WidenFailure` changes neither the requirement type nor the execution timing. The `EffectContext` argument only lets C# infer the widened failure type.
 
+## Deadlines and cancellation
+
+Construct one `Deadline` at the request, message, or job boundary with `Deadline.FromBudget(timeProvider, budget)`, or supply an existing absolute instant through `new Deadline(at)`.
+`At` holds that instant; `Remaining(timeProvider)` returns a signed duration, negative after expiry.
+The runtime requires the clock and an `IDeadlineDiagnostics` implementation explicitly; neither has a default.
+Pass the same deadline into `Run(effect, deadline, onDeadlineExceeded, cancellationToken)`, with the cancellation token last.
+
+The runtime owns the deadline's timer and the single cancellation source that the effect observes, relays the parent token into that source, and does not start an already-expired effect.
+Long deadlines are rearmed in native-timer-sized slices without changing the absolute instant or imposing a maximum deadline.
+Deadline and parent notifications both use that source's owned `CancelAsync` task, so a throwing effect callback never reaches the caller of the parent's `Cancel` or `CancelAsync`, nor the native timer thread that delivers its `CancelAfter`.
+Runtime teardown stops relaying the parent token and waits for owned notifications and resource release before returning. A callback fault is returned as `Defected(ResourceReleaseException<TFailure, TValue>)`, whose `UseOutcome` retains the original exit.
+Parent cancellation requested after teardown begins does not notify the completed effect.
+Clock and timer operations run outside the owner's lock; a scheduling fault stops the effect as a defect, not as an expired deadline.
+All combinators forward that same deadline.
+`Try` receives `(requirements, deadline, cancellationToken)` and returns a `ValueTask<TValue>`; it checks cancellation before calling the body and leaves thrown `OperationCanceledException` for runtime attribution.
+Adapters must classify dependency-local time limits themselves rather than treating every cancellation exception as caller cancellation.
+
+For canceled exits or thrown cancellation exceptions, a canceled parent wins even when the deadline also expired.
+Otherwise the runtime maps its own deadline cancellation to `Failed(onDeadlineExceeded(deadline))`.
+If neither source requested cancellation, the result is `Defected(UnattributedCancellationException)`, retaining the original exception when one was thrown.
+A returned `Succeeded`, `Failed`, or `Defected` is not replaced by a late cancellation or expiry; completion beyond the deadline is reported through `RecordOverrun`.
+If the final clock observation or diagnostics call throws, the runtime returns `Defected(DeadlineDiagnosticsException<TFailure, TValue>)`; `CompletedExit` preserves the original exit instance and `InnerException` preserves the observation or sink exception.
+The relative `EffectTimeout.Timeout` combinator is removed: create the boundary deadline once instead of renewing a timeout at each hop.
+
+## Releasing resources
+
+`EffectContext.AcquireRelease` acquires a resource, runs the effect that uses it, and calls `release` exactly once after the use finishes.
+If acquisition does not succeed, neither use nor release runs.
+The release receives `(resource, deadline)` and returns `ValueTask`, with no `CancellationToken`, so a canceled use cannot interrupt it, and execution waits for release to finish.
+
+When release succeeds, the original `EffectExit` is returned unchanged, or the original thrown exception is rethrown with its stack trace preserved.
+When release throws, the result is `Defected` carrying a `ResourceReleaseException<TFailure, TValue>`.
+Its typed `UseOutcome` is a `ResourceUseOutcome<TFailure, TValue>.Returned` containing the original `EffectExit` instance, or a `.Threw` containing the original exception instance, including `OperationCanceledException`.
+Its `InnerException` is the release exception.
+The diagnostic outcome is allocated only when release fails; resource handling does not reinterpret a thrown cancellation exception.
+The exception's type arguments are those at the `AcquireRelease` call, even if a later `Map` or `MapFailure` changes the enclosing effect's types.
+
+The runtime uses the same exception for failures while releasing its owned deadline timer or cancellation notification.
+Here the type arguments come from `Run`, and `UseOutcome.Returned` preserves the completed execution exit.
+Independent notification and disposal faults are retained together in an `AggregateException`; callback exceptions remain the original instances within that aggregate.
+An owner fault already represented by the same `Defected` exit is not wrapped a second time unless teardown reports an additional fault.
+
+## Uninitialized effects
+
+A `default(Effect<...>)`, an unset array element, and a field that was never assigned have no run function.
+Composing or running one throws `UninitializedEffectException`, and `EffectRuntime.Run` returns it as `Defected`.
+The analyzers report the cases they can see at build time; this exception is the runtime guard for the rest.
+
+EFFSYS008 accepts a class instance field or auto-property without a declaration initializer when it can prove that every constructor assigns it before use or publication of the instance, on every normally completing path.
+The proof follows constructor delegation and compiler-generated record copies; reads of generic fields through getters and methods use the same initialization facts.
+Assignments skipped by `break`, `continue`, `goto`, or short-circuit evaluation do not initialize storage; an assignment in `finally` counts on the exit paths that execute it.
+Writing another instance's field does not initialize the current one.
+An overridable setter does not establish a direct storage write; constructor assignment to a get-only auto-property writes its backing field without calling the getter.
+Constructor-only initialization of structs, static storage, and assignments hidden in helper methods or other assemblies are not proven by this check.
+
 ## Analyzers and architecture tests
 
 The analyzers scope their checks by the `Domain`, `Application`, `Infrastructure`, and `Composition` namespace segments. The composition root is where dependencies are assembled and the application starts; place `EffectRuntime.Run` there.
+`TimeProvider.CreateTimer` and `ITimer.Change` are primitive effects too: consumer Domain code cannot use them directly.
+Clock reads and timer scheduling inside this library are permitted only in the exact deadline-owner methods, not throughout `Domain`.
+EFFSYS014 rejects a timeout built from a `Deadline`: a delay derived from `Deadline.Remaining` or `Deadline.At` that reaches `CancellationTokenSource` construction or `CancelAfter`, `Task.WaitAsync`/`Delay`/`Wait`, `TimeProvider.CreateTimer`, `ITimer.Change`, `Timer`, `PeriodicTimer`, `SemaphoreSlim`/`WaitHandle` timed waits, or `Thread.Sleep`.
+The derivation is followed through the reaching definitions of locals and parameters (including reassignment and captured writes), arithmetic, `Math.Min`/`Math.Max`, source-visible helper arguments and return values with no limit on the number of parameters, fields and properties a helper writes, and known delegates. A helper's callback is resolved after delegate reassignment and called with its actual arguments; an input a known callback discards does not contribute to its result. Callback results are followed into return values, timeouts, member writes, and rebuilt `Deadline`s. A delegate stored in a field, a record positional property, or a primary-constructor parameter resolves from the arguments passed at its source-visible call sites. A delegate returned by a source-visible, non-virtual factory method or getter is followed with the factory's arguments bound to the caller's values, so a `Deadline` the entry created itself keeps its ownership through the factory; nested and repeated calls to the same factory are distinguished from real recursion without a depth cutoff.
+Higher-order calls keep each invocation's actual arguments separate from a closure's creation bindings, including source-visible helpers and delegates that return other delegates.
+A returned closure preserves those bindings through curried calls and results computed before the closure was created.
+If a delegate invocation returns an unresolved delegate, its known arguments remain possible origins of the eventual result, but do not establish incoming `Deadline` identity.
+Conditional assignments preserve both their stored values and expression results, including delegate values invoked directly, passed to helpers, or returned from factories.
+A user-defined operator or conversion with a source body is followed like a call to the method Roslyn selects, with its operands bound to the operator's parameters (return values, timeouts, member writes, and rebuilt `Deadline`s). Operators and conversions from other assemblies, and framework ones outside the trusted value types, produce an unknown result instead of passing the operand through; builtin operators and framework value arithmetic (`TimeSpan`, `DateTimeOffset`, `DateTime`, `Math`, `Nullable<T>`, and the primitive numeric types) keep operand propagation.
+It checks every non-test layer, generated code included, and is independent of EFFSYS001. Only the runtime's own notification owner and an outer entry (a namespace without a `Domain`, `Application`, or `Infrastructure` segment) that builds the timeout from a `Deadline` it created itself and is proven not to reach `EffectRuntime.Run` are exempt; a `Deadline` received from a caller, stored in a field, or rebuilt from either does not count as created by the entry, and a limit an adapter owns independently of the deadline stays legal.
+The Run-free proof follows source calls, compiler-selected `await` continuations, `foreach` element conversions and disposal, `using` disposal, `ToString` conversions in interpolated strings and string concatenation, and `dynamic` operations. Interface-based implicit calls require a resolved implementation and a proven runtime receiver type; an unsealed framework base type alone does not establish either. Async methods require a framework async method builder. Custom builders and extension `GetAwaiter` methods used by implicit awaits cannot be proven. A framework member counts as Run-free only when it is on an explicit list; members that invoke registered callbacks, such as `CancellationTokenSource.Cancel`, `TaskCompletionSource.SetResult`, and `Lazy<T>.Value`, are not. Ordinary calls through interfaces, virtual or abstract members, delegate parameters (including delegates known only from the arguments callers pass), `dynamic`, other assemblies, and constructors without a body cannot be proven and withhold the exemption. `Equals`, `GetHashCode`, and `ToString` invoked by framework collections and comparers are not followed.
+Property reads, writes, read-modify-write operations, deconstruction assignments, and increments contribute the accessors and operator methods they actually invoke; ref-returning properties contribute their getter.
+Disposal follows the compiler-selected pattern member or resolved interface implementation, not a different method with the same disposal name.
+A `ValueTask`-family await also requires a proven value origin: an incoming value, field read, ref-alias read, or storage exposed through a writable ref alias does not establish that proof. This applies to the value produced by implicit `MoveNextAsync` and `DisposeAsync` calls as well as explicit awaits.
+EFFSYS015 rejects replacing a received `Deadline` downstream. A downstream `Deadline` counts as the received one only when every reaching definition, including reassignments of the parameter and helper return values, is the parameter's incoming value. A known callback may preserve that value through its actual argument or capture; invoking a delegate parameter is not itself a replacement. A constructed, `default`, `with`, `FromBudget`, or different `Deadline`, one returned by an operator or conversion that rebuilds it, or one rebuilt from a relative duration through helpers or delegates, is rejected. A missing nullable value stays distinct from a value with no origin: `GetValueOrDefault()` of a possibly absent `Deadline?` yields a default `Deadline` and is rejected, while `GetValueOrDefault(deadline)`, a definitely present value, a guarded `.Value`, and `??` with the received `Deadline` are accepted. A generic helper such as `Id<T>(T value) => value` preserves the received `Deadline` only through the argument it is called with; an unrelated type-parameter value, the result of a callback whose target cannot be resolved from source, and the awaited result of an unknown task are unknown and rejected.
+Reaching definitions follow control transfers and loop back edges, not just source order: a reassignment after a downstream call can reach that call on the next iteration.
+A local reinitialized on each iteration does not inherit a later write from the preceding iteration. Untracked writes and cross-function flows still require a conservative whole-body approximation.
+Exits from `using` and `foreach` preserve the state at compiler-inserted disposal, after any inner `finally`; disposal exceptions reach enclosing handlers rather than the body's handlers. Iterator suspension retains both resumption and disposal paths.
+Both rules follow only source in the same compilation and signed framework timeout surfaces. Timeouts and replacements created inside other assemblies or behind dynamic dispatch are not seen, so a clean build is not proof of whole-program conformance.
 
 Analyzers alone cannot verify referenced-library implementations, the solution-wide type hierarchy, or missing analyzer attachments. Reference `EffectSystem.Testing` from an architecture-test project to check compiled code, source code, and solution structure. Start the allow lists empty and add only reviewed items, each with a reason.
 
@@ -145,8 +237,8 @@ Analyzers alone cannot verify referenced-library implementations, the solution-w
 Verification is split by time budget into three entries defined in `devenv.nix`:
 
 - `devenv shell verify` (T1, 2 minutes) builds with every analyzer warning as an error, including the S3776 cognitive-complexity limit of 15, and runs the fast test suites affected by the changes.
-- `devenv shell verify-push` (T2, 15 minutes) runs `verify` and mutation testing of the changed lines. Any surviving or uncovered mutant on a changed line fails it. The workstation's pre-push hook runs it.
-- `devenv shell verify-full` (T3, no budget) runs the complete `EffectSystem.Testing.Tests` suite and full mutation testing of the runtime, the analyzers, and the Testing API. It is not a gate: newly undetected mutants are appended to the backlog. Run it before preparing a release.
+- `devenv shell verify-push` (T2, 15 minutes) runs `verify` and the repository's `SelfAuditTests`. The workstation's pre-push hook runs it.
+- `devenv shell verify-full` (T3, no budget) runs the complete `EffectSystem.Testing.Tests` suite and full mutation analysis of the runtime, the analyzers, and the Testing API. Newly undetected mutants are appended to the backlog. Use `devenv shell mutation-changed-lines` for focused analysis. Preserve raw reports and exit statuses, classify findings, and rerun to verify behavioral fixes. Missing analysis, surviving or unclassified mutants, and scores are not commit, push, merge, or release gates.
 
 Changes are measured from the push base, the merge base with the upstream branch or with `origin/develop` when there is none. Mutation testing uses [mutation-dotnet](https://github.com/YukiIto1999/mutation-dotnet), built from the release commit pinned in `devenv.yaml`. The analyzers and structure checks are applied to this repository itself. Branch, commit, and release conventions are described in [CONTRIBUTING.md](./CONTRIBUTING.md), and released changes in [CHANGELOG.md](./CHANGELOG.md).
 

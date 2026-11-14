@@ -46,13 +46,13 @@ public sealed class Effsys011MethodGroupTests
                 {
                     var fx = new EffectContext<NoRequirements, string>();
                     Func<
-                        Func<NoRequirements, CancellationToken, ValueTask<int>>,
+                        Func<NoRequirements, Deadline, CancellationToken, ValueTask<int>>,
                         Func<Exception, string>,
                         Effect<NoRequirements, string, int>> attempt =
                             fx.Try;
                     Func<
                         Effect<NoRequirements, string, int>,
-                        Func<int, ValueTask>,
+                        Func<int, Deadline, ValueTask>,
                         Func<int, Effect<NoRequirements, string, int>>,
                         Effect<NoRequirements, string, int>> acquireRelease =
                             fx.AcquireRelease;
@@ -60,20 +60,20 @@ public sealed class Effsys011MethodGroupTests
                     _ = acquireRelease;
                 }
             }
-            """);
+            """
+        );
 
         var references = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS011")
-            .Select(diagnostic => diagnostic.Location.SourceTree!.GetText()
-                .ToString(diagnostic.Location.SourceSpan))
+            .Select(diagnostic =>
+                diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
+            )
             .Order()
             .ToArray();
-        await Assert.That(references).IsEquivalentTo([
-            "fx.AcquireRelease",
-            "fx.Sync",
-            "fx.Try",
-        ]);
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS010")).IsEqualTo(0);
+        await Assert.That(references).IsEquivalentTo(["fx.AcquireRelease", "fx.Sync", "fx.Try"]);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS010"))
+            .IsEqualTo(0);
     }
 
     /// <summary>raw thunk を生成しない method group に対する EFFSYS011 非発火</summary>
@@ -106,9 +106,14 @@ public sealed class Effsys011MethodGroupTests
                     _ = access;
                 }
             }
-            """);
+            """
+        );
 
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS010")).IsEqualTo(0);
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS011")).IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS010"))
+            .IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS011"))
+            .IsEqualTo(0);
     }
 }
