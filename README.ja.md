@@ -293,6 +293,9 @@ architecture test 用 project から `EffectSystem.Testing` を参照し、コ�
 
 ## 開発
 
+初回の検証前と、依存の宣言または TypeModeling の checkout を変更した後は、リポジトリの root で `devenv shell -- dotnet restore EffectSystem.slnx` を実行する。
+検証は `--no-restore` で build するため、先に restore を完了させる。
+
 検証は、時間の予算で分けた三つの入口で行う。定義は `devenv.nix` にある。
 
 - `devenv shell verify`(T1、2 分)は、S3776 による関数の複雑さの上限 15 を含む analyzer の警告をすべてエラーとして build し、変更の影響を受ける速いテストを実行する。
