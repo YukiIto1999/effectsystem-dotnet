@@ -30,8 +30,32 @@ internal static class ReachingDefinitions
             .ToList();
         return new ReachingValues(
             reaching.Values.Except(own).Concat(before.SelectMany(values => values.Values)).ToList(),
-            reaching.IncomingReaches || before.Any(values => values.IncomingReaches)
+            before.Aggregate(
+                reaching.Incoming,
+                (incoming, values) => FlowStateMerger.Join(incoming, values.Incoming)
+            )
         );
+    }
+
+    /// <summary>合体代入の代入先の変数が評価前に null か null でないかの判定</summary>
+    /// <param name="target">合体代入の代入先か <c>??</c> の左辺</param>
+    /// <returns>ローカル変数か引数の参照で、全ての書込みを位置で追えて定義値から証明できる場合だけその状態で、他は決められない状態</returns>
+    internal static NullState NullStateOf(IOperation target)
+    {
+        var reference = ValueNullness.Unconverted(target);
+        ISymbol? variable = reference switch
+        {
+            ILocalReferenceOperation local => local.Local,
+            IParameterReferenceOperation parameter => parameter.Parameter,
+            _ => null,
+        };
+        return variable is null
+            ? NullState.Unknown
+            : LocalValueFlowFacts.NullStateAt(
+                variable,
+                DeadlineOperationFacts.Topmost(reference),
+                reference.Syntax.SpanStart
+            );
     }
 
     /// <summary>定義値を持つ代入か宣言の構文位置</summary>

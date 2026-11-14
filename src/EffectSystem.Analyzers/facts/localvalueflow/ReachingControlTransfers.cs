@@ -128,10 +128,7 @@ internal sealed partial class ReachingControlTransfers
             return true;
         }
         var merged = FlowStateMerger.Merge(previous, state);
-        if (
-            merged.Values.Count == previous.Values.Count
-            && merged.IncomingReaches == previous.IncomingReaches
-        )
+        if (merged.Values.Count == previous.Values.Count && merged.Incoming == previous.Incoming)
             return false;
         states[key] = merged;
         return true;

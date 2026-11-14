@@ -1,3 +1,4 @@
+using EffectSystem.Analyzers.Facts.LocalValueFlow;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
@@ -81,12 +82,10 @@ internal sealed partial class DelegateTargetResolver(DeadlineFlowModel model, bo
                 Collect(conditional.WhenFalse, frame, targets, visits);
                 break;
             case ICoalesceOperation coalesce:
-                Collect(coalesce.Value, frame, targets, visits);
-                Collect(coalesce.WhenNull, frame, targets, visits);
+                CollectCoalesce(coalesce.Value, coalesce.WhenNull, frame, targets, visits);
                 break;
             case ICoalesceAssignmentOperation coalesced:
-                Collect(coalesced.Value, frame, targets, visits);
-                CollectPresent(coalesced.Target, frame, targets, visits);
+                CollectCoalesce(coalesced.Target, coalesced.Value, frame, targets, visits);
                 break;
             case ISwitchExpressionOperation switchExpression:
                 foreach (var arm in switchExpression.Arms)
@@ -100,6 +99,32 @@ internal sealed partial class DelegateTargetResolver(DeadlineFlowModel model, bo
                 targets.MarkUnresolved();
                 break;
         }
+    }
+
+    /// <summary>null なら右辺に置き換わる値が持つ delegate 値の収集</summary>
+    /// <param name="existing">null でなければ残る左辺か合体代入の代入先</param>
+    /// <param name="replacement">左辺が null のときだけ評価される右辺</param>
+    /// <param name="frame">式を含む本体の呼出し文脈で最上位の式なら null</param>
+    /// <param name="targets">収集結果の格納先</param>
+    /// <param name="visits">循環を防ぐ訪問記録</param>
+    /// <remarks>
+    /// 左辺が null と証明できれば右辺だけ、null でないと証明できれば左辺だけを集める規則
+    /// 証明できなければ右辺と左辺の null でない値の両方を集める規則
+    /// </remarks>
+    private void CollectCoalesce(
+        IOperation existing,
+        IOperation replacement,
+        DelegateFrame? frame,
+        DelegateTargets targets,
+        DelegateVisits visits
+    )
+    {
+        var state = ReachingDefinitions.NullStateOf(existing);
+        if (state != NullState.Present)
+            Collect(replacement, frame, targets, visits);
+
+        if (state != NullState.Null)
+            CollectPresent(existing, frame, targets, visits);
     }
 
     /// <summary>合体代入の代入先に既にある delegate 値のうち null でない値の収集</summary>

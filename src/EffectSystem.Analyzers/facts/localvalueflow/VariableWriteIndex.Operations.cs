@@ -2,13 +2,13 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
-namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
+namespace EffectSystem.Analyzers.Facts.LocalValueFlow;
 
 /// <summary>構文の種類ごとに変数への書込みを集める索引</summary>
-internal sealed partial class VariableWriteIndex
+internal static partial class VariableWriteIndex
 {
     /// <summary>本体の書込みと参照の別名による不確定な変更の収集</summary>
-    private sealed partial class RootWrites
+    private sealed partial class RootScanner
     {
         /// <inheritdoc />
         public override void VisitAnonymousFunction(IAnonymousFunctionOperation operation)
@@ -27,7 +27,7 @@ internal sealed partial class VariableWriteIndex
         /// <inheritdoc />
         public override void VisitVariableDeclarator(IVariableDeclaratorOperation operation)
         {
-            _declaring[operation.Symbol] = DeadlineOperationFacts.EnclosingFunction(operation);
+            _declaring[operation.Symbol] = OperationTraversalFacts.EnclosingFunction(operation);
             if (operation.Initializer?.Value is { } initializer)
             {
                 Add(

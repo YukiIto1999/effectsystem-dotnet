@@ -6,11 +6,11 @@ namespace EffectSystem.Analyzers.Facts.LocalValueFlow;
 /// <summary>分岐間の到達値フロー状態</summary>
 /// <param name="values">現在地点へ到達する値</param>
 /// <param name="canContinue">現在地点から処理を継続できるかの真偽</param>
-/// <param name="incomingReaches">本体開始時の値が書き換えられずに現在地点へ届くかの真偽</param>
+/// <param name="incoming">本体開始時の値が書き換えられずに現在地点へ届くか、届くとき null でないと確かめられているか</param>
 internal sealed class FlowState(
     List<IOperation> values,
     bool canContinue,
-    bool incomingReaches = false
+    IncomingState incoming = IncomingState.None
 )
 {
     /// <summary>現在地点へ到達可能な値集合</summary>
@@ -21,7 +21,11 @@ internal sealed class FlowState(
     /// <value>後続の評価へ進める場合の true</value>
     internal bool CanContinue { get; } = canContinue;
 
+    /// <summary>本体開始時の値の現在地点での状態</summary>
+    /// <value>届かなければ <see cref="IncomingState.None" /> で、届くなら null でないと確かめた後かの区別</value>
+    internal IncomingState Incoming { get; } = incoming;
+
     /// <summary>本体開始時の値が現在地点まで残るかの真偽</summary>
     /// <value>開始時の値が上書きされずに届く場合の true</value>
-    internal bool IncomingReaches { get; } = incomingReaches;
+    internal bool IncomingReaches => Incoming != IncomingState.None;
 }

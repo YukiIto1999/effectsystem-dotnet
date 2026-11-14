@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 
-namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
+namespace EffectSystem.Analyzers.Facts.LocalValueFlow;
 
 /// <summary>ローカル変数か引数への書込み一件</summary>
 /// <param name="value">値を特定できない書込みでは <c>null</c> となる書き込む値</param>

@@ -166,7 +166,7 @@ internal sealed partial class DelegateTargetResolver
                 returned.Kind == OperationKind.Return
                 && returned.ReturnedValue is not null
                 && ReferenceEquals(
-                    DeadlineOperationFacts.EnclosingFunction(returned),
+                    OperationTraversalFacts.EnclosingFunction(returned),
                     unit.Function
                 )
             );

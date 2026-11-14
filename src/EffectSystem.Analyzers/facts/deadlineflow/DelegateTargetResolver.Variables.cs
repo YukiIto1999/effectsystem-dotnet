@@ -1,3 +1,4 @@
+using EffectSystem.Analyzers.Facts.LocalValueFlow;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 using static EffectSystem.Analyzers.Facts.LocalValueFlow.LocalValueFlowFacts;
@@ -47,7 +48,7 @@ internal sealed partial class DelegateTargetResolver
     )
     {
         var root = DeadlineOperationFacts.Topmost(reference);
-        var writes = Model.Writes.Of(root, reference.Parameter);
+        var writes = VariableWriteIndex.Of(root, reference.Parameter);
         if (writes.Items.Count == 0)
         {
             CollectIncoming(reference.Parameter, frame, targets, visits);
@@ -111,7 +112,9 @@ internal sealed partial class DelegateTargetResolver
         foreach (var value in reaching.Values)
             Collect(value, frame, targets, visits);
 
-        if (reaching.IncomingReaches)
+        if (reaching.IncomingReaches && reaching.IncomingPresent)
+            CollectPresentIncoming(reference.Parameter, frame, targets, visits);
+        else if (reaching.IncomingReaches)
             CollectIncoming(reference.Parameter, frame, targets, visits);
         else if (reaching.Values.Count == 0)
             targets.MarkUnresolved();
@@ -139,5 +142,23 @@ internal sealed partial class DelegateTargetResolver
             targets.NoteUnbound(parameter);
 
         CollectMember(parameter, false, targets, visits);
+    }
+
+    /// <summary>合体代入が null でないと確かめた後に残る呼出し時の delegate 値の収集</summary>
+    /// <param name="parameter">参照された引数</param>
+    /// <param name="frame">参照を含む本体の呼出し文脈で最上位の式なら null</param>
+    /// <param name="targets">収集結果の格納先</param>
+    /// <param name="visits">循環を防ぐ訪問記録</param>
+    /// <remarks>null の実引数は残らないので欠如を除き、追跡できない実引数は未解決のまま残す規則</remarks>
+    private void CollectPresentIncoming(
+        IParameterSymbol parameter,
+        DelegateFrame? frame,
+        DelegateTargets targets,
+        DelegateVisits visits
+    )
+    {
+        var incoming = new DelegateTargets();
+        CollectIncoming(parameter, frame, incoming, visits);
+        targets.AbsorbPresent(incoming);
     }
 }

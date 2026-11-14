@@ -1,4 +1,5 @@
 using System.Linq;
+using EffectSystem.Analyzers.Facts.LocalValueFlow;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
@@ -46,7 +47,7 @@ internal sealed partial class FlowValueEvaluator
     )
     {
         var root = DeadlineOperationFacts.Topmost(reference);
-        var writes = Model.Writes.Of(root, variable);
+        var writes = VariableWriteIndex.Of(root, variable);
         var initial = parameter is null
             ? FlowValue.None
             : FlowValue.OfParameter(parameter, Model.Symbols.ShapeOf(type));
@@ -81,7 +82,9 @@ internal sealed partial class FlowValueEvaluator
         if (reaching.Values.Count == 0 && !reaching.IncomingReaches)
             return Unknown(type);
 
-        var start = reaching.IncomingReaches ? initial : FlowValue.None;
+        var start = FlowValue.None;
+        if (reaching.IncomingReaches)
+            start = reaching.IncomingPresent ? initial.WithoutAbsent() : initial;
         return reaching.Values.Aggregate(
             start,
             (value, definition) => value.Join(Evaluate(definition))

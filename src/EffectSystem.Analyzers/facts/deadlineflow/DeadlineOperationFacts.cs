@@ -25,20 +25,6 @@ internal static class DeadlineOperationFacts
         return current;
     }
 
-    /// <summary>operation を直接含む入れ子の関数</summary>
-    /// <param name="operation">所属先を調べる operation</param>
-    /// <returns>該当しなければ <c>null</c> となる最も内側の匿名関数か local function</returns>
-    internal static IOperation? EnclosingFunction(IOperation operation)
-    {
-        for (var current = operation.Parent; current is not null; current = current.Parent)
-        {
-            if (current is IAnonymousFunctionOperation or ILocalFunctionOperation)
-                return current;
-        }
-
-        return null;
-    }
-
     /// <summary>operation が受け取った Deadline の範囲にある真偽の判定</summary>
     /// <param name="operation">所属範囲を調べる operation</param>
     /// <param name="unit">operation を含む最上位の単位</param>

@@ -1,3 +1,4 @@
+using EffectSystem.Analyzers.Facts.LocalValueFlow;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
@@ -67,6 +68,18 @@ internal sealed partial class FlowValueEvaluator
     /// <returns>null を表し型が nullable な Deadline なら true</returns>
     private bool IsAbsentConstant(IOperation operation) =>
         operation.ConstantValue.Value is null && Model.Symbols.IsNullableDeadline(operation.Type);
+
+    /// <summary>null なら右辺に置き換わる値の由来の評価</summary>
+    /// <param name="existing">null でなければ残る左辺か合体代入の代入先</param>
+    /// <param name="replacement">左辺が null のときだけ評価される右辺</param>
+    /// <returns>左辺が null と証明できれば右辺の由来で、null でないと証明できれば左辺の由来で、証明できなければ欠如を除いた左辺と右辺の由来を合わせた値</returns>
+    private FlowValue EvaluateCoalesce(IOperation existing, IOperation replacement) =>
+        ReachingDefinitions.NullStateOf(existing) switch
+        {
+            NullState.Null => Evaluate(replacement),
+            NullState.Present => Evaluate(existing),
+            _ => Evaluate(existing).WithoutAbsent().Join(Evaluate(replacement)),
+        };
 
     /// <summary>nullable の <c>GetValueOrDefault</c> が返す値の由来の評価</summary>
     /// <param name="invocation">評価する呼出し</param>

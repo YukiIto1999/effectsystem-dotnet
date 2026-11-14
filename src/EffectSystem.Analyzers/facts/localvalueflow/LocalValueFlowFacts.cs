@@ -40,7 +40,7 @@ internal static class LocalValueFlowFacts
     /// <param name="symbol">追跡対象のローカル変数か引数</param>
     /// <param name="root">値の経路を調べる本体の起点 operation</param>
     /// <param name="beforePosition">解析を打ち切る構文位置</param>
-    /// <returns>到達する定義値と引数の呼出し時の値の残存</returns>
+    /// <returns>到達する定義値と引数の呼出し時の値の残存とその値が null でないと確かめられたか</returns>
     internal static ReachingValues ReachingSymbolValues(
         ISymbol symbol,
         IOperation root,
@@ -49,8 +49,16 @@ internal static class LocalValueFlowFacts
     {
         var analysis = new LocalValueFlow.ReachingLocalValueAnalysis(symbol, beforePosition);
         var state = analysis.AnalyzeRoot(root, analysis.StartState());
-        return new ReachingValues(state.Values, state.IncomingReaches);
+        return new ReachingValues(state.Values, state.Incoming);
     }
+
+    /// <summary>指定位置の直前でローカル変数か引数が null か null でないかの判定</summary>
+    /// <param name="symbol">追跡対象のローカル変数か引数</param>
+    /// <param name="root">値の経路を調べる本体の起点 operation</param>
+    /// <param name="beforePosition">値を観測する構文位置</param>
+    /// <returns>全ての書込みを位置で追えて、届く定義値と開始時の値から null か null でないと証明できた場合だけその状態で、他は決められない状態</returns>
+    internal static NullState NullStateAt(ISymbol symbol, IOperation root, int beforePosition) =>
+        new ReachingNullOracle(root).StateAt(symbol, beforePosition);
 
     /// <summary>本体の開始時の値が指定位置へ到達するかの判定</summary>
     /// <param name="symbol">追跡対象の変数か自身の storage</param>
@@ -68,7 +76,11 @@ internal static class LocalValueFlowFacts
         var analysis = new ReachingLocalValueAnalysis(symbol, beforePosition);
         var state = analysis.AnalyzeRoot(
             root,
-            new FlowState([], canContinue: true, incomingReaches: incomingInitially)
+            new FlowState(
+                [],
+                canContinue: true,
+                incoming: incomingInitially ? IncomingState.Unfiltered : IncomingState.None
+            )
         );
         return state.CanContinue && state.IncomingReaches;
     }
