@@ -239,6 +239,9 @@ Analyzers alone cannot verify referenced-library implementations, the solution-w
 
 ## Development
 
+Before the first verification, and whenever dependency declarations or the TypeModeling checkout change, restore from the repository root with `devenv shell -- dotnet restore EffectSystem.slnx`.
+Verification uses `--no-restore`, so it requires an up-to-date restore result.
+
 Verification is split by time budget into three entries defined in `devenv.nix`:
 
 - `devenv shell verify` (T1, 2 minutes) builds with every analyzer warning as an error, including the S3776 cognitive-complexity limit of 15, and runs the fast test suites affected by the changes.

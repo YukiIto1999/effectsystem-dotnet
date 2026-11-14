@@ -3,7 +3,7 @@
 ## 開発環境
 
 devenv が .NET SDK と検証入口を管理する。
-作業前にリポジトリの root で `devenv shell` を実行する。
+作業前に [README の開発手順](./README.ja.md#開発)に従い、依存を restore する。
 
 ## ブランチ
 
