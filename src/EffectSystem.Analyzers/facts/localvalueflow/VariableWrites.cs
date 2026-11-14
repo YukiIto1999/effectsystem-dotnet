@@ -1,8 +1,7 @@
 using System.Collections.Generic;
-using System.Linq;
 using Microsoft.CodeAnalysis;
 
-namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
+namespace EffectSystem.Analyzers.Facts.LocalValueFlow;
 
 /// <summary>一つのローカル変数か引数への本体の中の全ての書込み</summary>
 internal sealed class VariableWrites
@@ -21,13 +20,19 @@ internal sealed class VariableWrites
     {
         Items = items;
         _declaringFunction = declaringFunction;
-        HasUntrackedWrite = items.Any(write => !write.Flowable);
-        HasWriteOutsideDeclaringFunction = items.Any(write =>
-            !ReferenceEquals(
-                DeadlineOperationFacts.EnclosingFunction(write.Site),
+        var untracked = false;
+        var outside = false;
+        foreach (var write in items)
+        {
+            untracked |= !write.Flowable;
+            outside |= !ReferenceEquals(
+                OperationTraversalFacts.EnclosingFunction(write.Site),
                 declaringFunction
-            )
-        );
+            );
+        }
+
+        HasUntrackedWrite = untracked;
+        HasWriteOutsideDeclaringFunction = outside;
     }
 
     /// <summary>本体の中の全ての書込み</summary>
@@ -53,7 +58,7 @@ internal sealed class VariableWrites
         HasUntrackedWrite
         || HasWriteOutsideDeclaringFunction
         || !ReferenceEquals(
-            DeadlineOperationFacts.EnclosingFunction(reference),
+            OperationTraversalFacts.EnclosingFunction(reference),
             _declaringFunction
         );
 }

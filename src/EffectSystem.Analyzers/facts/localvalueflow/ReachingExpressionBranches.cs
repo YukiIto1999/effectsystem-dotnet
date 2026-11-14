@@ -31,7 +31,10 @@ internal static class ReachingExpressionBranches
                 result = AnalyzeCoalesceAssignment(analysis, assignment, incoming);
                 return true;
             case ICoalesceOperation coalesce:
-                result = AnalyzeOptional(analysis, coalesce.Value, coalesce.WhenNull, incoming);
+                result = analysis.Coalesce(
+                    coalesce,
+                    analysis.AnalyzeOperation(coalesce.Value, incoming)
+                );
                 return true;
             case IConditionalAccessOperation access:
                 result = AnalyzeOptional(analysis, access.Operation, access.WhenNotNull, incoming);
@@ -87,7 +90,7 @@ internal static class ReachingExpressionBranches
     /// <param name="analysis">source の再帰解析</param>
     /// <param name="operation">解析する合体代入</param>
     /// <param name="incoming">代入先の評価前の状態</param>
-    /// <returns>右辺を評価して代入する経路と代入先の値が残り右辺を省略する経路の合流</returns>
+    /// <returns>代入先が null と証明できなければ null でない値が残る経路を含み、null でないと証明できなければ右辺を評価して代入する経路を含む合流</returns>
     private static FlowState AnalyzeCoalesceAssignment(
         ReachingLocalValueAnalysis analysis,
         ICoalesceAssignmentOperation operation,
@@ -95,8 +98,7 @@ internal static class ReachingExpressionBranches
     )
     {
         var skipped = analysis.AnalyzeOperation(operation.Target, incoming);
-        var evaluated = analysis.AnalyzeOperation(operation.Value, skipped);
-        return FlowStateMerger.Merge(skipped, analysis.Write(operation, evaluated));
+        return analysis.Coalesce(operation, skipped);
     }
 
     /// <summary>switch 式の各 arm の到達状態の解析</summary>

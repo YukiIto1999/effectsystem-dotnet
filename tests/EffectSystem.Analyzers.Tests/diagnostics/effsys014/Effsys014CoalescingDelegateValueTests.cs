@@ -48,7 +48,7 @@ public sealed class Effsys014CoalescingDelegateValueTests
 
             internal static Task Passed(Deadline deadline, TimeProvider clock, CancellationToken token)
             {
-                Func<TimeSpan>? source = () => TimeSpan.FromSeconds(5);
+                Func<TimeSpan>? source = null;
                 return Task.Delay(Invoke(source ??= () => deadline.Remaining(clock)), token);
             }
 
@@ -68,7 +68,7 @@ public sealed class Effsys014CoalescingDelegateValueTests
 
             private static Func<TimeSpan> Choose(Deadline deadline, TimeProvider clock)
             {
-                Func<TimeSpan>? source = () => TimeSpan.FromSeconds(5);
+                Func<TimeSpan>? source = null;
                 return source ??= () => deadline.Remaining(clock);
             }
 
@@ -82,21 +82,21 @@ public sealed class Effsys014CoalescingDelegateValueTests
         }
         """;
 
-    /// <summary>右辺の delegate と代入先に既にある delegate のどちらの呼出し結果も式の呼出しから timeout へ届く診断</summary>
+    /// <summary>代入先が null なら右辺の delegate が、null でなければ代入先に既にある delegate が評価されて式の呼出しから timeout へ届く診断</summary>
     /// <returns>診断位置の比較完了</returns>
     [Test]
-    public async Task Effsys014_follows_both_alternatives_of_a_coalescing_assignment_delegate()
+    public async Task Effsys014_follows_the_evaluated_alternative_of_a_coalescing_assignment_delegate()
     {
         var diagnostics = await RunConsumer(ValueSource);
 
-        await AssertSites(
+        await AssertMemberSites(
             diagnostics,
             "EFFSYS014",
-            "Task.Delay((source ??= () => deadline.Remaining(clock))(), token)",
-            "Task.Delay((source ??= () => TimeSpan.FromSeconds(5))(), token)",
-            "Task.Delay((_remaining ??= Limit)(clock), token)",
-            "Task.Delay(Invoke(source ??= () => deadline.Remaining(clock)), token)",
-            "Task.Delay(Choose(deadline, clock)(), token)"
+            ("Assigned", "Task.Delay((source ??= () => deadline.Remaining(clock))(), token)"),
+            ("Retained", "Task.Delay((source ??= () => TimeSpan.FromSeconds(5))(), token)"),
+            ("Existing", "Task.Delay((_remaining ??= Limit)(clock), token)"),
+            ("Passed", "Task.Delay(Invoke(source ??= () => deadline.Remaining(clock)), token)"),
+            ("Returned", "Task.Delay(Choose(deadline, clock)(), token)")
         );
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using EffectSystem.Analyzers.Facts;
+using EffectSystem.Analyzers.Facts.LocalValueFlow;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.FlowAnalysis;
 using Microsoft.CodeAnalysis.Operations;
@@ -63,14 +64,18 @@ internal sealed class DelegateValueResolver(
         if (value is ICoalesceOperation coalesce)
         {
             Analyze(coalesce.Value, CopyVisitedSymbols(visited));
-            Analyze(coalesce.WhenNull, CopyVisitedSymbols(visited));
+            if (!IsKnownPresent(coalesce.Value))
+                Analyze(coalesce.WhenNull, CopyVisitedSymbols(visited));
             return true;
         }
 
         if (value is ICoalesceAssignmentOperation coalesced)
         {
             Analyze(coalesced.Target, CopyVisitedSymbols(visited));
-            if (DelegateMemberDefinitionIndex.DelegateMemberOf(coalesced.Target) is null)
+            if (
+                DelegateMemberDefinitionIndex.DelegateMemberOf(coalesced.Target) is null
+                && !IsKnownPresent(coalesced.Target)
+            )
                 Analyze(coalesced.Value, CopyVisitedSymbols(visited));
             return true;
         }
@@ -185,6 +190,13 @@ internal sealed class DelegateValueResolver(
 
         bodyClosure.AnalyzeOrdinaryMethodReference(methodReference, report);
     }
+
+    /// <summary>左辺か合体代入の代入先が右辺を評価しないと証明できる local の判定</summary>
+    /// <param name="existing">null でなければ残る左辺か合体代入の代入先</param>
+    /// <returns>全ての書込みを位置で追えて、到達する全ての定義値が null でないと式の形から証明できる local なら true</returns>
+    private bool IsKnownPresent(IOperation existing) =>
+        ValueNullness.Unconverted(existing) is ILocalReferenceOperation local
+        && NullStateAt(local.Local, root, local.Syntax.SpanStart) == NullState.Present;
 
     /// <summary>制御フローを取得できない local の直前定義値検索</summary>
     /// <param name="local">定義を探す local symbol</param>

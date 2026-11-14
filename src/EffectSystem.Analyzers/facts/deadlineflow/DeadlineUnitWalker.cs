@@ -73,7 +73,7 @@ internal sealed partial class DeadlineUnitWalker(
                 break;
             case IReturnOperation returned
                 when ReferenceEquals(
-                    DeadlineOperationFacts.EnclosingFunction(returned),
+                    OperationTraversalFacts.EnclosingFunction(returned),
                     unit.Function
                 ):
                 _returns = _returns.Join(_evaluator.Evaluate(returned.ReturnedValue));

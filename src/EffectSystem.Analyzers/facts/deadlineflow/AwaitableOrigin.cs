@@ -1,12 +1,13 @@
 using System.Collections.Generic;
 using System.Linq;
+using EffectSystem.Analyzers.Facts.LocalValueFlow;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
 namespace EffectSystem.Analyzers.Facts.DeadlineFlow;
 
 /// <summary>framework の ValueTask 系の値が利用側の IValueTaskSource を包まないことの値の起源による証明</summary>
-/// <param name="model">呼出し単位と変数への書込みを保持する model</param>
+/// <param name="model">呼出し単位を保持する model</param>
 /// <remarks>
 /// 起源の全ての経路を conjunction で確認する証明
 /// 辿り中の変数の参照と method を再び辿る経路を新たな起源を持たないとして扱う循環の規則
@@ -94,7 +95,7 @@ internal sealed class AwaitableOrigin(DeadlineFlowModel model)
                         ReturnedValue: { } value
                     } returned
                 || !ReferenceEquals(
-                    DeadlineOperationFacts.EnclosingFunction(returned),
+                    OperationTraversalFacts.EnclosingFunction(returned),
                     unit.Function
                 )
             )
@@ -120,14 +121,14 @@ internal sealed class AwaitableOrigin(DeadlineFlowModel model)
     /// </remarks>
     private bool IsVariableProven(ISymbol variable, IOperation reference, Walk walk)
     {
-        if (IsAlias(variable))
+        if (VariableWriteIndex.IsAlias(variable))
             return false;
 
         if (!walk.References.Add(reference))
             return true;
 
         var root = DeadlineOperationFacts.Topmost(reference);
-        var writes = model.Writes.Of(root, variable);
+        var writes = VariableWriteIndex.Of(root, variable);
         if (writes.Items.Count == 0)
             return false;
 
@@ -146,16 +147,8 @@ internal sealed class AwaitableOrigin(DeadlineFlowModel model)
         );
         return !reaching.IncomingReaches
             && reaching.Values.Count > 0
-            && reaching.Values.All(value => IsValueProven(value, walk));
+            && reaching.Values.All(definition => IsValueProven(definition.Value, walk));
     }
-
-    /// <summary>変数が別の storage への参照の別名かの判定</summary>
-    /// <param name="variable">参照されるローカル変数か引数</param>
-    /// <returns>ref・out・in・ref readonly の引数か ref・ref readonly のローカル変数の場合に true</returns>
-    private static bool IsAlias(ISymbol variable) =>
-        variable
-            is ILocalSymbol { RefKind: not RefKind.None }
-                or IParameterSymbol { RefKind: not RefKind.None };
 
     /// <summary>一回の証明で辿り中の変数の参照と method の記録</summary>
     private sealed class Walk

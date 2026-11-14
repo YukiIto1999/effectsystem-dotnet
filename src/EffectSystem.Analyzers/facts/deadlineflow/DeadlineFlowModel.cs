@@ -37,10 +37,6 @@ internal sealed class DeadlineFlowModel(DeadlineSymbols symbols)
     /// <value>compilation が解決した照合器</value>
     internal DeadlineSymbols Symbols { get; } = symbols;
 
-    /// <summary>ローカル変数と引数への全ての書込みの索引</summary>
-    /// <value>本体の起点ごとに集めた書込み</value>
-    internal VariableWriteIndex Writes { get; } = new();
-
     /// <summary>delegate を保持する member へ書き込まれた全ての値</summary>
     /// <value>EFFSYS004 と型を共有する initializer と代入の索引</value>
     internal DelegateMemberDefinitionIndex DelegateDefinitions { get; } = new();

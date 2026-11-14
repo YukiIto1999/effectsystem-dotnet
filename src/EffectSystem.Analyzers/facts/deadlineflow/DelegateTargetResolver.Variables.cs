@@ -1,3 +1,4 @@
+using EffectSystem.Analyzers.Facts.LocalValueFlow;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 using static EffectSystem.Analyzers.Facts.LocalValueFlow.LocalValueFlowFacts;
@@ -22,16 +23,16 @@ internal sealed partial class DelegateTargetResolver
         if (!visits.Add(reference.Local, frame))
             return;
 
-        var values = ReachingLocalValues(
+        var reaching = ReachingSymbolValues(
             reference.Local,
             DeadlineOperationFacts.Topmost(reference),
-            reference.Syntax.SpanStart
+            reference.Syntax.SpanStart,
+            EntriesOf(frame)
         );
-        if (values.Count == 0)
+        if (reaching.Values.Count == 0)
             targets.MarkUnresolved();
 
-        foreach (var value in values)
-            Collect(value, frame, targets, visits);
+        CollectDefinitions(reaching.Values, frame, targets, visits);
     }
 
     /// <summary>引数の参照が指す delegate 値の収集</summary>
@@ -47,7 +48,7 @@ internal sealed partial class DelegateTargetResolver
     )
     {
         var root = DeadlineOperationFacts.Topmost(reference);
-        var writes = Model.Writes.Of(root, reference.Parameter);
+        var writes = VariableWriteIndex.Of(root, reference.Parameter);
         if (writes.Items.Count == 0)
         {
             CollectIncoming(reference.Parameter, frame, targets, visits);
@@ -106,15 +107,39 @@ internal sealed partial class DelegateTargetResolver
         var reaching = ReachingDefinitions.BeforeOwnAssignment(
             reference.Parameter,
             root,
-            reference.Syntax.SpanStart
+            reference.Syntax.SpanStart,
+            EntriesOf(frame)
         );
-        foreach (var value in reaching.Values)
-            Collect(value, frame, targets, visits);
+        CollectDefinitions(reaching.Values, frame, targets, visits);
 
-        if (reaching.IncomingReaches)
+        if (reaching.IncomingReaches && reaching.IncomingPresent)
+            CollectPresentIncoming(reference.Parameter, frame, targets, visits);
+        else if (reaching.IncomingReaches)
             CollectIncoming(reference.Parameter, frame, targets, visits);
         else if (reaching.Values.Count == 0)
             targets.MarkUnresolved();
+    }
+
+    /// <summary>参照の位置へ到達する定義値が持つ delegate 値の収集</summary>
+    /// <param name="definitions">参照の位置へ到達する定義値</param>
+    /// <param name="frame">参照を含む本体の呼出し文脈で最上位の式なら null</param>
+    /// <param name="targets">収集結果の格納先</param>
+    /// <param name="visits">循環を防ぐ訪問記録</param>
+    /// <remarks>合体代入が代入先の null でないことを確かめた経路の定義値は、null の欠如を除いて集める規則</remarks>
+    private void CollectDefinitions(
+        List<ReachingDefinition> definitions,
+        DelegateFrame? frame,
+        DelegateTargets targets,
+        DelegateVisits visits
+    )
+    {
+        foreach (var definition in definitions)
+        {
+            if (definition.Present)
+                CollectPresent(definition.Value, frame, targets, visits);
+            else
+                Collect(definition.Value, frame, targets, visits);
+        }
     }
 
     /// <summary>引数へ呼出し時に渡された delegate 値の収集</summary>
@@ -139,5 +164,23 @@ internal sealed partial class DelegateTargetResolver
             targets.NoteUnbound(parameter);
 
         CollectMember(parameter, false, targets, visits);
+    }
+
+    /// <summary>合体代入が null でないと確かめた後に残る呼出し時の delegate 値の収集</summary>
+    /// <param name="parameter">参照された引数</param>
+    /// <param name="frame">参照を含む本体の呼出し文脈で最上位の式なら null</param>
+    /// <param name="targets">収集結果の格納先</param>
+    /// <param name="visits">循環を防ぐ訪問記録</param>
+    /// <remarks>null の実引数は残らないので欠如を除き、追跡できない実引数は未解決のまま残す規則</remarks>
+    private void CollectPresentIncoming(
+        IParameterSymbol parameter,
+        DelegateFrame? frame,
+        DelegateTargets targets,
+        DelegateVisits visits
+    )
+    {
+        var incoming = new DelegateTargets();
+        CollectIncoming(parameter, frame, incoming, visits);
+        targets.AbsorbPresent(incoming);
     }
 }

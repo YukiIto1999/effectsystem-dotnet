@@ -92,9 +92,9 @@ internal sealed partial class FlowValueEvaluator(DeadlineFlowModel model, Deadli
             case IConditionalOperation conditional:
                 return Evaluate(conditional.WhenTrue).Join(Evaluate(conditional.WhenFalse));
             case ICoalesceOperation coalesce:
-                return Evaluate(coalesce.Value).WithoutAbsent().Join(Evaluate(coalesce.WhenNull));
+                return EvaluateCoalesce(coalesce.Value, coalesce.WhenNull);
             case ICoalesceAssignmentOperation coalesced:
-                return Evaluate(coalesced.Target).WithoutAbsent().Join(Evaluate(coalesced.Value));
+                return EvaluateCoalesce(coalesced.Target, coalesced.Value);
             case IAwaitOperation awaited:
                 return Evaluate(awaited.Operation);
             case ISimpleAssignmentOperation assignment:

@@ -13,6 +13,10 @@ internal sealed class ReachingFlowQuery(int position)
     /// <summary>観測した経路の合流</summary>
     private FlowState _observed = new([], false);
 
+    /// <summary>位置に対応する source operation</summary>
+    /// <value>位置以降で最初に始まる operation で、位置が本体の末尾以降なら null</value>
+    internal IOperation? Located => _target;
+
     /// <summary>位置に対応する source operation の選択</summary>
     /// <param name="operation">探索する本体か子の operation</param>
     /// <param name="transfers">同じ走査でラベルの所有者を登録する到達状態</param>

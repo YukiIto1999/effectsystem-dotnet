@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using EffectSystem.Analyzers.Facts.LocalValueFlow;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
@@ -55,11 +56,45 @@ internal sealed partial class RunReachability(DeadlineFlowModel model)
 
     /// <summary>単位が実行時に評価する本体の全 operation</summary>
     /// <param name="unit">対象の単位</param>
-    /// <returns>属性の適用を除いた本体と入れ子の関数の全ての operation</returns>
-    private static IEnumerable<IOperation> ExecutedOperations(DeadlineUnit unit) =>
-        unit
-            .Roots.Where(root => root is not IAttributeOperation)
-            .SelectMany(root => root.DescendantsAndSelf());
+    /// <returns>属性の適用と、左辺が null でないと証明できる <c>??</c> と合体代入の評価されない右辺を除いた、本体と入れ子の関数の全ての operation</returns>
+    /// <remarks>評価されない右辺だけを除き、他の入れ子の関数は全て実行される扱いを保つ走査</remarks>
+    private static IEnumerable<IOperation> ExecutedOperations(DeadlineUnit unit)
+    {
+        var pending = new Stack<IOperation>(unit.Roots);
+        while (pending.Count > 0)
+        {
+            var operation = pending.Pop();
+            if (operation is IAttributeOperation)
+                continue;
+            yield return operation;
+            var unevaluated = UnevaluatedRightSide(operation);
+            var children = operation.ChildOperations.GetEnumerator();
+            while (children.MoveNext())
+            {
+                var child = children.Current;
+                if (!ReferenceEquals(child, unevaluated))
+                    pending.Push(child);
+            }
+        }
+    }
+
+    /// <summary>operation の左辺が null でないと証明できるために評価されない右辺</summary>
+    /// <param name="operation">調べる operation</param>
+    /// <returns><c>??</c> か合体代入の左辺か代入先が null でないと共有の null の有無の証明で決まるなら右辺で、他は null</returns>
+    private static IOperation? UnevaluatedRightSide(IOperation operation) =>
+        operation switch
+        {
+            ICoalesceOperation coalesce when IsPresent(coalesce.Value) => coalesce.WhenNull,
+            ICoalesceAssignmentOperation coalesced when IsPresent(coalesced.Target) =>
+                coalesced.Value,
+            _ => null,
+        };
+
+    /// <summary>左辺か代入先が評価の直前に null でないと証明できる判定</summary>
+    /// <param name="existing">null でなければ残る左辺か合体代入の代入先</param>
+    /// <returns>全ての書込みを位置で追えて到達する全ての定義値が null でないと共有の証明で決まる場合に true</returns>
+    private static bool IsPresent(IOperation existing) =>
+        ReachingDefinitions.NullStateOf(existing) == NullState.Present;
 
     /// <summary>operation が暗黙の呼出しを含めて Run へ到達しないことの判定</summary>
     /// <param name="operation">判定する operation</param>
