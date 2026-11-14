@@ -6,7 +6,7 @@ namespace EffectSystem.Analyzers.Facts.LocalValueFlow;
 
 /// <summary>定義値の式の形と確認済みの区別から決める null の有無の証明</summary>
 /// <remarks>
-/// null か null でないかを式の形か、合体代入が代入先の null でないことを確かめた経路の記録から証明できた場合だけ決める規則
+/// null か null でないかを式の形か、合体代入が代入先の null でないことを確かめた経路の記録か、呼出し側が確かめた開始時の値から証明できた場合だけ決める規則
 /// 変数の参照は、共有の問合せが参照の位置で証明できた場合だけ決め、問合せが無ければ型だけから決める規則
 /// nullable の注釈と呼出しの戻り値は証明に使わない規則
 /// </remarks>
@@ -16,7 +16,7 @@ internal static class ValueNullness
     /// <param name="values">変数へ到達する定義値</param>
     /// <param name="incoming">呼出し時の値の状態</param>
     /// <param name="oracle">定義値が参照する変数の null の有無を問い合わせる共有の問合せで、式の形だけから決めるなら null</param>
-    /// <returns>null かもしれない呼出し時の値が届かず、全ての定義値と null でないと確かめた呼出し時の値が同じ状態と証明できた場合だけその状態で、他は決められない状態</returns>
+    /// <returns>null かもしれない呼出し時の値が届かず、全ての定義値と確認済みの呼出し時の値が同じ状態と証明できた場合だけその状態で、他は決められない状態</returns>
     internal static NullState Of(
         IReadOnlyList<ReachingDefinition> values,
         IncomingState incoming,
@@ -25,10 +25,21 @@ internal static class ValueNullness
         incoming switch
         {
             IncomingState.Unfiltered => NullState.Unknown,
-            IncomingState.Present => values.Count == 0
-                ? NullState.Present
-                : Combine(ClassifyAll(values, oracle), NullState.Present),
-            _ => ClassifyAll(values, oracle),
+            IncomingState.None => ClassifyAll(values, oracle),
+            _ => values.Count == 0
+                ? OfIncoming(incoming)
+                : Combine(ClassifyAll(values, oracle), OfIncoming(incoming)),
+        };
+
+    /// <summary>確認済みの呼出し時の値の null の有無</summary>
+    /// <param name="incoming">届く呼出し時の値の状態</param>
+    /// <returns>null でないと確かめた状態なら null でない状態で、null と確かめた状態なら null の状態で、他は決められない状態</returns>
+    private static NullState OfIncoming(IncomingState incoming) =>
+        incoming switch
+        {
+            IncomingState.Present => NullState.Present,
+            IncomingState.Null => NullState.Null,
+            _ => NullState.Unknown,
         };
 
     /// <summary>代入先が null でなかった経路に残る定義値</summary>

@@ -12,6 +12,7 @@ namespace EffectSystem.Analyzers.Facts.LocalValueFlow;
 /// 求めている最中の変数と位置への再入は解析の循環として決められない状態を返す規則
 /// 決められない状態は右辺を評価し得る経路を残すので、循環を打ち切った答えを保っても確実さを増やさない規則
 /// 引数の開始状態は問合せの起点の変数も解析が辿る他の変数も同じ問合せから決める規則
+/// 本体と入れ子の関数のどこでも書き換えられない引数は、読む位置に依らず呼出し時の値の開始状態だけで決める規則
 /// </remarks>
 internal sealed class ReachingNullOracle(IOperation root, IParameterEntries? entries = null)
 {
@@ -73,9 +74,22 @@ internal sealed class ReachingNullOracle(IOperation root, IParameterEntries? ent
     /// <summary>変数と位置の答えの計算</summary>
     /// <param name="variable">調べるローカル変数か引数</param>
     /// <param name="position">値を観測する構文位置</param>
-    /// <returns>本体の解析の結果から証明した null の有無</returns>
+    /// <returns>書き換えられない引数なら開始状態から、他は本体の解析の結果から証明した null の有無</returns>
+    /// <remarks>書き換えられない引数は、読む位置が捕捉する関数の中でも呼出し時の値を持つので、位置の解析を経ずに開始状態だけで決める規則</remarks>
     private NullState Compute(ISymbol variable, int position)
     {
+        if (
+            variable is IParameterSymbol parameter
+            && VariableWriteIndex.IsUnwritten(root, parameter)
+        )
+        {
+            return ValueNullness.Of(
+                [],
+                entries?.EntryOf(parameter) ?? IncomingState.Unfiltered,
+                null
+            );
+        }
+
         _active.Add((variable, position));
         try
         {

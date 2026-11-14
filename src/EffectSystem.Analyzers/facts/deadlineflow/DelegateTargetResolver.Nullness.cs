@@ -21,10 +21,8 @@ internal sealed partial class DelegateTargetResolver
         var inner = ValueNullness.Unconverted(value);
         switch (inner)
         {
-            case ILocalReferenceOperation:
+            case ILocalReferenceOperation or IParameterReferenceOperation:
                 return ReachingDefinitions.NullStateOf(inner, EntriesOf(frame));
-            case IParameterReferenceOperation parameter:
-                return NullStateOfParameter(parameter, frame);
             case ICoalesceOperation coalesce:
                 return NullStateOfCoalesce(coalesce.Value, coalesce.WhenNull, frame);
             case ICoalesceAssignmentOperation assigned:
@@ -41,26 +39,6 @@ internal sealed partial class DelegateTargetResolver
             default:
                 return ValueNullness.Classify(inner);
         }
-    }
-
-    /// <summary>引数の参照が評価の直前に null か null でないかの判定</summary>
-    /// <param name="reference">引数の参照</param>
-    /// <param name="frame">参照を含む本体の呼出し文脈で最上位の式なら null</param>
-    /// <returns>到達する定義値と束縛した実引数から証明できた状態で、本体が引数へ書込まず別名でもなければ位置を追えなくても実引数の状態</returns>
-    private NullState NullStateOfParameter(
-        IParameterReferenceOperation reference,
-        DelegateFrame? frame
-    )
-    {
-        var parameter = reference.Parameter;
-        var state = ReachingDefinitions.NullStateOf(reference, EntriesOf(frame));
-        if (state != NullState.Unknown || VariableWriteIndex.IsAlias(parameter))
-            return state;
-
-        var root = DeadlineOperationFacts.Topmost(reference);
-        return VariableWriteIndex.Of(root, parameter).Items.Count == 0
-            ? BoundNullState(parameter, frame)
-            : state;
     }
 
     /// <summary><c>??</c> か合体代入の結果が null か null でないかの判定</summary>
@@ -125,7 +103,7 @@ internal sealed partial class DelegateTargetResolver
             ? NullStateIn(binding.Argument.Value, binding.Scope.Caller)
             : NullState.Unknown;
 
-    /// <summary>呼出し文脈が引数へ束縛した実引数が null でないと証明できるかで決める引数の呼出し時の値の開始状態</summary>
+    /// <summary>呼出し文脈が引数へ束縛した実引数の null の有無で決める引数の呼出し時の値の開始状態</summary>
     /// <param name="resolver">束縛した実引数の null の有無を調べる解決器</param>
     /// <param name="frame">本体の呼出し文脈</param>
     private sealed class FrameEntries(DelegateTargetResolver resolver, DelegateFrame frame)
@@ -133,9 +111,13 @@ internal sealed partial class DelegateTargetResolver
     {
         /// <inheritdoc />
         public IncomingState EntryOf(IParameterSymbol parameter) =>
-            !VariableWriteIndex.IsAlias(parameter)
-            && resolver.BoundNullState(parameter, frame) == NullState.Present
-                ? IncomingState.Present
-                : IncomingState.Unfiltered;
+            VariableWriteIndex.IsAlias(parameter)
+                ? IncomingState.Unfiltered
+                : resolver.BoundNullState(parameter, frame) switch
+                {
+                    NullState.Present => IncomingState.Present,
+                    NullState.Null => IncomingState.Null,
+                    _ => IncomingState.Unfiltered,
+                };
     }
 }

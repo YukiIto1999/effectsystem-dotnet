@@ -36,7 +36,7 @@ internal sealed class ReachingLocalValueAnalysis(
     internal ReachingControlTransfers Transfers { get; } = new();
 
     /// <summary>本体の開始状態</summary>
-    /// <returns>引数だけが呼出し時の値を持ち、その値の null の有無は呼出し側が確かめた場合だけ非 null と確かめた状態で、他は未確認の状態</returns>
+    /// <returns>引数だけが呼出し時の値を持ち、その値の null の有無は呼出し側が確かめた場合だけ null か非 null と確かめた状態で、他は未確認の状態</returns>
     internal FlowState StartState() =>
         new(
             [],

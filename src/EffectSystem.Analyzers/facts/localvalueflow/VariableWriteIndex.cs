@@ -36,6 +36,13 @@ internal static partial class VariableWriteIndex
             is ILocalSymbol { RefKind: not RefKind.None }
                 or IParameterSymbol { RefKind: not RefKind.None };
 
+    /// <summary>引数が本体と入れ子の関数のどこでも書き換えられず、呼出し時の値のままである判定</summary>
+    /// <param name="root">引数を含む本体の起点</param>
+    /// <param name="parameter">調べる引数</param>
+    /// <returns>別名でなく、入れ子の関数からの書込みと参照渡しを含めて書込みが無ければ、読む位置にも捕捉する関数にも依らず呼出し時の値を持つので true</returns>
+    internal static bool IsUnwritten(IOperation root, IParameterSymbol parameter) =>
+        !IsAlias(parameter) && Of(root, parameter).Items.Count == 0;
+
     /// <summary>一つの本体を一度だけ走査して書込みを集める作業状態</summary>
     private sealed partial class RootScanner : OperationWalker
     {

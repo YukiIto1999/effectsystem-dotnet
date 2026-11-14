@@ -37,9 +37,14 @@ internal static class FlowStateMerger
     /// <summary>二つの経路の本体開始時の値の状態の合流</summary>
     /// <param name="first">先行する経路の状態</param>
     /// <param name="second">後続する経路の状態</param>
-    /// <returns>どちらかの経路で null かもしれない開始時の値が届けば未確認で、届く経路が全て null でないと確かめた後なら確認済みで、届かなければ届かない状態</returns>
-    internal static IncomingState Join(IncomingState first, IncomingState second) =>
-        first > second ? first : second;
+    /// <returns>同じ状態ならその状態で、どちらかが届かなければ他方の状態で、届く状態が異なれば null かもしれない未確認の状態</returns>
+    internal static IncomingState Join(IncomingState first, IncomingState second)
+    {
+        if (first == second || second == IncomingState.None)
+            return first;
+
+        return first == IncomingState.None ? second : IncomingState.Unfiltered;
+    }
 
     /// <summary>先行する状態へ合流した結果が先行する状態から広がらなかったかの判定</summary>
     /// <param name="previous">合流で先行した状態</param>
