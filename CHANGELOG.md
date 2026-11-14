@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Returned callbacks retain proven-null and proven-present actual arguments through flow-tracked local copies, forwarding helpers, source factories, and closure-creation bindings. A copied, unwritten captured parameter retains the call-time condition. A known-null argument selects the right operand's state changes, including writes to other locals, without an impossible skipped-assignment path.
 - Loop references now use the shared reaching-definition analysis instead of merging every write in the enclosing body. A value reinitialized within each iteration no longer inherits a later write, while values carried across iterations remain tracked. Untracked writes and cross-function flows retain conservative handling.
 - Reaching values now follow compiler-inserted disposal when `using` or `foreach` exits through `break`, `return`, or `goto`, including an inner `finally` and an outer disposal exception. Indexed array, string, and core-library span loops do not invent disposal paths. Iterator suspension retains both resumption and disposal paths.
+- Declared the documented two-minute `verify` and fifteen-minute `verify-push` budgets in `verification-budget.json`, allowing the global pre-push hook to run the repository's verification entrypoint.
 
 ## [0.2.0] - 2026-08-25
 
