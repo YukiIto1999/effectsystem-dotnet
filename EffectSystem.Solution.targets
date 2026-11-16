@@ -1,0 +1,41 @@
+<Project>
+  <!--
+    EffectSystem.Analysis.props と TypeModeling.Analysis.props の取り込みが届かない C# project を、solution の build の失敗にする。
+    Directory.Build.props の取り込みは、ImportDirectoryBuildProps を false にした project や、
+    親を import しない入れ子の Directory.Build.props の下の project には届かず、その project 自身は何も検出できない。
+    solution の root の Directory.Solution.targets から、この checkout の EffectSystem.Solution.targets を import する。
+
+      <Project>
+        <Import Project="../effectsystem-dotnet/EffectSystem.Solution.targets" />
+      </Project>
+
+    TypeModeling の solution の検査は、隣の checkout からこの file が取り込む。別に import しない。
+    solution の build は、全ての project を build する前に、各 C# project が EffectSystemAnalysisState の target を持つかを確かめる。
+    この target は EffectSystem.Analysis.props だけが定義するので、無い project は取り込みが届いていない。
+    solution に載せず、載っている project が ProjectReference で参照して推移的に build される project も、同じ target で確かめる。
+    取り込みが届いた project の target が、参照先を同じ target でたどるので、届いていない project は、solution に載っていても参照されるだけでも挙げる。
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)../typemodeling-dotnet/TypeModeling.Solution.targets" />
+
+  <Target Name="RequireEffectSystemAnalysisReach" BeforeTargets="Build;Rebuild">
+    <ItemGroup>
+      <_EffectSystemSolutionProject Include="@(ProjectReference->'%(FullPath)')" Condition="'%(Extension)' == '.csproj'" />
+    </ItemGroup>
+    <MSBuild Projects="@(_EffectSystemSolutionProject)"
+             Targets="EffectSystemAnalysisState"
+             SkipNonexistentTargets="true">
+      <Output TaskParameter="TargetOutputs" ItemName="_EffectSystemProjectState" />
+    </MSBuild>
+    <ItemGroup>
+      <_EffectSystemReachedProject Include="@(_EffectSystemProjectState->WithMetadataValue('Reached', 'true')->'%(FullPath)')" />
+      <_EffectSystemUnreachedProject Include="@(_EffectSystemSolutionProject)" Exclude="@(_EffectSystemReachedProject)" />
+      <_EffectSystemUnreachedReference Include="@(_EffectSystemProjectState->WithMetadataValue('Reached', 'false'))" />
+    </ItemGroup>
+    <Error Code="EFFSYS203"
+           Condition="'@(_EffectSystemUnreachedProject)' != ''"
+           Text="EffectSystem.Analysis.props が届いていない project がある: @(_EffectSystemUnreachedProject, ', ')。ImportDirectoryBuildProps を false にせず、親を import しない Directory.Build.props の下に置かない。" />
+    <Error Code="EFFSYS203"
+           Condition="'@(_EffectSystemUnreachedReference)' != ''"
+           Text="solution の project が ProjectReference で参照する project に、EffectSystem.Analysis.props が届いていない: @(_EffectSystemUnreachedReference->'%(FullPath)(参照元 %(ReferencedBy))', ', ')。参照される project も、ImportDirectoryBuildProps を false にせず、親を import しない Directory.Build.props の下に置かない。" />
+  </Target>
+</Project>

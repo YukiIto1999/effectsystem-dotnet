@@ -7,9 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `EffectSystem.Analysis.props` attaches `EffectSystem.Analyzers` and `TypeModeling.Analyzers` to every C# project with one import from the consumer's `Directory.Build.props`, so a project no longer declares an analyzer reference of its own. It imports `TypeModeling.Analysis.props` from the adjacent `typemodeling-dotnet` checkout. The build fails with EFFSYS201 when the analyzer project is missing from the checkout and with EFFSYS202 when the analyzer is not among the project's analyzers; the TypeModeling props fail it with TYPMOD202 when `RunAnalyzers` or `RunAnalyzersDuringBuild` stops the analyzers.
+- EFFSYS016 reports a setting that lowers or hides an EffectSystem diagnostic: a lower severity in `.editorconfig` or a global config, `NoWarn`, an unrestored `#pragma warning disable`, and an assembly-wide `SuppressMessage`. It is `NotConfigurable`, so `NoWarn`, `.editorconfig`, a ruleset, and `#pragma` cannot suppress it.
+- `EffectSystem.Solution.targets` fails a solution build with EFFSYS203 before it builds anything, and names every C# project that `EffectSystem.Analysis.props` does not reach: a project of the solution that sets `ImportDirectoryBuildProps` to `false`, a project under a nested `Directory.Build.props` that does not import its parent, and every project when `ImportDirectoryBuildProps=false` is a global property. The check starts at the C# projects that the solution lists and follows their `ProjectReference` items, in each target framework that a project builds, through every project that the props reach, so a project that the solution does not list but that a listed project references, directly or through other projects, is checked too, and the error names it with the project that references it. A reference that only attaches an analyzer (`OutputItemType="Analyzer"`) is not followed, and neither is a project of the adjacent TypeModeling checkout, which the TypeModeling props reach. It imports `TypeModeling.Solution.targets` from the adjacent checkout, which fails the same projects with TYPMOD204. The solution imports it from a `Directory.Solution.targets`. A build of a single `.csproj` and a project that no listed project references are not checked.
+- `EffectSystem.Analysis.Tests` builds repositories that import the props with each weakening in turn, and checks that the build fails with the diagnostic or error above. It runs in `verify-push` and `verify-full`.
+
 ### Changed
 
 - The `verify` and `verify-push` time budgets are declared in `tiergate.json` at the repository root. The declaration file was renamed and its keys are unchanged.
+
+### Removed
+
+- The runtime analyzer attachment check is removed from `EffectSystem.Testing`: `EffectUsageDetector` in `EffectSystem.Testing.Attach`, with its tests. It was a detector for the attachment engine of `TypeModeling.Testing`, which no longer exists. A missing, stopped, or weakened analyzer is now a build error from `EffectSystem.Analysis.props`, `TypeModeling.Analysis.props`, EFFSYS016, and TYPMOD022. The closure and ledger checks are unchanged.
+
+### Migration
+
+1. Import `EffectSystem.Analysis.props` once from the `Directory.Build.props` that covers every project of the repository. It imports `TypeModeling.Analysis.props`, so do not import that file as well.
+2. Remove the `EffectSystem.Analyzers` and `TypeModeling.Analyzers` `ProjectReference` items (`OutputItemType="Analyzer"`) from every project. Keep the `ProjectReference` to the runtime libraries.
+3. Delete the test that calls `AnalyzerAttachmentConformance.ViolationsAsync` with `EffectUsageDetector`, with its requirement and its list of expected projects.
+4. Build once, and build each configuration that you ship: the build judges the configuration it builds. Fix an EFFSYS201, EFFSYS202, EFFSYS016, TYPMOD201, TYPMOD202, TYPMOD203, or TYPMOD022 error by removing the cause it names.
+5. A project that opts out of `Directory.Build.props` or has a nested `Directory.Build.props` that does not import its parent is not reached by the import. Add a `Directory.Solution.targets` that imports `EffectSystem.Solution.targets` so that the solution build fails with EFFSYS203 (TYPMOD204 for TypeModeling) for such a project.
 
 ## [0.3.0] - 2026-11-14
 

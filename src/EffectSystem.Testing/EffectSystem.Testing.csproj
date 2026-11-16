@@ -10,7 +10,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- TypeModeling.Testing が要求する新しい版と同じ版で直接参照する。analyzer は 4.14 のまま -->
+    <!-- scanner が C# 14 以降の構文と生成 source を compile するため、analyzer の 4.14 でなく新しい版を直接参照する -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.9.0" />
   </ItemGroup>
 

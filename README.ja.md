@@ -13,7 +13,7 @@ EffectSystem は、処理に必要な依存関係、予期される失敗、成�
 - `Effect<TRequirements, TFailure, TValue>` は、依存関係・予期される失敗・成功値をすべて型引数に持つ処理の記述。組み立ててからアプリケーションの起動箇所で実行するため、依存と失敗の扱いをメソッドの型から確認できる
 - `EffectRuntime` は実行機。失敗・予期しない例外・キャンセルは `EffectExit` の別の終了状態で、`TFailure` に例外やキャンセルを混ぜる必要がない
 - Roslyn Analyzer は、時刻や I/O の直接利用、依存関係の迂回、実行箇所など、型だけでは表せない規則を build 時に検査する
-- `EffectSystem.Testing` は、コンパイル済み参照、ソリューション全体の型階層、Analyzer 参照の欠落という Analyzer に見えない範囲を architecture test で検査する
+- `EffectSystem.Testing` は、コンパイル済み参照とソリューション全体の型階層という Analyzer に見えない範囲を architecture test で検査する
 
 ## 動作要件と配布
 
@@ -24,21 +24,55 @@ registry には公開せず、利用側リポジトリと同一 workspace にリ
 
 ## 取り込み
 
-利用する project からランタイムと二つの Analyzer を参照する。相対パスは配置に合わせて変更する。
+repository の全ての project を覆う `Directory.Build.props` から、analysis props を 1 か所で import する。相対パスは配置に合わせて変更する。
+
+```xml
+<Project>
+  <Import Project="../effectsystem-dotnet/EffectSystem.Analysis.props" />
+</Project>
+```
+
+この import は、その `Directory.Build.props` の下にある全ての C# project に `EffectSystem.Analyzers` と `TypeModeling.Analyzers` を届けるので、project ごとに Analyzer への参照を書かない。
+`EffectSystem.Analysis.props` は、隣の `typemodeling-dotnet` checkout から `TypeModeling.Analysis.props` を取り込む。別に import しない。
+`Effect` を使う project は、ランタイムを従来どおり参照する。
 
 ```xml
 <ItemGroup>
   <ProjectReference Include="../effectsystem-dotnet/src/EffectSystem/EffectSystem.csproj" />
-  <ProjectReference Include="../effectsystem-dotnet/src/EffectSystem.Analyzers/EffectSystem.Analyzers.csproj"
-                    OutputItemType="Analyzer"
-                    ReferenceOutputAssembly="false" />
-  <ProjectReference Include="../typemodeling-dotnet/src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj"
-                    OutputItemType="Analyzer"
-                    ReferenceOutputAssembly="false" />
 </ItemGroup>
 ```
 
-`EffectSystem.Analyzers` は Effect の利用規則を、`TypeModeling.Analyzers` は `EffectExit` などの閉じた型階層への網羅的な `switch` を検査する。`Effect` を使うすべての project に両方を指定する。
+`EffectSystem.Analyzers` は Effect の利用規則を、`TypeModeling.Analyzers` は `EffectExit` などの閉じた型階層への網羅的な `switch` を検査する。
+analysis が欠けるか弱められると、build は error で失敗する。
+
+| ID | 原因 |
+|---|---|
+| EFFSYS201 | `EffectSystem.Analyzers` の project が checkout に無い |
+| EFFSYS202 | `EffectSystem.Analyzers` が project の Analyzer に含まれない。たとえば `ProjectReference` や `Analyzer` の item を外している |
+| EFFSYS016 | EffectSystem の診断の重大度を下げる設定や、診断を抑止する設定がある |
+| EFFSYS203 | solution の C# project か、solution の project が参照する C# project が `EffectSystem.Analysis.props` を取り込んでいない(下の説明) |
+| TYPMOD201、TYPMOD202、TYPMOD203、TYPMOD204、TYPMOD022 | TypeModeling についての同じ条件。`RunAnalyzers=false` を含む |
+
+EFFSYS016 は、`.editorconfig` や global config で重大度を下げる設定、`dotnet_analyzer_diagnostic.severity` と `dotnet_analyzer_diagnostic.category-Effect.severity` を `none`、`silent`、`suggestion` にする設定、`NoWarn`、`restore` しない `#pragma warning disable`、assembly 全体の `SuppressMessage` を報告する。
+この診断は `NotConfigurable` なので、`NoWarn`、`.editorconfig`、ruleset、`#pragma` では抑止できない。
+
+build は、build する構成だけを判定する。`Release` だけにある欠陥は、`Release` を build した時に見つかる。いずれの project の `Release` の build も、`Release` で Analyzer が attach され、止められず、弱められていない場合にだけ通る。出荷する構成は、それぞれ build する。
+
+`Directory.Build.props` を取り込まない project(SDK の props より前か global property で `ImportDirectoryBuildProps` を `false` にしたもの)や、最も近い `Directory.Build.props` が親を import しない project には、この import が届かず、その project 自身は検出できない。
+solution の build で検出するには、solution の隣に `Directory.Solution.targets` を置いて、solution の検査を import する。この検査は、隣の checkout の TypeModeling の solution の検査も取り込むので、そちらは別に import しない。
+
+```xml
+<Project>
+  <Import Project="../effectsystem-dotnet/EffectSystem.Solution.targets" />
+</Project>
+```
+
+solution の `dotnet build` は、何かを build する前に、props が届かなかった C# project を挙げて、EFFSYS203(TypeModeling の props には TYPMOD204)で失敗する。
+検査は solution に載っている C# project から始め、取り込みが届いた project の `ProjectReference` を、project が build する target framework ごとにたどる。
+solution に載せていなくても、載っている project が直接または他の project を経て参照する project は検査され、エラーはその project を参照元と合わせて挙げる。
+analyzer だけを届ける参照(`OutputItemType="Analyzer"`)はたどらない。
+隣の `typemodeling-dotnet` の checkout にある project は、利用側の code ではなく、TypeModeling の props が届くので、たどらず、届いていないとも数えない。
+solution でなく単独の `.csproj` を build した場合と、載っている project のどれからも参照されない project は検査されない。
 
 ## 最小例
 
@@ -287,7 +321,7 @@ nullable な `Deadline` の欠如は、由来を持たない値と区別して�
 他の assembly と dynamic な呼出し先で作られる timeout と置換は検査できない。
 build に診断が無いことは、全体の適合の証明ではない。
 
-Analyzer だけでは、参照先ライブラリの実装、ソリューション全体の型階層、Analyzer 参照の欠落を確認できない。
+Analyzer だけでは、参照先ライブラリの実装とソリューション全体の型階層を確認できない。
 architecture test 用 project から `EffectSystem.Testing` を参照し、コンパイル済みコード、ソースコード、ソリューション構造を検査する。
 許可項目は空から始め、確認した項目だけを理由とともに追加する。
 

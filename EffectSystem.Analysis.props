@@ -1,0 +1,85 @@
+<Project InitialTargets="RequireEffectSystemAnalyzerProject">
+  <!--
+    EffectSystem の analyzer と、EffectSystem が使う TypeModeling の analyzer を、
+    利用側の全ての C# project へ 1 か所の取り込みで届ける。
+    利用側の Directory.Build.props から、この checkout の EffectSystem.Analysis.props を import する。
+
+      <Import Project="../effectsystem-dotnet/EffectSystem.Analysis.props" />
+
+    TypeModeling の analysis props は、隣の checkout からこの file が取り込む。別に import しない。
+    取り込みが欠けても、analyzer が止まっても、build は error で失敗する。
+    analyzer の停止は TypeModeling の props が TYPMOD202 にする。
+    診断の重大度を下げる設定、NoWarn、#pragma による抑止は analyzer の EFFSYS016 が error にする。
+  -->
+  <PropertyGroup>
+    <EffectSystemAnalyzerProject>$(MSBuildThisFileDirectory)src/EffectSystem.Analyzers/EffectSystem.Analyzers.csproj</EffectSystemAnalyzerProject>
+    <_EffectSystemAnalysisApplies Condition="'$(MSBuildProjectExtension)' == '.csproj' And '$(MSBuildProjectFullPath)' != '$(EffectSystemAnalyzerProject)'">true</_EffectSystemAnalysisApplies>
+  </PropertyGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)../typemodeling-dotnet/TypeModeling.Analysis.props"
+          Condition="'$(TypeModelingAnalyzerProject)' == ''" />
+
+  <!-- TypeModeling の checkout の root。TypeModeling の analyzer project は、その checkout の src/TypeModeling.Analyzers にある -->
+  <PropertyGroup>
+    <_EffectSystemTypeModelingCheckout Condition="'$(TypeModelingAnalyzerProject)' != ''">$([System.IO.Path]::GetFullPath('$(TypeModelingAnalyzerProject)/../../../'))</_EffectSystemTypeModelingCheckout>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(_EffectSystemAnalysisApplies)' == 'true'">
+    <ProjectReference Include="$(EffectSystemAnalyzerProject)"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all" />
+  </ItemGroup>
+
+  <Target Name="RequireEffectSystemAnalyzerProject">
+    <Error Code="EFFSYS201"
+           Condition="!Exists('$(EffectSystemAnalyzerProject)')"
+           Text="EffectSystem の analyzer project '$(EffectSystemAnalyzerProject)' が無い。EffectSystem の checkout を欠けなく置く。" />
+  </Target>
+
+  <!--
+    solution の build が、この props の取り込みが届いた project と、その project が ProjectReference でたどる project を確かめるための target。EffectSystem.Solution.targets が呼ぶ。
+    この project を Reached=true で返し、ProjectReference の先で取り込みが届いた project を、たどった先まで Reached=true で返す。
+    取り込みが届いていない参照先は、この target を持たないので何も返さない。その project を Reached=false と ReferencedBy で返し、その先はたどらない。
+    複数の framework を build する project は、framework ごとの評価でだけ現れる参照も、framework ごとにたどる。
+    analyzer だけを届ける参照(OutputItemType が Analyzer)は、閉包に入れないので、たどらない。
+    TypeModeling の checkout の project は、TypeModeling 自身の props が届く別の checkout の project なので、たどらず、届いていないとも数えない。
+  -->
+  <Target Name="EffectSystemAnalysisState" Returns="@(_EffectSystemState)">
+    <ItemGroup>
+      <_EffectSystemState Include="$(MSBuildProjectFullPath)" Reached="true" />
+      <_EffectSystemTargetFramework Include="$(TargetFrameworks)" Condition="'$(TargetFramework)' == ''" />
+      <_EffectSystemReference Include="@(ProjectReference->WithMetadataValue('Extension', '.csproj')->WithoutMetadataValue('OutputItemType', 'Analyzer')->'%(FullPath)')" />
+      <_EffectSystemReference Remove="@(_EffectSystemReference)" Condition="'$(_EffectSystemTypeModelingCheckout)' != '' And $([System.String]::new('%(Identity)').StartsWith('$(_EffectSystemTypeModelingCheckout)', System.StringComparison.OrdinalIgnoreCase))" />
+    </ItemGroup>
+    <MSBuild Projects="$(MSBuildProjectFullPath)"
+             Targets="EffectSystemAnalysisState"
+             Properties="TargetFramework=%(_EffectSystemTargetFramework.Identity)"
+             Condition="'@(_EffectSystemTargetFramework)' != ''">
+      <Output TaskParameter="TargetOutputs" ItemName="_EffectSystemState" />
+    </MSBuild>
+    <MSBuild Projects="@(_EffectSystemReference)"
+             Targets="EffectSystemAnalysisState"
+             RemoveProperties="TargetFramework"
+             SkipNonexistentTargets="true"
+             Condition="'@(_EffectSystemReference)' != ''">
+      <Output TaskParameter="TargetOutputs" ItemName="_EffectSystemReferenceState" />
+    </MSBuild>
+    <ItemGroup>
+      <_EffectSystemReachedReference Include="@(_EffectSystemReferenceState->WithMetadataValue('Reached', 'true'))" />
+      <_EffectSystemState Include="@(_EffectSystemReferenceState)" />
+      <_EffectSystemState Include="@(_EffectSystemReference)" Exclude="@(_EffectSystemReachedReference)">
+        <Reached>false</Reached>
+        <ReferencedBy>$(MSBuildProjectFullPath)</ReferencedBy>
+      </_EffectSystemState>
+    </ItemGroup>
+  </Target>
+
+  <Target Name="RequireEffectSystemAnalysis"
+          BeforeTargets="CoreCompile"
+          Condition="'$(_EffectSystemAnalysisApplies)' == 'true'">
+    <Error Code="EFFSYS202"
+           Condition="'@(Analyzer->WithMetadataValue('Filename', 'EffectSystem.Analyzers'))' == ''"
+           Text="EffectSystem の analyzer がこの project に届いていない。ProjectReference や Analyzer を Remove せず、EffectSystem.Analysis.props を import した Directory.Build.props の下に置く。" />
+  </Target>
+</Project>

@@ -7,11 +7,13 @@ let
   ];
   t3Tests = [
     "tests/EffectSystem.Testing.Tests/EffectSystem.Testing.Tests.csproj"
+    "tests/EffectSystem.Analysis.Tests/EffectSystem.Analysis.Tests.csproj"
   ];
 
   # 実行時にリポジトリ自身の solution を読んで検査するテスト project。参照の依存関係に現れない影響を受ける
   repositoryAuditTests = [
     "tests/EffectSystem.Testing.Tests/EffectSystem.Testing.Tests.csproj"
+    "tests/EffectSystem.Analysis.Tests/EffectSystem.Analysis.Tests.csproj"
   ];
 
   # mutation の対象 project と、その振る舞いを固定するテスト project の対
@@ -206,6 +208,8 @@ in
     dotnet tests/EffectSystem.Testing.Tests/bin/Debug/net10.0/EffectSystem.Testing.Tests.dll \
       --no-ansi --disable-logo --no-progress \
       --treenode-filter '/*/EffectSystem.Testing.Tests/SelfAuditTests/*'
+    dotnet tests/EffectSystem.Analysis.Tests/bin/Debug/net10.0/EffectSystem.Analysis.Tests.dll \
+      --no-ansi --disable-logo --no-progress
   '';
 
   # 変更した行の mutation 分析。未検出数と終了状態を保存し、受入検証とは分離する

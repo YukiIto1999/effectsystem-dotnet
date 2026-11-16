@@ -13,7 +13,7 @@ In plain C#, a method signature does not show which dependencies it reaches, whi
 - `Effect<TRequirements, TFailure, TValue>` — a description of work whose dependencies, expected failures, and success value are all type parameters. It is assembled first and executed at the application's entry point, so dependencies and failure handling are visible from the method type.
 - `EffectRuntime` — the executor. Failure, unexpected exception, and cancellation are separate exit states of `EffectExit`, so `TFailure` never has to mix in exceptions or cancellation.
 - Roslyn analyzers — build-time checks for rules that types alone cannot express: direct use of time or I/O, dependency bypasses, and execution sites.
-- `EffectSystem.Testing` — architecture tests for what analyzers cannot see: compiled references, the solution-wide type hierarchy, and missing analyzer attachments.
+- `EffectSystem.Testing` — architecture tests for what analyzers cannot see: compiled references and the solution-wide type hierarchy.
 
 ## Requirements and distribution
 
@@ -22,21 +22,55 @@ Use TypeModeling `v0.3.0` in the adjacent `typemodeling-dotnet` checkout.
 
 ## Installation
 
-Reference the runtime and both analyzers from the consuming project, adjusting the relative paths to your layout:
+Import the analysis props once, from the `Directory.Build.props` that covers every project of the repository, adjusting the relative path to your layout:
+
+```xml
+<Project>
+  <Import Project="../effectsystem-dotnet/EffectSystem.Analysis.props" />
+</Project>
+```
+
+The import attaches `EffectSystem.Analyzers` and `TypeModeling.Analyzers` to every C# project under that `Directory.Build.props`, so no project declares an analyzer reference of its own.
+`EffectSystem.Analysis.props` imports `TypeModeling.Analysis.props` from the adjacent `typemodeling-dotnet` checkout; do not import it again.
+A project that uses `Effect` references the runtime as usual:
 
 ```xml
 <ItemGroup>
   <ProjectReference Include="../effectsystem-dotnet/src/EffectSystem/EffectSystem.csproj" />
-  <ProjectReference Include="../effectsystem-dotnet/src/EffectSystem.Analyzers/EffectSystem.Analyzers.csproj"
-                    OutputItemType="Analyzer"
-                    ReferenceOutputAssembly="false" />
-  <ProjectReference Include="../typemodeling-dotnet/src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj"
-                    OutputItemType="Analyzer"
-                    ReferenceOutputAssembly="false" />
 </ItemGroup>
 ```
 
-`EffectSystem.Analyzers` checks the usage rules of `Effect`. `TypeModeling.Analyzers` checks exhaustive `switch` over closed hierarchies such as `EffectExit`. Attach both to every project that uses `Effect`.
+`EffectSystem.Analyzers` checks the usage rules of `Effect`. `TypeModeling.Analyzers` checks exhaustive `switch` over closed hierarchies such as `EffectExit`.
+The build fails with an error when the analysis is missing or weakened:
+
+| ID | Cause |
+|---|---|
+| EFFSYS201 | The `EffectSystem.Analyzers` project is not in the checkout |
+| EFFSYS202 | `EffectSystem.Analyzers` is not among the project's analyzers, for example because a `ProjectReference` or an `Analyzer` item was removed |
+| EFFSYS016 | A setting lowers the severity of an EffectSystem diagnostic or suppresses it |
+| EFFSYS203 | A C# project of the solution, or a C# project that a project of the solution references, does not import `EffectSystem.Analysis.props` (see below) |
+| TYPMOD201, TYPMOD202, TYPMOD203, TYPMOD204, TYPMOD022 | The same conditions for TypeModeling, including `RunAnalyzers=false` |
+
+EFFSYS016 reports a lower severity in an `.editorconfig` or a global config, `dotnet_analyzer_diagnostic.severity` or `dotnet_analyzer_diagnostic.category-Effect.severity` set to `none`, `silent`, or `suggestion`, `NoWarn`, an unrestored `#pragma warning disable`, and an assembly-wide `SuppressMessage`.
+It is `NotConfigurable`, so `NoWarn`, `.editorconfig`, a ruleset, and `#pragma` cannot suppress it.
+
+The build judges the configuration it builds. A defect that exists only in `Release` is found when `Release` is built, and a `Release` build of any project passes these checks only if the analyzers are attached and not stopped or weakened in `Release`. Build each configuration that you ship.
+
+A project that opts out of `Directory.Build.props` (`ImportDirectoryBuildProps` set to `false` before the SDK props or as a global property), or whose nearest `Directory.Build.props` does not import its parent, is not reached by the import, and the project itself cannot detect that.
+To make the solution build detect it, add a `Directory.Solution.targets` next to the solution that imports the solution check; it also imports the TypeModeling solution check from the adjacent checkout, so do not import that one as well:
+
+```xml
+<Project>
+  <Import Project="../effectsystem-dotnet/EffectSystem.Solution.targets" />
+</Project>
+```
+
+Before it builds anything, `dotnet build` of the solution fails with EFFSYS203 (TYPMOD204 for the TypeModeling props) and names each C# project that the props did not reach.
+The check starts at the C# projects that the solution lists and follows their `ProjectReference` items, in each target framework that a project builds, through every project that the props reach.
+A project that the solution does not list but that a listed project references, directly or through other projects, is therefore checked too, and the error names it with the project that references it.
+A reference that only attaches an analyzer (`OutputItemType="Analyzer"`) is not followed.
+A project of the adjacent `typemodeling-dotnet` checkout is neither followed nor counted as unreached, because it is not your code and the TypeModeling props reach it.
+A build of a single `.csproj` instead of the solution is not checked, and neither is a project that no listed project references.
 
 ## Minimal example
 
@@ -235,7 +269,7 @@ A local reinitialized on each iteration does not inherit a later write from the 
 Exits from `using` and `foreach` preserve the state at compiler-inserted disposal, after any inner `finally`; disposal exceptions reach enclosing handlers rather than the body's handlers. Iterator suspension retains both resumption and disposal paths.
 Both rules follow only source in the same compilation and signed framework timeout surfaces. Timeouts and replacements created inside other assemblies or behind dynamic dispatch are not seen, so a clean build is not proof of whole-program conformance.
 
-Analyzers alone cannot verify referenced-library implementations, the solution-wide type hierarchy, or missing analyzer attachments. Reference `EffectSystem.Testing` from an architecture-test project to check compiled code, source code, and solution structure. Start the allow lists empty and add only reviewed items, each with a reason.
+Analyzers alone cannot verify referenced-library implementations or the solution-wide type hierarchy. Reference `EffectSystem.Testing` from an architecture-test project to check compiled code, source code, and solution structure. Start the allow lists empty and add only reviewed items, each with a reason.
 
 ## Development
 
