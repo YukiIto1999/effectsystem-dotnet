@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - The `verify` and `verify-push` time budgets are declared in `tiergate.json` at the repository root. The declaration file was renamed and its keys are unchanged.
+- The adjacent `typemodeling-dotnet` checkout must be TypeModeling `v0.4.0`, because `EffectSystem.Analysis.props` and `EffectSystem.Solution.targets` import its `TypeModeling.Analysis.props` and `TypeModeling.Solution.targets`, which TypeModeling `v0.3.0` does not have. TypeModeling `v0.4.0` also makes TYPMOD204 follow the references that EFFSYS203 follows, and lets the closure check read a project that contract-generator emits.
 
 ### Removed
 
