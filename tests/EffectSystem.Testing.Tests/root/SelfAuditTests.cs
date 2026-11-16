@@ -1,10 +1,8 @@
 using System.Diagnostics;
 
-using EffectSystem.Testing.Attach;
 using EffectSystem.Testing.Policies;
 using System.Runtime.CompilerServices;
 using TUnit.Core;
-using TypeModeling.Testing.Attach;
 using TypeModeling.Testing.Closure;
 
 namespace EffectSystem.Testing.Tests;
@@ -13,34 +11,6 @@ namespace EffectSystem.Testing.Tests;
 [NotInParallel]
 public sealed partial class SelfAuditTests
 {
-    /// <summary>Effect 使用 project と自 analyzer attachment の適合</summary>
-    [Test]
-    public async Task Effect_using_projects_attach_the_effect_system_analyzer()
-    {
-        var repoRoot = RepoRoot();
-        var violations = await AnalyzerAttachmentConformance.ViolationsAsync(
-            repoRoot,
-            new AnalyzerAttachmentRequirement(
-                "src/EffectSystem.Analyzers/EffectSystem.Analyzers.csproj",
-                new HashSet<string>(StringComparer.Ordinal),
-                new HashSet<string>(StringComparer.Ordinal) { "EFFSYS" },
-                new HashSet<string>(StringComparer.Ordinal)
-                {
-                    "src/EffectSystem/EffectSystem.csproj",
-                    "tests/EffectSystem.Testing.Tests/EffectSystem.Testing.Tests.csproj",
-                    "tests/EffectSystem.Tests/EffectSystem.Tests.csproj",
-                },
-                new HashSet<string>(StringComparer.Ordinal)
-                {
-                    "Effect",
-                    "Effect.EarlyWarning",
-                }),
-            new EffectUsageDetector(),
-            CancellationToken.None);
-
-        RequireNoViolations("Effect 使用 project の analyzer attachment", violations);
-    }
-
     /// <summary>EffectSystem solution の閉じた階層規約と純粋方針 contract 閉包の適合</summary>
     [Test]
     public async Task EffectSystem_solution_conforms_to_the_closed_hierarchy_and_pure_policy_contract_closure()

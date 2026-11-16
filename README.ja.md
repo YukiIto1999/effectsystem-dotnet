@@ -24,21 +24,39 @@ registry には公開せず、利用側リポジトリと同一 workspace にリ
 
 ## 取り込み
 
-利用する project からランタイムと二つの Analyzer を参照する。相対パスは配置に合わせて変更する。
+repository の全ての project を覆う `Directory.Build.props` から、analysis props を 1 か所で import する。相対パスは配置に合わせて変更する。
+
+```xml
+<Project>
+  <Import Project="../effectsystem-dotnet/EffectSystem.Analysis.props" />
+</Project>
+```
+
+この import は、その `Directory.Build.props` の下にある全ての C# project に `EffectSystem.Analyzers` と `TypeModeling.Analyzers` を届けるので、project ごとに Analyzer への参照を書かない。
+`EffectSystem.Analysis.props` は、隣の `typemodeling-dotnet` checkout から `TypeModeling.Analysis.props` を取り込む。別に import しない。
+`Effect` を使う project は、ランタイムを従来どおり参照する。
 
 ```xml
 <ItemGroup>
   <ProjectReference Include="../effectsystem-dotnet/src/EffectSystem/EffectSystem.csproj" />
-  <ProjectReference Include="../effectsystem-dotnet/src/EffectSystem.Analyzers/EffectSystem.Analyzers.csproj"
-                    OutputItemType="Analyzer"
-                    ReferenceOutputAssembly="false" />
-  <ProjectReference Include="../typemodeling-dotnet/src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj"
-                    OutputItemType="Analyzer"
-                    ReferenceOutputAssembly="false" />
 </ItemGroup>
 ```
 
-`EffectSystem.Analyzers` は Effect の利用規則を、`TypeModeling.Analyzers` は `EffectExit` などの閉じた型階層への網羅的な `switch` を検査する。`Effect` を使うすべての project に両方を指定する。
+`EffectSystem.Analyzers` は Effect の利用規則を、`TypeModeling.Analyzers` は `EffectExit` などの閉じた型階層への網羅的な `switch` を検査する。
+analysis が欠けるか弱められると、build は error で失敗する。
+
+| ID | 原因 |
+|---|---|
+| EFFSYS201 | `EffectSystem.Analyzers` の project が checkout に無い |
+| EFFSYS202 | `EffectSystem.Analyzers` が project の Analyzer に含まれない。たとえば `ProjectReference` や `Analyzer` の item を外している |
+| EFFSYS016 | EffectSystem の診断の重大度を下げる設定や、診断を抑止する設定がある |
+| TYPMOD201、TYPMOD202、TYPMOD203、TYPMOD022 | TypeModeling についての同じ条件。`RunAnalyzers=false` を含む |
+
+EFFSYS016 は、`.editorconfig` や global config で重大度を下げる設定、`dotnet_analyzer_diagnostic.severity` と `dotnet_analyzer_diagnostic.category-Effect.severity` を `none`、`silent`、`suggestion` にする設定、`NoWarn`、`restore` しない `#pragma warning disable`、assembly 全体の `SuppressMessage` を報告する。
+この診断は `NotConfigurable` なので、`NoWarn`、`.editorconfig`、ruleset、`#pragma` では抑止できない。
+
+この import は、`Directory.Build.props` を取り込まない project(SDK の props より前か global property で `ImportDirectoryBuildProps` を `false` にしたもの)、最も近い `Directory.Build.props` が親を import しない project、`Directory.Build.props` の directory の外にある project には届かない。
+build はそうした project を検出できないので、`Effect` を使わせないか、その project 自身の `Directory.Build.props` で props を import する。
 
 ## 最小例
 

@@ -22,21 +22,39 @@ Use TypeModeling `v0.3.0` in the adjacent `typemodeling-dotnet` checkout.
 
 ## Installation
 
-Reference the runtime and both analyzers from the consuming project, adjusting the relative paths to your layout:
+Import the analysis props once, from the `Directory.Build.props` that covers every project of the repository, adjusting the relative path to your layout:
+
+```xml
+<Project>
+  <Import Project="../effectsystem-dotnet/EffectSystem.Analysis.props" />
+</Project>
+```
+
+The import attaches `EffectSystem.Analyzers` and `TypeModeling.Analyzers` to every C# project under that `Directory.Build.props`, so no project declares an analyzer reference of its own.
+`EffectSystem.Analysis.props` imports `TypeModeling.Analysis.props` from the adjacent `typemodeling-dotnet` checkout; do not import it again.
+A project that uses `Effect` references the runtime as usual:
 
 ```xml
 <ItemGroup>
   <ProjectReference Include="../effectsystem-dotnet/src/EffectSystem/EffectSystem.csproj" />
-  <ProjectReference Include="../effectsystem-dotnet/src/EffectSystem.Analyzers/EffectSystem.Analyzers.csproj"
-                    OutputItemType="Analyzer"
-                    ReferenceOutputAssembly="false" />
-  <ProjectReference Include="../typemodeling-dotnet/src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj"
-                    OutputItemType="Analyzer"
-                    ReferenceOutputAssembly="false" />
 </ItemGroup>
 ```
 
-`EffectSystem.Analyzers` checks the usage rules of `Effect`. `TypeModeling.Analyzers` checks exhaustive `switch` over closed hierarchies such as `EffectExit`. Attach both to every project that uses `Effect`.
+`EffectSystem.Analyzers` checks the usage rules of `Effect`. `TypeModeling.Analyzers` checks exhaustive `switch` over closed hierarchies such as `EffectExit`.
+The build fails with an error when the analysis is missing or weakened:
+
+| ID | Cause |
+|---|---|
+| EFFSYS201 | The `EffectSystem.Analyzers` project is not in the checkout |
+| EFFSYS202 | `EffectSystem.Analyzers` is not among the project's analyzers, for example because a `ProjectReference` or an `Analyzer` item was removed |
+| EFFSYS016 | A setting lowers the severity of an EffectSystem diagnostic or suppresses it |
+| TYPMOD201, TYPMOD202, TYPMOD203, TYPMOD022 | The same conditions for TypeModeling, including `RunAnalyzers=false` |
+
+EFFSYS016 reports a lower severity in an `.editorconfig` or a global config, `dotnet_analyzer_diagnostic.severity` or `dotnet_analyzer_diagnostic.category-Effect.severity` set to `none`, `silent`, or `suggestion`, `NoWarn`, an unrestored `#pragma warning disable`, and an assembly-wide `SuppressMessage`.
+It is `NotConfigurable`, so `NoWarn`, `.editorconfig`, a ruleset, and `#pragma` cannot suppress it.
+
+The import does not reach a project that opts out of `Directory.Build.props` (`ImportDirectoryBuildProps` set to `false` before the SDK props or as a global property), a project whose nearest `Directory.Build.props` does not import its parent, or a project outside the directory of the `Directory.Build.props`.
+The build cannot detect such a project, so keep it free of `Effect`, or import the props from its own `Directory.Build.props`.
 
 ## Minimal example
 

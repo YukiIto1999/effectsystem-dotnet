@@ -32,3 +32,4 @@ EFFSYS012 | Effect | Warning | 副作用を許可しないコードが可変状�
 EFFSYS013 | Effect | Warning | 副作用を実行できるdelegateの呼び出しを報告する
 EFFSYS014 | Effect | Warning | Deadlineから導いた遅延でtimeoutを作る箇所を報告する。EffectRuntime.Runの所有する通知機構と、自分で作ったDeadlineから作るtimeoutでRunへ到達しないと証明できる外側の入口は対象外
 EFFSYS015 | Effect | Warning | 受け取ったDeadlineをそのまま下流へ渡さず別の期限へ置き換える箇所を報告する
+EFFSYS016 | Effect | Error | EffectSystemの診断をNoWarn、editorconfig、#pragma、SuppressMessageで弱める設定を報告する。NotConfigurableで、設定では下げられない

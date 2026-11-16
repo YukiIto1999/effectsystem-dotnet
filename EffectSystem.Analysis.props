@@ -1,0 +1,42 @@
+<Project InitialTargets="RequireEffectSystemAnalyzerProject">
+  <!--
+    EffectSystem の analyzer と、EffectSystem が使う TypeModeling の analyzer を、
+    利用側の全ての C# project へ 1 か所の取り込みで届ける。
+    利用側の Directory.Build.props から、この checkout の EffectSystem.Analysis.props を import する。
+
+      <Import Project="../effectsystem-dotnet/EffectSystem.Analysis.props" />
+
+    TypeModeling の analysis props は、隣の checkout からこの file が取り込む。別に import しない。
+    取り込みが欠けても、analyzer が止まっても、build は error で失敗する。
+    analyzer の停止は TypeModeling の props が TYPMOD202 にする。
+    診断の重大度を下げる設定、NoWarn、#pragma による抑止は analyzer の EFFSYS016 が error にする。
+  -->
+  <PropertyGroup>
+    <EffectSystemAnalyzerProject>$(MSBuildThisFileDirectory)src/EffectSystem.Analyzers/EffectSystem.Analyzers.csproj</EffectSystemAnalyzerProject>
+    <_EffectSystemAnalysisApplies Condition="'$(MSBuildProjectExtension)' == '.csproj' And '$(MSBuildProjectFullPath)' != '$(EffectSystemAnalyzerProject)'">true</_EffectSystemAnalysisApplies>
+  </PropertyGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)../typemodeling-dotnet/TypeModeling.Analysis.props"
+          Condition="'$(TypeModelingAnalyzerProject)' == ''" />
+
+  <ItemGroup Condition="'$(_EffectSystemAnalysisApplies)' == 'true'">
+    <ProjectReference Include="$(EffectSystemAnalyzerProject)"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all" />
+  </ItemGroup>
+
+  <Target Name="RequireEffectSystemAnalyzerProject">
+    <Error Code="EFFSYS201"
+           Condition="!Exists('$(EffectSystemAnalyzerProject)')"
+           Text="EffectSystem の analyzer project '$(EffectSystemAnalyzerProject)' が無い。EffectSystem の checkout を欠けなく置く。" />
+  </Target>
+
+  <Target Name="RequireEffectSystemAnalysis"
+          BeforeTargets="CoreCompile"
+          Condition="'$(_EffectSystemAnalysisApplies)' == 'true'">
+    <Error Code="EFFSYS202"
+           Condition="'@(Analyzer->WithMetadataValue('Filename', 'EffectSystem.Analyzers'))' == ''"
+           Text="EffectSystem の analyzer がこの project に届いていない。ProjectReference や Analyzer を Remove せず、EffectSystem.Analysis.props を import した Directory.Build.props の下に置く。" />
+  </Target>
+</Project>

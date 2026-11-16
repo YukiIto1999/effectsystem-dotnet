@@ -49,8 +49,8 @@ ignore file はこの repository のものを明示し、別 repository の無�
 | 段 | 入口 | 予算 | 実行する時点 | 中身 |
 | --- | --- | --- | --- | --- |
 | T1 | `devenv shell verify` | 2 分 | commit の前と、作業を止める前 | 警告 0 の build(S3776 を含む analyzer)と、変更の影響を受ける T1 のテスト |
-| T2 | `devenv shell verify-push` | 15 分 | push の前。作業機の global の pre-push hook が実行する | `verify` と SelfAuditTests |
-| T3 | `devenv shell verify-full` | なし | 分析が必要なとき | `EffectSystem.Testing.Tests` 全件と全量の mutation と未検出 mutant の記録 |
+| T2 | `devenv shell verify-push` | 15 分 | push の前。作業機の global の pre-push hook が実行する | `verify`、SelfAuditTests、`EffectSystem.Analysis.Tests`(利用側を模した repository の build で、props の取り込みと診断を弱める設定の拒否を確かめる) |
+| T3 | `devenv shell verify-full` | なし | 分析が必要なとき | `EffectSystem.Testing.Tests` 全件、`EffectSystem.Analysis.Tests`、全量の mutation と未検出 mutant の記録 |
 
 変更の範囲は、push の基点から作業木までの差分で決める。
 基点は、upstream があればその分岐点、無ければ `origin/develop` との分岐点とする。

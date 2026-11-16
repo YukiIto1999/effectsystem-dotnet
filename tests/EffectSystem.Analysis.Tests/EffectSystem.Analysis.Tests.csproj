@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>EffectSystem.Analysis.Tests</AssemblyName>
+    <RootNamespace>EffectSystem.Analysis.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <!-- テスト名の下線区切りは CA1707。 -->
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TUnit" />
+  </ItemGroup>
+</Project>

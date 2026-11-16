@@ -14,10 +14,6 @@
   <ItemGroup>
     <ProjectReference Include="../../src/EffectSystem/EffectSystem.csproj" />
     <ProjectReference Include="../../src/EffectSystem.Testing/EffectSystem.Testing.csproj" />
-    <ProjectReference Include="../../src/EffectSystem.Analyzers/EffectSystem.Analyzers.csproj"
-                      OutputItemType="Analyzer"
-                      ReferenceOutputAssembly="false"
-                      SkipGetTargetFrameworkProperties="true" />
   </ItemGroup>
 
   <ItemGroup>

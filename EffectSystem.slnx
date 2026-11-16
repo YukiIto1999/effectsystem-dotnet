@@ -5,6 +5,7 @@
     <Project Path="src/EffectSystem.Testing/EffectSystem.Testing.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/EffectSystem.Analysis.Tests/EffectSystem.Analysis.Tests.csproj" />
     <Project Path="tests/EffectSystem.Analyzers.Tests/EffectSystem.Analyzers.Tests.csproj" />
     <Project Path="tests/EffectSystem.Testing.Tests/EffectSystem.Testing.Tests.csproj" />
     <Project Path="tests/EffectSystem.Tests/EffectSystem.Tests.csproj" />

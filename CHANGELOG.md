@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `EffectSystem.Analysis.props` attaches `EffectSystem.Analyzers` and `TypeModeling.Analyzers` to every C# project with one import from the consumer's `Directory.Build.props`, so a project no longer declares an analyzer reference of its own. It imports `TypeModeling.Analysis.props` from the adjacent `typemodeling-dotnet` checkout. The build fails with EFFSYS201 when the analyzer project is missing from the checkout and with EFFSYS202 when the analyzer is not among the project's analyzers; the TypeModeling props fail it with TYPMOD202 when `RunAnalyzers` or `RunAnalyzersDuringBuild` stops the analyzers.
+- EFFSYS016 reports a setting that lowers or hides an EffectSystem diagnostic: a lower severity in `.editorconfig` or a global config, `NoWarn`, an unrestored `#pragma warning disable`, and an assembly-wide `SuppressMessage`. It is `NotConfigurable`, so `NoWarn`, `.editorconfig`, a ruleset, and `#pragma` cannot suppress it.
+- `EffectSystem.Analysis.Tests` builds repositories that import the props with each weakening in turn, and checks that the build fails with the diagnostic or error above. It runs in `verify-push` and `verify-full`.
+
 ### Changed
 
 - The `verify` and `verify-push` time budgets are declared in `tiergate.json` at the repository root. The declaration file was renamed and its keys are unchanged.
