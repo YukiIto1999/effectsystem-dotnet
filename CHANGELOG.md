@@ -17,6 +17,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - The `verify` and `verify-push` time budgets are declared in `tiergate.json` at the repository root. The declaration file was renamed and its keys are unchanged.
 
+### Removed
+
+- The runtime analyzer attachment check is removed from `EffectSystem.Testing`: `EffectUsageDetector` in `EffectSystem.Testing.Attach`, with its tests. It was a detector for the attachment engine of `TypeModeling.Testing`, which no longer exists. A missing, stopped, or weakened analyzer is now a build error from `EffectSystem.Analysis.props`, `TypeModeling.Analysis.props`, EFFSYS016, and TYPMOD022. The closure and ledger checks are unchanged.
+
+### Migration
+
+1. Import `EffectSystem.Analysis.props` once from the `Directory.Build.props` that covers every project of the repository. It imports `TypeModeling.Analysis.props`, so do not import that file as well.
+2. Remove the `EffectSystem.Analyzers` and `TypeModeling.Analyzers` `ProjectReference` items (`OutputItemType="Analyzer"`) from every project. Keep the `ProjectReference` to the runtime libraries.
+3. Delete the test that calls `AnalyzerAttachmentConformance.ViolationsAsync` with `EffectUsageDetector`, with its requirement and its list of expected projects.
+4. Build once, and build each configuration that you ship: the build judges the configuration it builds. Fix an EFFSYS201, EFFSYS202, EFFSYS016, TYPMOD201, TYPMOD202, TYPMOD203, or TYPMOD022 error by removing the cause it names.
+5. A project that opts out of `Directory.Build.props` or has a nested `Directory.Build.props` that does not import its parent is not reached by the import and is not detected by the build. Import the props from its own `Directory.Build.props`.
+
 ## [0.3.0] - 2026-11-14
 
 ### Added

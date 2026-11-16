@@ -13,7 +13,7 @@ EffectSystem は、処理に必要な依存関係、予期される失敗、成�
 - `Effect<TRequirements, TFailure, TValue>` は、依存関係・予期される失敗・成功値をすべて型引数に持つ処理の記述。組み立ててからアプリケーションの起動箇所で実行するため、依存と失敗の扱いをメソッドの型から確認できる
 - `EffectRuntime` は実行機。失敗・予期しない例外・キャンセルは `EffectExit` の別の終了状態で、`TFailure` に例外やキャンセルを混ぜる必要がない
 - Roslyn Analyzer は、時刻や I/O の直接利用、依存関係の迂回、実行箇所など、型だけでは表せない規則を build 時に検査する
-- `EffectSystem.Testing` は、コンパイル済み参照、ソリューション全体の型階層、Analyzer 参照の欠落という Analyzer に見えない範囲を architecture test で検査する
+- `EffectSystem.Testing` は、コンパイル済み参照とソリューション全体の型階層という Analyzer に見えない範囲を architecture test で検査する
 
 ## 動作要件と配布
 
@@ -305,7 +305,7 @@ nullable な `Deadline` の欠如は、由来を持たない値と区別して�
 他の assembly と dynamic な呼出し先で作られる timeout と置換は検査できない。
 build に診断が無いことは、全体の適合の証明ではない。
 
-Analyzer だけでは、参照先ライブラリの実装、ソリューション全体の型階層、Analyzer 参照の欠落を確認できない。
+Analyzer だけでは、参照先ライブラリの実装とソリューション全体の型階層を確認できない。
 architecture test 用 project から `EffectSystem.Testing` を参照し、コンパイル済みコード、ソースコード、ソリューション構造を検査する。
 許可項目は空から始め、確認した項目だけを理由とともに追加する。
 

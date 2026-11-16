@@ -13,7 +13,7 @@ In plain C#, a method signature does not show which dependencies it reaches, whi
 - `Effect<TRequirements, TFailure, TValue>` — a description of work whose dependencies, expected failures, and success value are all type parameters. It is assembled first and executed at the application's entry point, so dependencies and failure handling are visible from the method type.
 - `EffectRuntime` — the executor. Failure, unexpected exception, and cancellation are separate exit states of `EffectExit`, so `TFailure` never has to mix in exceptions or cancellation.
 - Roslyn analyzers — build-time checks for rules that types alone cannot express: direct use of time or I/O, dependency bypasses, and execution sites.
-- `EffectSystem.Testing` — architecture tests for what analyzers cannot see: compiled references, the solution-wide type hierarchy, and missing analyzer attachments.
+- `EffectSystem.Testing` — architecture tests for what analyzers cannot see: compiled references and the solution-wide type hierarchy.
 
 ## Requirements and distribution
 
@@ -253,7 +253,7 @@ A local reinitialized on each iteration does not inherit a later write from the 
 Exits from `using` and `foreach` preserve the state at compiler-inserted disposal, after any inner `finally`; disposal exceptions reach enclosing handlers rather than the body's handlers. Iterator suspension retains both resumption and disposal paths.
 Both rules follow only source in the same compilation and signed framework timeout surfaces. Timeouts and replacements created inside other assemblies or behind dynamic dispatch are not seen, so a clean build is not proof of whole-program conformance.
 
-Analyzers alone cannot verify referenced-library implementations, the solution-wide type hierarchy, or missing analyzer attachments. Reference `EffectSystem.Testing` from an architecture-test project to check compiled code, source code, and solution structure. Start the allow lists empty and add only reviewed items, each with a reason.
+Analyzers alone cannot verify referenced-library implementations or the solution-wide type hierarchy. Reference `EffectSystem.Testing` from an architecture-test project to check compiled code, source code, and solution structure. Start the allow lists empty and add only reviewed items, each with a reason.
 
 ## Development
 
