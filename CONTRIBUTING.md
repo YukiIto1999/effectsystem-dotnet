@@ -67,6 +67,8 @@ project 独自の差分 planner は置かない。
 全対象を分析する場合は `devenv shell -- npm run mutation:full` を使う。
 生の report と終了状態は `.mutation-output/` と Nx の実行記録で確認する。
 `exit-status` が `running` のままなら、終了コードを記録する前に中断されており、完了した分析として扱わない。
+変更行の分析は同じ比較元で `run` と `changed-lines` を続けて実行し、生の終了コードをそれぞれ `selected/exit-status` と `selected/changed-lines-exit-status` に残す。
+後者が `not-run` なら生成段が成功しておらず、`running` なら報告の判定が完了していない。
 分析の未実行、未分類、未検出数や score を commit、push、merge、release の承認条件にしない。
 未検出は製品の欠陥、test の不足、等価変異、許容する差分、別の property の責任範囲、runner の失敗に分類する。
 
