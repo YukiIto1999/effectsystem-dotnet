@@ -2,7 +2,7 @@
 
 ## 開発環境
 
-devenv が .NET SDK と検証入口を管理する。
+devenv が .NET SDK と Node.js を供給し、Nx が検証 task を管理する。
 作業前に [README の開発手順](./README.ja.md#開発)に従い、依存を restore する。
 
 ## ブランチ
@@ -39,8 +39,8 @@ devenv が .NET SDK と検証入口を管理する。
 
 ## 検証
 
-検証は、時間の予算で分けた三つの入口で行う。
-入口の定義は `devenv.nix`、時間予算の宣言は `tiergate.json` に置く。
+検証 task は `project.json`、cache の入力は `nx.json`、各入口の時間予算は `tiergate.json` に置く。
+checkout 後と lockfile の変更後は `devenv shell -- npm ci --ignore-scripts` を実行する。
 変更した C# file は、`devenv shell -- csharpier format --ignore-path .gitignore <files>` で整形する。
 `<files>` には今回変更した file の path を渡し、無関係な file の整形を混ぜない。
 formatter は `devenv.lock` が固定する Nixpkgs から供給し、個人の global install を前提にしない。
@@ -48,22 +48,27 @@ ignore file はこの repository のものを明示し、別 repository の無�
 
 | 段 | 入口 | 予算 | 実行する時点 | 中身 |
 | --- | --- | --- | --- | --- |
-| T1 | `devenv shell verify` | 2 分 | commit の前と、作業を止める前 | 警告 0 の build(S3776 を含む analyzer)と、変更の影響を受ける T1 のテスト |
-| T2 | `devenv shell verify-push` | 15 分 | push の前。作業機の global の pre-push hook が実行する | `verify`、SelfAuditTests、`EffectSystem.Analysis.Tests`(利用側を模した repository の build で、props の取り込みと診断を弱める設定の拒否を確かめる) |
-| T3 | `devenv shell verify-full` | なし | 分析が必要なとき | `EffectSystem.Testing.Tests` 全件、`EffectSystem.Analysis.Tests`、全量の mutation と未検出 mutant の記録 |
+| T1 | `devenv shell -- npm run verify` | 2 分 | commit の前と、作業を止める前 | solution の build、runtime と analyzer の Small test、SelfAuditTests |
+| T2 | `devenv shell -- npm run verify:push` | 15 分 | push の前 | T1 と analyzer の取り込みを確かめる結合テスト |
+| T3a | `devenv shell -- npm run verify:full` | 15 分 | 全量回帰の確認時 | cache を使わず四つの test suite を実行 |
+| T3b | `devenv shell -- npm run mutation:select` | 30 分 | 分析時 | `origin/develop` との分岐点から変更した行の分析 |
 
-変更の範囲は、push の基点から作業木までの差分で決める。
-基点は、upstream があればその分岐点、無ければ `origin/develop` との分岐点とする。
-影響を受けるテストは project の参照の依存関係から選び、build に入らない文書だけの変更ではテストを実行しない。
+solution の build は毎回 MSBuild の依存評価を通し、隣接する TypeModeling の変更も反映する。
+Nx は build が出力した各 test project の実行ファイル一式を入力として、runtime と analyzer のテスト結果を再利用する。
+source repository を開く SelfAuditTests と利用側を build する結合テストは、workspace 外の入力を網羅できないため cache しない。
+T3a は選択と cache を使わず、T3b と実行、上限、終了状態を共有しない。
 
 analyzer の test は、不変の platform metadata 参照を `PlatformMetadata` で一度だけ作って共有する。
 利用側と参照用の compilation、および解析状態は検査ごとに作る。
 
-変更した行の mutation は、独立した `devenv shell mutation-changed-lines` で分析する。
-差分を取得できない場合は失敗とし、生存・未被覆を含む元の report と終了状態を保存する。
+mutation の対象とテストの対は Nx の task に宣言し、変更箇所の選択は mutation-dotnet の `--since` と `--changed-lines` に委ねる。
+project 独自の差分 planner は置かない。
+変更行だけの分析であり、未変更の caller や test だけの変更から届く影響範囲は分析済みとしない。
+全対象を分析する場合は `devenv shell -- npm run mutation:full` を使う。
+生の report と終了状態は `.mutation-output/` と Nx の実行記録で確認する。
+`exit-status` が `running` のままなら、終了コードを記録する前に中断されており、完了した分析として扱わない。
 分析の未実行、未分類、未検出数や score を commit、push、merge、release の承認条件にしない。
-未検出は製品の欠陥、test の不足、等価変異、許容する差分、別の property の責任範囲、runner の失敗に分類し、修正した振る舞いを検証するために再実行する。
-`verify-full` は、前回の分析から増えた未検出の mutant を git 管理外の `docs/backlog/mutation.md` へ追記する。
+未検出は製品の欠陥、test の不足、等価変異、許容する差分、別の property の責任範囲、runner の失敗に分類する。
 
 関数の複雑さ(S3776)の抑止は、git 管理外の `docs/conformance-baseline.json` に記録した既存の member に限り、新しい抑止を加えない。
 違反を解消したら、同じ commit で `SuppressMessage` と台帳の行を削除する。
@@ -76,7 +81,7 @@ analyzer の test は、不変の platform metadata 参照を `PlatformMetadata`
 
 ## リリース
 
-1. `devenv shell verify-push` を通し、既存の分析で判明した製品の欠陥を修正する。
+1. `devenv shell -- npm run verify:push` を通し、既存の分析で判明した製品の欠陥を修正する。
    mutation の未実行や未検出数は release の承認条件にしない。
 2. `develop` で `CHANGELOG.md` に、セマンティックバージョニングに従う該当バージョンの節を追記する。
 3. `chore: X.Y.Z のリリース準備` でコミットし、`develop` へマージする。

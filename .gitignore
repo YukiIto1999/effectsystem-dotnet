@@ -8,3 +8,7 @@ obj/
 CLAUDE.md
 .mutation-output/
 docs/
+node_modules/
+.nx/
+.mutation-tools/
+.test-results/

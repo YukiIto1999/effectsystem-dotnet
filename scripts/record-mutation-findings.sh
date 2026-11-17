@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+output=$1
+report=$output/reports/mutation-report.json
+total=$(jq '[.files[].mutants[]] | length' "$report")
+if ((total == 0)); then
+  echo "mutation-full: no mutants were generated for the supplied targets" >&2
+  exit 1
+fi
+
+jq -r --arg top "$(git rev-parse --show-toplevel)/" '
+  .projectRoot as $root
+  | .files | to_entries[]
+  | (($root + "/" + .key) | ltrimstr($top)) as $file
+  | (.value.source | split("\n")) as $lines
+  | .value.mutants[]
+  | select(.status == "Survived" or .status == "NoCoverage")
+  | [$file, .mutatorName, (.replacement // ""), ($lines[.location.start.line - 1] | gsub("^\\s+|\\s+$"; ""))]
+  | @tsv
+' "$report" | sort >"$output/undetected.current.tsv"
+touch "$output/undetected.tsv"
+comm -13 "$output/undetected.tsv" "$output/undetected.current.tsv" >"$output/undetected.new.tsv"
+
+added=$(wc -l <"$output/undetected.new.tsv")
+echo "mutation-full: $total mutants; $(wc -l <"$output/undetected.current.tsv") undetected; $added new findings"
+if ((added > 0)); then
+  mkdir -p docs/backlog
+  {
+    printf '\n## %s mutation-full(%s)\n\n' "$(date +%F)" "$(git rev-parse --short HEAD)"
+    awk -F '\t' '{ printf "- `%s` %s -> `%s`: `%s`\n", $1, $2, $3, $4 }' "$output/undetected.new.tsv"
+  } >>docs/backlog/mutation.md
+fi
+mv "$output/undetected.current.tsv" "$output/undetected.tsv"

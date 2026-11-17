@@ -1,0 +1,108 @@
+{
+  "$schema": "./node_modules/nx/schemas/project-schema.json",
+  "name": "effectsystem",
+  "root": ".",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "outputs": ["{workspaceRoot}/tests/*/bin/Debug/net10.0"],
+      "options": {
+        "command": "dotnet build EffectSystem.slnx --no-restore --maxcpucount:1",
+        "env": { "DOTNET_PROCESSOR_COUNT": "1" }
+      }
+    },
+    "test-runtime": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "dependsOn": ["build"],
+      "inputs": ["testRuntime", { "dependentTasksOutputFiles": "tests/EffectSystem.Tests/bin/Debug/net10.0/**/*" }],
+      "outputs": ["{workspaceRoot}/.test-results/runtime"],
+      "options": {
+        "command": "dotnet tests/EffectSystem.Tests/bin/Debug/net10.0/EffectSystem.Tests.dll --no-ansi --disable-logo --no-progress --results-directory .test-results/runtime"
+      }
+    },
+    "test-analyzers": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "dependsOn": ["build"],
+      "inputs": ["testRuntime", { "dependentTasksOutputFiles": "tests/EffectSystem.Analyzers.Tests/bin/Debug/net10.0/**/*" }],
+      "outputs": ["{workspaceRoot}/.test-results/analyzers"],
+      "options": {
+        "command": "dotnet tests/EffectSystem.Analyzers.Tests/bin/Debug/net10.0/EffectSystem.Analyzers.Tests.dll --no-ansi --disable-logo --no-progress --results-directory .test-results/analyzers"
+      }
+    },
+    "test-architecture": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["build"],
+      "options": {
+        "command": "dotnet tests/EffectSystem.Testing.Tests/bin/Debug/net10.0/EffectSystem.Testing.Tests.dll --no-ansi --disable-logo --no-progress --results-directory .test-results/architecture --treenode-filter '/*/EffectSystem.Testing.Tests/SelfAuditTests/*'"
+      }
+    },
+    "test-analysis-integration": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["build"],
+      "options": {
+        "command": "dotnet tests/EffectSystem.Analysis.Tests/bin/Debug/net10.0/EffectSystem.Analysis.Tests.dll --no-ansi --disable-logo --no-progress --results-directory .test-results/analysis-integration"
+      }
+    },
+    "verify": {
+      "executor": "nx:noop",
+      "dependsOn": ["test-runtime", "test-analyzers", "test-architecture"]
+    },
+    "verify-push": {
+      "executor": "nx:noop",
+      "dependsOn": ["verify", "test-analysis-integration"]
+    },
+    "regression-full": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["build"],
+      "options": {
+        "parallel": false,
+        "commands": [
+          "dotnet tests/EffectSystem.Tests/bin/Debug/net10.0/EffectSystem.Tests.dll --no-ansi --disable-logo --no-progress --results-directory .test-results/runtime",
+          "dotnet tests/EffectSystem.Analyzers.Tests/bin/Debug/net10.0/EffectSystem.Analyzers.Tests.dll --no-ansi --disable-logo --no-progress --results-directory .test-results/analyzers",
+          "dotnet tests/EffectSystem.Testing.Tests/bin/Debug/net10.0/EffectSystem.Testing.Tests.dll --no-ansi --disable-logo --no-progress --results-directory .test-results/testing",
+          "dotnet tests/EffectSystem.Analysis.Tests/bin/Debug/net10.0/EffectSystem.Analysis.Tests.dll --no-ansi --disable-logo --no-progress --results-directory .test-results/analysis-integration"
+        ]
+      }
+    },
+    "prepare-mutation": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "outputs": ["{workspaceRoot}/.mutation-tools/*/mutation-dotnet/src/Mutation.Cli/bin/Release/net10.0"],
+      "options": {
+        "parallel": false,
+        "commands": [
+          "mkdir -p \"${MUTATION_TOOLS_ROOT:?Enter devenv shell}/mutation-dotnet\" \"${MUTATION_TOOLS_ROOT}/typemodeling-dotnet\"",
+          "cp -R --no-preserve=mode \"${MUTATION_DOTNET_SOURCE:?Enter devenv shell}\"/. \"${MUTATION_TOOLS_ROOT}/mutation-dotnet/\"",
+          "cp -R --no-preserve=mode \"${MUTATION_TYPEMODELING_SOURCE:?Enter devenv shell}\"/. \"${MUTATION_TOOLS_ROOT}/typemodeling-dotnet/\"",
+          "dotnet build \"${MUTATION_TOOLS_ROOT}/mutation-dotnet/src/Mutation.Cli/Mutation.Cli.csproj\" --configuration Release --nologo --verbosity quiet --maxcpucount:1"
+        ]
+      }
+    },
+    "mutation-select": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["build", "prepare-mutation"],
+      "options": {
+        "command": "base=$(git merge-base HEAD origin/develop) && mkdir -p .mutation-output/selected && printf '%s\\n' running >.mutation-output/selected/exit-status && { dotnet \"${MUTATION_TOOLS_ROOT:?Enter devenv shell}/mutation-dotnet/src/Mutation.Cli/bin/Release/net10.0/Mutation.Cli.dll\" run --project src/EffectSystem/EffectSystem.csproj,src/EffectSystem.Analyzers/EffectSystem.Analyzers.csproj,src/EffectSystem.Testing/EffectSystem.Testing.csproj --test-project tests/EffectSystem.Tests/EffectSystem.Tests.csproj,tests/EffectSystem.Analyzers.Tests/EffectSystem.Analyzers.Tests.csproj,tests/EffectSystem.Testing.Tests/EffectSystem.Testing.Tests.csproj --since \"$base\" --changed-lines --ignore-methods ConfigureAwait --concurrency 2 --output .mutation-output/selected; status=$?; printf '%s\\n' \"$status\" >.mutation-output/selected/exit-status; exit \"$status\"; }"
+      }
+    },
+    "mutation-full": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["build", "prepare-mutation"],
+      "options": {
+        "parallel": false,
+        "commands": [
+          "mkdir -p .mutation-output/full && printf '%s\\n' running >.mutation-output/full/exit-status && { dotnet \"${MUTATION_TOOLS_ROOT:?Enter devenv shell}/mutation-dotnet/src/Mutation.Cli/bin/Release/net10.0/Mutation.Cli.dll\" run --project src/EffectSystem/EffectSystem.csproj,src/EffectSystem.Analyzers/EffectSystem.Analyzers.csproj,src/EffectSystem.Testing/EffectSystem.Testing.csproj --test-project tests/EffectSystem.Tests/EffectSystem.Tests.csproj,tests/EffectSystem.Analyzers.Tests/EffectSystem.Analyzers.Tests.csproj,tests/EffectSystem.Testing.Tests/EffectSystem.Testing.Tests.csproj --ignore-methods ConfigureAwait --concurrency 2 --output .mutation-output/full; status=$?; printf '%s\\n' \"$status\" >.mutation-output/full/exit-status; exit \"$status\"; }",
+          "bash scripts/record-mutation-findings.sh .mutation-output/full"
+        ]
+      }
+    }
+  }
+}
