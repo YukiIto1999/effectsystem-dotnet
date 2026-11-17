@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "defaultBase": "develop",
+  "parallel": 1,
+  "neverConnectToCloud": true,
+  "tui": { "enabled": false },
+  "namedInputs": {
+    "testRuntime": [
+      "{workspaceRoot}/project.json",
+      "{workspaceRoot}/nx.json",
+      "{workspaceRoot}/package-lock.json",
+      "{workspaceRoot}/devenv.nix",
+      "{workspaceRoot}/devenv.lock",
+      { "runtime": "dotnet --info" },
+      { "env": "DOTNET_PROCESSOR_COUNT" },
+      { "env": "TZ" },
+      { "env": "LANG" },
+      { "env": "LC_ALL" }
+    ]
+  }
+}

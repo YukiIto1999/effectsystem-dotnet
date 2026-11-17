@@ -5,5 +5,14 @@
   },
   "verify-push": {
     "seconds": 900
+  },
+  "regression-full": {
+    "seconds": 900
+  },
+  "mutation-select": {
+    "seconds": 1800
+  },
+  "mutation-full": {
+    "seconds": 1800
   }
 }

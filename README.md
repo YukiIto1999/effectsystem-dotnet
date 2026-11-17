@@ -276,13 +276,16 @@ Analyzers alone cannot verify referenced-library implementations or the solution
 Before the first verification, and whenever dependency declarations or the TypeModeling checkout change, restore from the repository root with `devenv shell -- dotnet restore EffectSystem.slnx`.
 Verification uses `--no-restore`, so it requires an up-to-date restore result.
 
-Verification is split by time budget into three entries defined in `devenv.nix`:
+Run `devenv shell -- npm ci --ignore-scripts` once after checkout or a lockfile change.
+Nx owns the task graph in `project.json`; devenv supplies .NET, Node.js, and the pinned mutation-tool sources.
 
-- `devenv shell verify` (T1, 2 minutes) builds with every analyzer warning as an error, including the S3776 cognitive-complexity limit of 15, and runs the fast test suites affected by the changes.
-- `devenv shell verify-push` (T2, 15 minutes) runs `verify` and the repository's `SelfAuditTests`. The workstation's pre-push hook runs it.
-- `devenv shell verify-full` (T3, no budget) runs the complete `EffectSystem.Testing.Tests` suite and full mutation analysis of the runtime, the analyzers, and the Testing API. Newly undetected mutants are appended to the backlog. Use `devenv shell mutation-changed-lines` for focused analysis. Preserve raw reports and exit statuses, classify findings, and rerun to verify behavioral fixes. Missing analysis, surviving or unclassified mutants, and scores are not commit, push, merge, or release gates.
+- `devenv shell -- npm run verify` (T1, 2 minutes) builds the solution with warnings as errors and runs the runtime, analyzer, and repository architecture checks.
+- `devenv shell -- npm run verify:push` (T2, 15 minutes) includes T1 and the analyzer-attachment integration tests.
+- `devenv shell -- npm run verify:full` runs all four test suites without reusing test results. Mutation analysis is a separate invocation: `devenv shell -- npm run mutation:select` for changed lines against the merge base with `origin/develop`, or `devenv shell -- npm run mutation:full` for all supplied targets. Each analysis has a 30-minute execution limit; interrupted or unjudged mutants are not passing results.
 
-Changes are measured from the push base, the merge base with the upstream branch or with `origin/develop` when there is none. Mutation testing uses [mutation-dotnet](https://github.com/YukiIto1999/mutation-dotnet), built from the release commit pinned in `devenv.yaml`. The analyzers and structure checks are applied to this repository itself. Branch, commit, and release conventions are described in [CONTRIBUTING.md](./CONTRIBUTING.md), and released changes in [CHANGELOG.md](./CHANGELOG.md).
+MSBuild evaluates the solution and its sibling TypeModeling references on every invocation. Nx reuses the runtime and analyzer test results only when their compiled inputs, runner, toolchain, and declared environment match. Checks that open source repositories or build consumer fixtures are not cached because their external inputs are not completely represented in this workspace. No project script computes affected projects or stores verification receipts.
+
+The selected mutation task covers changed lines, not every affected caller. Preserve its reports under `.mutation-output/`, classify findings, and do not treat missing analysis or surviving mutants as release gates. [mutation-dotnet](https://github.com/YukiIto1999/mutation-dotnet) is built from the release commit pinned in `devenv.yaml`. Branch and release conventions are in [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Architecture standard
 
