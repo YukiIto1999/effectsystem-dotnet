@@ -39,19 +39,21 @@ devenv が .NET SDK と Node.js を供給し、Nx が検証 task を管理する
 
 ## 検証
 
-検証 task は `project.json`、cache の入力は `nx.json`、各入口の時間予算は `tiergate.json` に置く。
+検証 task は `project.json`、cache の入力は `nx.json`、各入口の時間の目標(`feedbackTargetSeconds`)と一走行の上限(`seconds`)は `tiergate.json` に置く。
+目標を超えた走行は取り消さず、超過が続く入口は、その検証をより安い手段へ置き換えるか後の段へ移す。
+上限に達した走行は取り消され、合格として扱わない。取り消された走行が進行中だった場合は、検査の失敗として直さず、その経過時間を下限に上限を決め直す。
 checkout 後と lockfile の変更後は `devenv shell -- npm ci --ignore-scripts` を実行する。
 変更した C# file は、`devenv shell -- csharpier format --ignore-path .gitignore <files>` で整形する。
 `<files>` には今回変更した file の path を渡し、無関係な file の整形を混ぜない。
 formatter は `devenv.lock` が固定する Nixpkgs から供給し、個人の global install を前提にしない。
 ignore file はこの repository のものを明示し、別 repository の無視対象 directory 内に置いた worktree まで祖先の設定で除外しない。
 
-| 段 | 入口 | 予算 | 実行する時点 | 中身 |
+| 段 | 入口 | 目標と上限 | 実行する時点 | 中身 |
 | --- | --- | --- | --- | --- |
-| T1 | `devenv shell -- npm run verify` | 2 分 | commit の前と、作業を止める前 | solution の build、runtime と analyzer の Small test、SelfAuditTests |
-| T2 | `devenv shell -- npm run verify:push` | 15 分 | push の前 | T1 と analyzer の取り込みを確かめる結合テスト |
-| T3a | `devenv shell -- npm run verify:full` | 15 分 | 全量回帰の確認時 | cache を使わず四つの test suite を実行 |
-| T3b | `devenv shell -- npm run mutation:select` | 30 分 | 分析時 | `origin/develop` との分岐点から変更した行の分析 |
+| T1 | `devenv shell -- npm run verify` | 目標 2 分、上限 310 秒 | commit の前と、作業を止める前 | solution の build、runtime と analyzer の Small test、SelfAuditTests |
+| T2 | `devenv shell -- npm run verify:push` | 上限 15 分 | push の前 | T1 と analyzer の取り込みを確かめる結合テスト |
+| T3a | `devenv shell -- npm run verify:full` | 上限 15 分 | 全量回帰の確認時 | cache を使わず四つの test suite を実行 |
+| T3b | `devenv shell -- npm run mutation:select` | 上限 30 分 | 分析時 | `origin/develop` との分岐点から変更した行の分析 |
 
 solution の build は毎回 MSBuild の依存評価を通し、隣接する TypeModeling の変更も反映する。
 Nx は build が出力した各 test project の実行ファイル一式を入力として、runtime と analyzer のテスト結果を再利用する。
