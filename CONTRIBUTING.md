@@ -40,40 +40,57 @@ devenv が .NET SDK と Node.js を供給し、Nx が検証 task を管理する
 
 ## 検証
 
-検証 task は `project.json`、cache の入力は `nx.json`、各入口の時間の目標(`feedbackTargetSeconds`)と一走行の上限(`seconds`)は `tiergate.json` に置く。
-目標を超えた走行は取り消さず、超過が続く入口は、その検証をより安い手段へ置き換えるか後の段へ移す。
-上限に達した走行は取り消され、合格として扱わない。取り消された走行が進行中だった場合は、検査の失敗として直さず、その経過時間を下限に上限を決め直す。
+検証 task は `project.json`、cache の入力は `nx.json`、各入口の一走行の上限(`seconds`)は `tiergate.json` に置く。
+上限は終わらない走行と資源の占有を止めるための値であり、上限に達した走行は取り消され、合格として扱わない。
+取り消された走行が進行中だった場合は、検査の失敗として直さず、その経過時間を下限に上限を決め直す。
 checkout 後と lockfile の変更後は `devenv shell -- npm ci --ignore-scripts` を実行する。
 変更した C# file は、`devenv shell -- csharpier format --ignore-path .gitignore <files>` で整形する。
 `<files>` には今回変更した file の path を渡し、無関係な file の整形を混ぜない。
 formatter は `devenv.lock` が固定する Nixpkgs から供給し、個人の global install を前提にしない。
 ignore file はこの repository のものを明示し、別 repository の無視対象 directory 内に置いた worktree まで祖先の設定で除外しない。
 
-| 段 | 入口 | 目標と上限 | 実行する時点 | 中身 |
+| 目的 | 入口 | 上限 | 走らせる時点 | 中身 |
 | --- | --- | --- | --- | --- |
-| T1 | `devenv shell -- npm run verify` | 目標 2 分、上限 310 秒 | commit の前と、作業を止める前 | solution の build、runtime と analyzer の Small test、SelfAuditTests |
-| T2 | `devenv shell -- npm run verify:push` | 上限 15 分 | push の前 | T1 と analyzer の取り込みを確かめる結合テスト |
-| T3a | `devenv shell -- npm run verify:full` | 上限 15 分 | 全量回帰の確認時 | cache を使わず四つの test suite を実行 |
-| T3b | `devenv shell -- npm run mutation:select` | 上限 30 分 | 分析時 | `origin/develop` との分岐点から変更した行の分析 |
+| 受入 | `devenv shell -- npm run verify:push` | 15 分 | 完了の報告、`develop` への統合、release のうち最初の時点の前に、送る内容に対して一度 | `verify` の中身、Testing API のテスト全件、analyzer の取り込みを確かめる結合テスト |
+| 作業中の確認 | `devenv shell -- npm run verify` | 310 秒 | 編集の途中で、Testing API と結合テストを除く検査を確かめたいとき | solution の build、runtime と analyzer の Small test、SelfAuditTests |
+| 分析 | `devenv shell -- npm run mutation:select` | 30 分 | 作業の終わりに一回 | `origin/develop` との分岐点から変更した行の mutation |
+| 分析 | `devenv shell -- npm run mutation:full` | 30 分 | 全対象の弱点を問うとき | 指定した全対象の mutation |
 
-solution の build は毎回 MSBuild の依存評価を通し、隣接する TypeModeling の変更も反映する。
-Nx は build が出力した各 test project の実行ファイル一式を入力として、runtime と analyzer のテスト結果を再利用する。
-source repository を開く SelfAuditTests と利用側を build する結合テストは、workspace 外の入力を網羅できないため cache しない。
-T3a は選択と cache を使わず、T3b と実行、上限、終了状態を共有しない。
+受入を決めるのは `verify:push` の一回の合格であり、同じ内容に対して重ねて走らせず、続けて合格する回数を条件にしない。
+commit ごとに受入の入口を待たず、commit はその変更が触れた検査が通った内容で作る。
+
+solution の build は cache せず、毎回 MSBuild の依存評価を通して、隣接する TypeModeling の変更も反映する。
+`--no-restore` の build は git 管理外の restore の成果物、隣接する TypeModeling の checkout、MSBuild の設定を読み、それらを Nx の鍵に完全には表せないためである。
+Nx は build が出力した各 test project の実行ファイル一式を入力として、runtime、analyzer、Testing API のテスト結果を再利用する。
+SelfAuditTests は、DLL に埋め込んだ source の path から検査する checkout を決め、Git の `.csproj` の棚卸しと solution の build し直しを含む。
+worktree と clone の間で共有する Nx の local cache から別の checkout の合格を再利用しうるので、SelfAuditTests は cache しない。
+利用側の repository を組み立てて build する結合テストも、workspace 外の入力を網羅できないため cache しない。
+受入は影響範囲で検査を省かず全ての test suite を走らせるので、cache を使わずに全量を再実行する入口は置かない。
 
 analyzer の test は、不変の platform metadata 参照を `PlatformMetadata` で一度だけ作って共有する。
 利用側と参照用の compilation、および解析状態は検査ごとに作る。
 
+mutation の分析は受入と別の走行であり、上限、取り消し、終了状態を受入と共有しない。
+分析の入口は `nice -n 19` で起動し、受入と作業中の確認より低い優先度で走らせる。
+開発機では、利用者の環境の低優先度の枠(`systemd-run --user --scope -p CPUWeight=idle` など)の中で起動する。
 mutation の対象とテストの対は Nx の task に宣言し、変更箇所の選択は mutation-dotnet の `--since` と `--changed-lines` に委ねる。
 project 独自の差分 planner は置かない。
 変更行だけの分析であり、未変更の caller や test だけの変更から届く影響範囲は分析済みとしない。
-全対象を分析する場合は `devenv shell -- npm run mutation:full` を使う。
+変更行の分析は作業の終わりに一回走らせ、その変更が持ち込んだ未検出を完了の報告の前に読む。
+分析が終わっていなければ、完了の報告を待たせず、分析を未完了と報告する。
+全対象の分析は、未検出を file、mutator、置換、元の行の組を鍵に `.mutation-output/full/undetected.tsv` へ残し、前回に無かった組を commit の識別子を添えて git 管理外の `docs/backlog/mutation.md` へ追記する。
+後で同じ箇所を変える変更は、その差分に重なる未検出だけを完了の報告で扱う。
 生の report と終了状態は `.mutation-output/` と Nx の実行記録で確認する。
 `exit-status` が `running` のままなら、終了コードを記録する前に中断されており、完了した分析として扱わない。
 変更行の分析は同じ比較元で `run` と `changed-lines` を続けて実行し、生の終了コードをそれぞれ `selected/exit-status` と `selected/changed-lines-exit-status` に残す。
 後者が `not-run` なら生成段が成功しておらず、`running` なら報告の判定が完了していない。
 分析の未実行、未分類、未検出数や score を commit、push、merge、release の承認条件にしない。
 未検出は製品の欠陥、test の不足、等価変異、許容する差分、別の property の責任範囲、runner の失敗に分類する。
+
+テストの置き場(`tests/`)の外にある判定器は、root の `.gitattributes` に `judge` 属性で宣言する。
+同じ変更で変えた判定器は、比較元の宣言で `git --attr-source=<比較元> diff --name-status <比較元> -- ':(attr:judge)'` から挙げ、`tests/` と `.gitattributes` 自体の変更と合わせて出所を示す。
+`Directory.Build.props`、`EffectSystem.Analysis.props`、`EffectSystem.Solution.targets` は、判定器と build の設定や利用側へ配る内容が混在するので宣言しない。
+これらを変えたら、差分から判定器の変更として挙げて出所を示す。
 
 関数の複雑さ(S3776)の抑止は、git 管理外の `docs/conformance-baseline.json` に記録した既存の member に限り、新しい抑止を加えない。
 違反を解消したら、同じ commit で `SuppressMessage` と台帳の行を削除する。

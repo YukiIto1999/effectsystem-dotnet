@@ -332,22 +332,9 @@ architecture test 用 project から `EffectSystem.Testing` を参照し、コ�
 
 checkout 後と lockfile の変更後は、`devenv shell -- npm ci --ignore-scripts` を実行する。
 task graph の正本は `project.json` の Nx 設定であり、devenv は .NET、Node.js、固定した mutation tool の source を供給する。
-
-- `devenv shell -- npm run verify`(T1、2 分)は、警告をエラーとして solution を build し、runtime、analyzer、repository の構造検査を実行する。
-- `devenv shell -- npm run verify:push`(T2、15 分)は、T1 と analyzer の取り込みを確かめる結合テストを実行する。
-- `devenv shell -- npm run verify:full` は、テスト結果を再利用せず四つの test suite を実行する。
-  mutation 分析は別の走行とし、`devenv shell -- npm run mutation:select` は `origin/develop` との分岐点から変更した行を、`devenv shell -- npm run mutation:full` は指定した全対象を分析する。
-  各分析の実行上限は 30 分とし、中断や未判定を合格と扱わない。
-
-MSBuild は毎回、solution と隣接する TypeModeling の参照を評価する。
-Nx は runtime と analyzer のテストについて、コンパイル済み入力、runner、toolchain、宣言した環境が一致する場合だけ結果を再利用する。
-source repository を開く検査と利用側を build する検査は、workspace 外の入力を完全には表現できないため cache しない。
-project 独自の影響範囲の判定と検証の証跡の保存は行わない。
-
-選択した mutation 分析は変更した行を対象とし、影響を受ける caller 全体の分析を保証しない。
-`.mutation-output/` に残る report を分類し、分析の未実行や未検出 mutant を release の承認条件にしない。
 [mutation-dotnet](https://github.com/YukiIto1999/mutation-dotnet) は、`devenv.yaml` で固定した release の commit から build する。
-枝と release の規約は [CONTRIBUTING.md](./CONTRIBUTING.md) に置く。
+
+検証の入口、受入を決める入口、受入と別に走らせる mutation 分析、枝と release の規約は [CONTRIBUTING.md](./CONTRIBUTING.md) に置く。
 
 ## アーキテクチャの標準
 

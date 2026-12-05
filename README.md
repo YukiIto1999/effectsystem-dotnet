@@ -277,15 +277,9 @@ Before the first verification, and whenever dependency declarations or the TypeM
 Verification uses `--no-restore`, so it requires an up-to-date restore result.
 
 Run `devenv shell -- npm ci --ignore-scripts` once after checkout or a lockfile change.
-Nx owns the task graph in `project.json`; devenv supplies .NET, Node.js, and the pinned mutation-tool sources.
+Nx owns the task graph in `project.json`; devenv supplies .NET, Node.js, and the pinned mutation-tool sources. [mutation-dotnet](https://github.com/YukiIto1999/mutation-dotnet) is built from the release commit pinned in `devenv.yaml`.
 
-- `devenv shell -- npm run verify` (T1, 2 minutes) builds the solution with warnings as errors and runs the runtime, analyzer, and repository architecture checks.
-- `devenv shell -- npm run verify:push` (T2, 15 minutes) includes T1 and the analyzer-attachment integration tests.
-- `devenv shell -- npm run verify:full` runs all four test suites without reusing test results. Mutation analysis is a separate invocation: `devenv shell -- npm run mutation:select` for changed lines against the merge base with `origin/develop`, or `devenv shell -- npm run mutation:full` for all supplied targets. Each analysis has a 30-minute execution limit; interrupted or unjudged mutants are not passing results.
-
-MSBuild evaluates the solution and its sibling TypeModeling references on every invocation. Nx reuses the runtime and analyzer test results only when their compiled inputs, runner, toolchain, and declared environment match. Checks that open source repositories or build consumer fixtures are not cached because their external inputs are not completely represented in this workspace. No project script computes affected projects or stores verification receipts.
-
-The selected mutation task covers changed lines, not every affected caller. Preserve its reports under `.mutation-output/`, classify findings, and do not treat missing analysis or surviving mutants as release gates. [mutation-dotnet](https://github.com/YukiIto1999/mutation-dotnet) is built from the release commit pinned in `devenv.yaml`. Branch and release conventions are in [CONTRIBUTING.md](./CONTRIBUTING.md).
+The verification entries, the one that decides acceptance, the separate mutation analysis, and the branch and release conventions are in [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Architecture standard
 

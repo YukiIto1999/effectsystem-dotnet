@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- `verify:push` is the acceptance entry and runs once on the content to be handed over; `verify` is for checking work in progress. `verify:push` now also runs the complete `EffectSystem.Testing.Tests` suite, which only `verify:full` ran before, and reuses its result while the test binaries are unchanged. `tiergate.json` keeps only the per-run limit of each entry.
+- `mutation:select` and `mutation:full` start at the lowest CPU priority (`nice -n 19`), so they do not slow down verification on the same machine.
+
+### Removed
+
+- The `verify:full` entry (`regression-full`), which reran every test suite without the cache. Acceptance now runs every suite, so the rerun added no new result.
+
 ## [0.4.0] - 2026-11-16
 
 ### Added
