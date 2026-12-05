@@ -4,7 +4,6 @@
   "scripts": {
     "verify": "timeout --signal=TERM --kill-after=30s $(node -p 'require(\"./tiergate.json\").verify.seconds')s nx run effectsystem:verify",
     "verify:push": "timeout --signal=TERM --kill-after=30s $(node -p 'require(\"./tiergate.json\")[\"verify-push\"].seconds')s nx run effectsystem:verify-push",
-    "verify:full": "timeout --signal=TERM --kill-after=30s $(node -p 'require(\"./tiergate.json\")[\"regression-full\"].seconds')s nx run effectsystem:regression-full",
     "mutation:select": "timeout --signal=TERM --kill-after=30s $(node -p 'require(\"./tiergate.json\")[\"mutation-select\"].seconds')s nx run effectsystem:mutation-select",
     "mutation:full": "timeout --signal=TERM --kill-after=30s $(node -p 'require(\"./tiergate.json\")[\"mutation-full\"].seconds')s nx run effectsystem:mutation-full"
   },

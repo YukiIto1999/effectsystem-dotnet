@@ -40,6 +40,16 @@
         "command": "dotnet tests/EffectSystem.Testing.Tests/bin/Debug/net10.0/EffectSystem.Testing.Tests.dll --no-ansi --disable-logo --no-progress --results-directory .test-results/architecture --treenode-filter '/*/EffectSystem.Testing.Tests/SelfAuditTests/*'"
       }
     },
+    "test-testing": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "dependsOn": ["build"],
+      "inputs": ["testRuntime", { "dependentTasksOutputFiles": "tests/EffectSystem.Testing.Tests/bin/Debug/net10.0/**/*" }],
+      "outputs": ["{workspaceRoot}/.test-results/testing"],
+      "options": {
+        "command": "dotnet tests/EffectSystem.Testing.Tests/bin/Debug/net10.0/EffectSystem.Testing.Tests.dll --no-ansi --disable-logo --no-progress --results-directory .test-results/testing --treenode-filter '/*/*/(!SelfAuditTests)/*'"
+      }
+    },
     "test-analysis-integration": {
       "executor": "nx:run-commands",
       "cache": false,
@@ -54,21 +64,7 @@
     },
     "verify-push": {
       "executor": "nx:noop",
-      "dependsOn": ["verify", "test-analysis-integration"]
-    },
-    "regression-full": {
-      "executor": "nx:run-commands",
-      "cache": false,
-      "dependsOn": ["build"],
-      "options": {
-        "parallel": false,
-        "commands": [
-          "dotnet tests/EffectSystem.Tests/bin/Debug/net10.0/EffectSystem.Tests.dll --no-ansi --disable-logo --no-progress --results-directory .test-results/runtime",
-          "dotnet tests/EffectSystem.Analyzers.Tests/bin/Debug/net10.0/EffectSystem.Analyzers.Tests.dll --no-ansi --disable-logo --no-progress --results-directory .test-results/analyzers",
-          "dotnet tests/EffectSystem.Testing.Tests/bin/Debug/net10.0/EffectSystem.Testing.Tests.dll --no-ansi --disable-logo --no-progress --results-directory .test-results/testing",
-          "dotnet tests/EffectSystem.Analysis.Tests/bin/Debug/net10.0/EffectSystem.Analysis.Tests.dll --no-ansi --disable-logo --no-progress --results-directory .test-results/analysis-integration"
-        ]
-      }
+      "dependsOn": ["verify", "test-testing", "test-analysis-integration"]
     },
     "prepare-mutation": {
       "executor": "nx:run-commands",
