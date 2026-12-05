@@ -22,6 +22,7 @@ devenv が .NET SDK と Node.js を供給し、Nx が検証 task を管理する
 | `test/`     | テスト                       |
 | `style/`    | 挙動に影響しない表記の統一   |
 | `chore/`    | 雑務・依存更新・リリース準備 |
+| `build/`    | build と検証の構成           |
 | `ci/`       | CI 設定                      |
 
 ## コミット
