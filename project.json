@@ -6,6 +6,9 @@
     "build": {
       "executor": "nx:run-commands",
       "cache": false,
+      "metadata": {
+        "description": "cache しない。--no-restore の build は git 管理外の restore の成果物、隣の TypeModeling の checkout、MSBuild の設定を読み、鍵に完全には表せない。"
+      },
       "outputs": ["{workspaceRoot}/tests/*/bin/Debug/net10.0"],
       "options": {
         "command": "dotnet build EffectSystem.slnx --no-restore --maxcpucount:1",
@@ -35,6 +38,9 @@
     "test-architecture": {
       "executor": "nx:run-commands",
       "cache": false,
+      "metadata": {
+        "description": "cache しない。DLL に埋め込んだ CallerFilePath から検査する checkout を決め、Git の .csproj の棚卸しと solution の build し直しを含むので、worktree と clone の間で共有する local cache から別の checkout の合格を再利用しうる。"
+      },
       "dependsOn": ["build"],
       "options": {
         "command": "dotnet tests/EffectSystem.Testing.Tests/bin/Debug/net10.0/EffectSystem.Testing.Tests.dll --no-ansi --disable-logo --no-progress --results-directory .test-results/architecture --treenode-filter '/*/EffectSystem.Testing.Tests/SelfAuditTests/*'"
