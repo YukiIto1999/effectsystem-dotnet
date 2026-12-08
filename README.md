@@ -18,7 +18,7 @@ In plain C#, a method signature does not show which dependencies it reaches, whi
 ## Requirements and distribution
 
 The runtime and the Testing API target .NET 10; the analyzers target `netstandard2.0`. The current release is `v0.4.0`. The library is not published to a package registry: check out the release tag into the same workspace as the consuming repository and reference it with `ProjectReference`.
-Use TypeModeling `v0.4.0` in the adjacent `typemodeling-dotnet` checkout.
+Use TypeModeling `v0.4.0` in the adjacent `typemodeling-dotnet` checkout, or in another place named by `TypeModelingCheckout` (see [Placing TypeModeling under another name](#placing-typemodeling-under-another-name)).
 
 ## Installation
 
@@ -31,7 +31,7 @@ Import the analysis props once, from the `Directory.Build.props` that covers eve
 ```
 
 The import attaches `EffectSystem.Analyzers` and `TypeModeling.Analyzers` to every C# project under that `Directory.Build.props`, so no project declares an analyzer reference of its own.
-`EffectSystem.Analysis.props` imports `TypeModeling.Analysis.props` from the adjacent `typemodeling-dotnet` checkout; do not import it again.
+`EffectSystem.Analysis.props` imports `TypeModeling.Analysis.props` from the TypeModeling checkout, the adjacent `typemodeling-dotnet` by default; do not import it again.
 A project that uses `Effect` references the runtime as usual:
 
 ```xml
@@ -69,8 +69,29 @@ Before it builds anything, `dotnet build` of the solution fails with EFFSYS203 (
 The check starts at the C# projects that the solution lists and follows their `ProjectReference` items, in each target framework that a project builds, through every project that the props reach.
 A project that the solution does not list but that a listed project references, directly or through other projects, is therefore checked too, and the error names it with the project that references it.
 A reference that only attaches an analyzer (`OutputItemType="Analyzer"`) is not followed.
-A project of the adjacent `typemodeling-dotnet` checkout is neither followed nor counted as unreached, because it is not your code and the TypeModeling props reach it.
+A project of the TypeModeling checkout is neither followed nor counted as unreached, because it is not your code and the TypeModeling props reach it.
 A build of a single `.csproj` instead of the solution is not checked, and neither is a project that no listed project references.
+
+### Placing TypeModeling under another name
+
+EffectSystem finds TypeModeling through the MSBuild property `TypeModelingCheckout`: an absolute path, or a path relative to the root of the EffectSystem checkout.
+The default is `../typemodeling-dotnet`, the adjacent checkout, so that layout needs no setting.
+The runtime and Testing projects reference TypeModeling through it, `EffectSystem.Analysis.props` imports `TypeModeling.Analysis.props` from it, and `EffectSystem.Solution.targets` imports `TypeModeling.Solution.targets` from it.
+
+When the two are placed under other names, for example as unmodified copies in `libs/effectsystem` and `libs/typemodeling`, declare the property in a file named `EffectSystem.Layout.props` in the directory that holds the EffectSystem checkout:
+
+```xml
+<!-- libs/EffectSystem.Layout.props -->
+<Project>
+  <PropertyGroup>
+    <TypeModelingCheckout>$(MSBuildThisFileDirectory)typemodeling</TypeModelingCheckout>
+  </PropertyGroup>
+</Project>
+```
+
+The projects of the EffectSystem checkout build under its own `Directory.Build.props`, which your `Directory.Build.props` does not reach.
+`EffectSystem.Analysis.props` and `EffectSystem.Solution.targets` therefore import this file themselves, and the checkout stays unmodified.
+A `TypeModelingCheckout` set before the import or as a global property takes precedence over the file.
 
 ## Minimal example
 

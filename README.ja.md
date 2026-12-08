@@ -20,7 +20,7 @@ EffectSystem は、処理に必要な依存関係、予期される失敗、成�
 ランタイムと Testing API は .NET 10、Analyzer は `netstandard2.0` を対象にする。
 現在のリリースは `v0.4.0` である。
 registry には公開せず、利用側リポジトリと同一 workspace にリリースタグを checkout し、`ProjectReference` で参照する。
-隣接する `typemodeling-dotnet` には、TypeModeling `v0.4.0` を checkout する。
+隣接する `typemodeling-dotnet` か、`TypeModelingCheckout` で指す別の置き場([TypeModeling を別の名で置く](#typemodeling-を別の名で置く))に、TypeModeling `v0.4.0` を checkout する。
 
 ## 取り込み
 
@@ -33,7 +33,7 @@ repository の全ての project を覆う `Directory.Build.props` から、analy
 ```
 
 この import は、その `Directory.Build.props` の下にある全ての C# project に `EffectSystem.Analyzers` と `TypeModeling.Analyzers` を届けるので、project ごとに Analyzer への参照を書かない。
-`EffectSystem.Analysis.props` は、隣の `typemodeling-dotnet` checkout から `TypeModeling.Analysis.props` を取り込む。別に import しない。
+`EffectSystem.Analysis.props` は、TypeModeling の checkout(既定は隣の `typemodeling-dotnet`)から `TypeModeling.Analysis.props` を取り込む。別に import しない。
 `Effect` を使う project は、ランタイムを従来どおり参照する。
 
 ```xml
@@ -71,8 +71,30 @@ solution の `dotnet build` は、何かを build する前に、props が届か
 検査は solution に載っている C# project から始め、取り込みが届いた project の `ProjectReference` を、project が build する target framework ごとにたどる。
 solution に載せていなくても、載っている project が直接または他の project を経て参照する project は検査され、エラーはその project を参照元と合わせて挙げる。
 analyzer だけを届ける参照(`OutputItemType="Analyzer"`)はたどらない。
-隣の `typemodeling-dotnet` の checkout にある project は、利用側の code ではなく、TypeModeling の props が届くので、たどらず、届いていないとも数えない。
+TypeModeling の checkout にある project は、利用側の code ではなく、TypeModeling の props が届くので、たどらず、届いていないとも数えない。
 solution でなく単独の `.csproj` を build した場合と、載っている project のどれからも参照されない project は検査されない。
+
+### TypeModeling を別の名で置く
+
+EffectSystem は、TypeModeling の置き場を MSBuild の property `TypeModelingCheckout` で受ける。
+値は絶対 path か、EffectSystem の checkout の root からの相対 path である。
+既定は隣の checkout を指す `../typemodeling-dotnet` なので、隣に置く配置では設定は要らない。
+runtime と Testing の project はこの置き場の TypeModeling を参照し、`EffectSystem.Analysis.props` はここから `TypeModeling.Analysis.props` を、`EffectSystem.Solution.targets` はここから `TypeModeling.Solution.targets` を取り込む。
+
+二つを別の名で置く場合(たとえば改変の無い写しを `libs/effectsystem` と `libs/typemodeling` に置く場合)は、EffectSystem の checkout を置いた directory に `EffectSystem.Layout.props` という名の file を置き、その中で property を宣言する。
+
+```xml
+<!-- libs/EffectSystem.Layout.props -->
+<Project>
+  <PropertyGroup>
+    <TypeModelingCheckout>$(MSBuildThisFileDirectory)typemodeling</TypeModelingCheckout>
+  </PropertyGroup>
+</Project>
+```
+
+EffectSystem の checkout の project は、その checkout 自身の `Directory.Build.props` の下で build され、利用側の `Directory.Build.props` は届かない。
+そのため `EffectSystem.Analysis.props` と `EffectSystem.Solution.targets` がこの file を自ら取り込み、checkout は改変しないで済む。
+import の前か global property で宣言した `TypeModelingCheckout` は、この file より優先する。
 
 ## 最小例
 
