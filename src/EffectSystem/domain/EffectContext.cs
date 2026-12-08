@@ -175,4 +175,42 @@ public readonly struct EffectContext<TRequirements, TFailure>
                 return new EffectExit<TFailure, IReadOnlyList<TValue>>.Succeeded(collected);
             }
         );
+
+    /// <summary>各要素から作った <c>Effect</c> を、同時に走らせる数を限って並行に実行しての成功値の収集</summary>
+    /// <remarks>
+    /// 構築時でなく実行ごとに一度だけの要素の列挙と、入力順の子の開始
+    /// <paramref name="maxConcurrency"/> を超えない同時に走る子の数と、完了順でなく入力順の成功値
+    /// 受け取った絶対期限と、組が所有して受け取った取り消しを中継する一つの取り消しの、全ての子への受け渡し
+    /// 成功以外で終えた子が出た後の、まだ始めていない子の不開始、走っている兄弟への取り消し、全ての子の終了の待機
+    /// 欠陥で終えた子があれば欠陥(複数なら入力順の <see cref="AggregateException"/>)、なければ受け取った取り消しの下で中断した子があれば取り消し、なければ最初に成功以外で終えた子の終了による組の終了
+    /// 子が送出した取り消し例外のその子の取り消しとしての扱いと、その他の例外のその子の欠陥としての扱い
+    /// 帰属しない取り消しで終える組での、最初に成功以外で終えた子が送出した取り消し例外の、runtime の帰属判定への再送出
+    /// 子へ伝えた取り消しの callback の失敗時の、組の終了を <see cref="ResourceReleaseException{TFailure, TValue}.UseOutcome"/> に保つ <c>Defected</c>
+    /// </remarks>
+    /// <typeparam name="TItem">並びの要素の型</typeparam>
+    /// <typeparam name="TValue">成功したときに返す値の型</typeparam>
+    /// <param name="items">処理する要素</param>
+    /// <param name="maxConcurrency">同時に走らせる子の数の上限。1 以上</param>
+    /// <param name="body">各要素から実行する <c>Effect</c> を作る関数</param>
+    /// <returns>すべて成功した場合は入力順の成功値を返す <c>Effect</c></returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxConcurrency"/> が 1 未満の場合</exception>
+    public Effect<TRequirements, TFailure, IReadOnlyList<TValue>> TraverseConcurrent<TItem, TValue>(
+        IEnumerable<TItem> items,
+        int maxConcurrency,
+        Func<TItem, Effect<TRequirements, TFailure, TValue>> body
+    )
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxConcurrency, 1);
+        return new(
+            (requirements, deadline, cancellationToken) =>
+                ConcurrentTraversal<TRequirements, TFailure, TItem, TValue>.Run(
+                    items,
+                    maxConcurrency,
+                    body,
+                    requirements,
+                    deadline,
+                    cancellationToken
+                )
+        );
+    }
 }
