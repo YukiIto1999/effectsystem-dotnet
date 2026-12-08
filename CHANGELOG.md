@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The MSBuild property `TypeModelingCheckout` names the TypeModeling checkout, as an absolute path or a path relative to the root of the EffectSystem checkout. The default is `../typemodeling-dotnet`, so an adjacent checkout builds as before. The runtime and Testing projects reference TypeModeling through it, and `EffectSystem.Analysis.props` and `EffectSystem.Solution.targets` import the TypeModeling props and targets from it. To place unmodified copies under other names, such as `libs/effectsystem` and `libs/typemodeling`, declare the property in an `EffectSystem.Layout.props` beside the EffectSystem checkout; the props and targets import that file, so it also reaches the projects of the checkout, which build under the checkout's own `Directory.Build.props`. A value set before the import or as a global property takes precedence over the file.
+
 ### Changed
 
 - `verify:push` is the acceptance entry and runs once on the content to be handed over; `verify` is for checking work in progress. `verify:push` now also runs the complete `EffectSystem.Testing.Tests` suite, which only `verify:full` ran before, and reuses its result while the test binaries are unchanged. `tiergate.json` keeps only the per-run limit of each entry.
