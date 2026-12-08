@@ -70,6 +70,8 @@ build は隣の `typemodeling-dotnet` を相対の path で参照するので、
 solution の build は cache せず、毎回 MSBuild の依存評価を通して、隣接する TypeModeling の変更も反映する。
 `--no-restore` の build は git 管理外の restore の成果物、隣接する TypeModeling の checkout、MSBuild の設定を読み、それらを Nx の鍵に完全には表せないためである。
 Nx は build が出力した各 test project の実行ファイル一式を入力として、runtime、analyzer、Testing API のテスト結果を再利用する。
+Nx は wildcard を含む `outputs` の file を `dependentTasksOutputFiles` の鍵に拾わず、実行ファイルが変わっても古い結果を再利用するので、build の `outputs` は各 test project の出力の directory を literal で宣言する。
+SelfAuditTests は、`dependentTasksOutputFiles` を入力に持つ target ごとに、依存の target の `outputs` がその directory を wildcard 無しで名指すことを確かめる。
 SelfAuditTests は、DLL に埋め込んだ source の path から検査する checkout を決め、Git の `.csproj` の棚卸しと solution の build し直しを含む。
 worktree と clone の間で共有する Nx の local cache から別の checkout の合格を再利用しうるので、SelfAuditTests は cache しない。
 利用側の repository を組み立てて build する結合テストも、workspace 外の入力を網羅できないため cache しない。
