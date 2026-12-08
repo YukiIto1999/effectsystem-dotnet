@@ -250,6 +250,37 @@ Here the type arguments come from `Run`, and `UseOutcome.Returned` preserves the
 Independent notification and disposal faults are retained together in an `AggregateException`; callback exceptions remain the original instances within that aggregate.
 An owner fault already represented by the same `Defected` exit is not wrapped a second time unless teardown reports an additional fault.
 
+## Traversing items concurrently
+
+`EffectContext.Traverse(items, body)` runs the effect of each item in turn and stops at the first result that is not a success.
+`EffectContext.TraverseConcurrent(items, maxConcurrency, body)` runs them concurrently, at most `maxConcurrency` at once, and returns the success values in input order, not in completion order:
+
+```csharp
+var context = new EffectContext<NoRequirements, string>();
+int[] pages = [1, 2, 3, 4, 5];
+Effect<NoRequirements, string, IReadOnlyList<int>> doubled =
+    context.TraverseConcurrent(pages, 2, page => context.Succeed(page * 2));
+```
+
+Like every combinator it only returns a description: building it neither enumerates `items` nor calls `body`.
+A `maxConcurrency` below 1 throws `ArgumentOutOfRangeException` when the effect is built.
+Each run enumerates `items` once and starts the children in input order, a new one whenever a running child ends; with no items it succeeds with an empty list.
+The limit bounds outstanding asynchronous work, not threads: the traversal schedules nothing itself, and a child runs on the thread that starts it until its first incomplete `await`.
+Every child receives the same deadline and one cancellation token that the traversal owns; the token the traversal receives is relayed into it.
+
+As soon as a child ends with anything but success, the traversal starts no further child, cancels the running children through that token, and waits for them.
+It returns only after every child it started has ended, and then decides its exit in this order:
+
+1. `Defected` if a child defected, with that exception, or with an `AggregateException` of every such exception in input order.
+2. Otherwise `Canceled` if the token the traversal received was canceled and a child was interrupted; the runtime attributes it to the caller or to the deadline, as for any other effect.
+3. Otherwise, if a child did not succeed, the exit of the first child that ended without success, which a later failure of a canceled sibling does not replace.
+4. Otherwise `Succeeded` with every value in input order.
+
+A child that throws counts as defected, except that an `OperationCanceledException` counts as canceled.
+When the traversal ends canceled for a reason that neither its caller nor the traversal requested, it rethrows the cancellation exception of the first child that ended without success, so the runtime reports `Defected(UnattributedCancellationException)` with the original exception, as it does for `Traverse`.
+The traversal cancels its children with `CancelAsync`, so a throwing callback reaches neither the child that failed nor the caller that canceled the received token.
+It waits for that notification before returning; if a callback threw, the result is `Defected(ResourceReleaseException<TFailure, IReadOnlyList<TValue>>)`, whose `UseOutcome` keeps the traversal's exit, as for the runtime's own notification.
+
 ## Uninitialized effects
 
 A `default(Effect<...>)`, an unset array element, and a field that was never assigned have no run function.

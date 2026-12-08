@@ -92,6 +92,12 @@ internal static partial class DisciplineAnalyzerTestHarness
                 Traverse<TItem, TValue>(
                     System.Collections.Generic.IEnumerable<TItem> items,
                     System.Func<TItem, Effect<TRequirements, TFailure, TValue>> body) => new(true);
+
+            public Effect<TRequirements, TFailure, System.Collections.Generic.IReadOnlyList<TValue>>
+                TraverseConcurrent<TItem, TValue>(
+                    System.Collections.Generic.IEnumerable<TItem> items,
+                    int maxConcurrency,
+                    System.Func<TItem, Effect<TRequirements, TFailure, TValue>> body) => new(true);
         }
 
         public sealed class EffectRuntime<TRequirements>

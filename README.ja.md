@@ -256,6 +256,45 @@ runtime が所有する期限用 timer や取り消し通知の解放に失敗�
 通知と解放で独立した欠陥が重なった場合は `AggregateException` にまとめ、callback が送出した例外も元のインスタンスのまま保持する。
 所有者の欠陥が同じ `Defected` の例外として既に表されていれば、解放で別の欠陥が加わらない限り再度包まない。
 
+## 要素を並行に走査する
+
+`EffectContext.Traverse(items, body)` は、各要素の Effect を順に実行し、成功でない最初の結果で止まる。
+`EffectContext.TraverseConcurrent(items, maxConcurrency, body)` は、それらを同時に最大 `maxConcurrency` 個まで並行に実行し、成功値を完了順でなく入力順に並べて返す。
+
+```csharp
+var context = new EffectContext<NoRequirements, string>();
+int[] pages = [1, 2, 3, 4, 5];
+Effect<NoRequirements, string, IReadOnlyList<int>> doubled =
+    context.TraverseConcurrent(pages, 2, page => context.Succeed(page * 2));
+```
+
+他の combinator と同じく記述を返すだけで、構築では `items` を列挙せず、`body` も呼ばない。
+1 未満の `maxConcurrency` は、Effect を構築した時点で `ArgumentOutOfRangeException` を送出する。
+実行ごとに `items` を一度だけ列挙し、走っている子が終わるたびに次の子を入力順に始める。
+要素が無ければ空の list で成功する。
+上限は未完了の非同期の処理の数を限るもので、thread の数ではない。
+走査は自ら何も schedule せず、子は自分を始めた thread の上で、最初に完了していない `await` まで走る。
+全ての子は、同じ絶対期限と、走査が所有する一つの取り消しの token を受け取る。
+走査が受け取った token の取り消しは、その token へ中継する。
+
+成功以外で終えた子が出た時点で、走査は次の子を始めず、走っている子をその token で取り消し、終わるのを待つ。
+走査は始めた全ての子が終わってから返り、次の順で終了を決める。
+
+1. 欠陥で終えた子があれば `Defected` を返す。
+   例外はその子の例外で、複数なら全ての例外を入力順に持つ `AggregateException` である。
+2. 走査が受け取った token が取り消され、中断した子があれば `Canceled` を返す。
+   runtime は他の Effect と同じく、それを呼び出し側か期限に帰属させる。
+3. それ以外で成功しなかった子があれば、成功以外で最初に終えた子の終了を返す。
+   取り消された兄弟が後から返した失敗では置き換えない。
+4. 全ての子が成功すれば、全ての値を入力順に持つ `Succeeded` を返す。
+
+例外を送出した子は欠陥とし、`OperationCanceledException` を送出した子は取り消しとする。
+呼び出し側も走査も要求していない取り消しで走査が終わる場合は、成功以外で最初に終えた子の取り消し例外を送出し直す。
+runtime は `Traverse` と同じく、元の例外を持つ `Defected(UnattributedCancellationException)` を返す。
+走査は子の取り消しを `CancelAsync` で伝えるので、callback が送出した例外は、失敗した子にも、受け取った token を取り消した呼び出し側にも届かない。
+走査はその通知の完了を待ってから返る。
+callback が例外を送出した場合は、runtime 自身の通知と同じく、走査の終了を `UseOutcome` に保つ `Defected(ResourceReleaseException<TFailure, IReadOnlyList<TValue>>)` を返す。
+
 ## 未初期化の Effect
 
 `default(Effect<...>)`、既定のままの配列要素、代入されていない field は実行関数を持たない。

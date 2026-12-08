@@ -16,8 +16,10 @@ public sealed partial class SelfAuditTests
                 "System.Collections.Generic.IEnumerable`1",
                 // generic foreach の反復 lowering 契約
                 "System.Collections.Generic.IEnumerator`1",
-                // Traverse が結果を順序どおり集約する in-memory list
+                // Traverse と TraverseConcurrent が結果を順序どおり集約し、TraverseConcurrent が開始と終了の記録を持つ in-memory list
                 "System.Collections.Generic.List`1",
+                // TraverseConcurrent が構築時に拒む、範囲外の同時実行数を表す決定的な例外
+                "System.ArgumentOutOfRangeException",
                 // 不正な制御分岐を表す決定的な例外
                 "System.InvalidOperationException",
                 // record の文字列表現を構築する決定的な lowering 足場

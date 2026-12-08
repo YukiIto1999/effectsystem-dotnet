@@ -90,6 +90,27 @@ public sealed class DeadlinePropagationContract
         await AssertDeadlines(observed, deadline, 3);
     }
 
+    /// <summary>One absolute deadline across a concurrent collection</summary>
+    [Test]
+    public async Task TraverseConcurrent_forwards_the_original_deadline_to_every_element()
+    {
+        var clock = new ManualTimeProvider();
+        var deadline = Deadline.FromBudget(clock, TimeSpan.FromMinutes(1));
+        var observed = new List<Deadline>();
+        var effect = new EffectContext<NoRequirements, string>().TraverseConcurrent(
+            [1, 2, 3],
+            2,
+            _ => Observe<NoRequirements, string>(clock, observed)
+        );
+
+        var exit = await Run(effect, clock, deadline);
+
+        await Assert
+            .That(exit is EffectExit<string, IReadOnlyList<int>>.Succeeded { Value.Count: 3 })
+            .IsTrue();
+        await AssertDeadlines(observed, deadline, 3);
+    }
+
     /// <summary>Original deadline despite widening the impossible failure type</summary>
     [Test]
     public async Task WidenFailure_forwards_the_original_deadline()
