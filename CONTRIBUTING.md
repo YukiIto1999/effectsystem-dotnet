@@ -59,6 +59,14 @@ ignore file はこの repository のものを明示し、別 repository の無�
 受入を決めるのは `verify:push` の一回の合格であり、同じ内容に対して重ねて走らせず、続けて合格する回数を条件にしない。
 commit ごとに受入の入口を待たず、commit はその変更が触れた検査が通った内容で作る。
 
+受入は送る候補として HEAD の commit を受け入れ、作業ツリーの未 commit の変更は含めない。
+`verify:push` は候補を受入専用の worktree(`.devenv/state/accept/effectsystem-dotnet`)へ取り出し、`devenv.yaml` の `typemodeling-dotnet` が固定する TypeModeling の commit の写しを、同じ親の下へ `typemodeling-dotnet` の名で兄弟として置く。
+その worktree で依存を restore し、`verify:push:run` で `verify-push` を上限付きで走らせる。
+build は隣の `typemodeling-dotnet` を相対の path で参照するので、受入の合否は隣の live checkout の版によらず、固定した版で決まる。
+作業中の確認 `verify` と分析は、共同開発のため、隣の live checkout の TypeModeling で build する。
+写しは固定した commit が変わったときだけ作り直し、受入専用の worktree と写しの build の出力は走行をまたいで使い回し、worktree の追跡外で無視されない file は走行の前に消す。
+二つの受入が同じ置き場を同時に使わないよう、`verify:push` は錠を取る。
+
 solution の build は cache せず、毎回 MSBuild の依存評価を通して、隣接する TypeModeling の変更も反映する。
 `--no-restore` の build は git 管理外の restore の成果物、隣接する TypeModeling の checkout、MSBuild の設定を読み、それらを Nx の鍵に完全には表せないためである。
 Nx は build が出力した各 test project の実行ファイル一式を入力として、runtime、analyzer、Testing API のテスト結果を再利用する。
