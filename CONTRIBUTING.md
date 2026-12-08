@@ -84,6 +84,8 @@ project 独自の差分 planner は置かない。
 `exit-status` が `running` のままなら、終了コードを記録する前に中断されており、完了した分析として扱わない。
 変更行の分析は同じ比較元で `run` と `changed-lines` を続けて実行し、生の終了コードをそれぞれ `selected/exit-status` と `selected/changed-lines-exit-status` に残す。
 後者が `not-run` なら生成段が成功しておらず、`running` なら報告の判定が完了していない。
+`exit-status` が 3 なら、`run` は終わったが判定の無い mutant が残っており(`run.state` が `unjudged`)、報告の判定と未検出の記録は続け、入口は未検出が無ければ状態 3 で終わる。
+`exit-status` が 129、130、143 なら、`run` は `SIGHUP`、`SIGINT`、`SIGTERM` で中断して部分の報告を書いており、その報告は判定せず、完了した分析として扱わない。
 分析の未実行、未分類、未検出数や score を commit、push、merge、release の承認条件にしない。
 未検出は製品の欠陥、test の不足、等価変異、許容する差分、別の property の責任範囲、runner の失敗に分類する。
 
