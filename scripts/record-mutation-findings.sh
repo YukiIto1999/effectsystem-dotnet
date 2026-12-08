@@ -32,3 +32,9 @@ if ((added > 0)); then
   } >>docs/backlog/mutation.md
 fi
 mv "$output/undetected.current.tsv" "$output/undetected.tsv"
+
+# run が判定の無い mutant を残して終わった(exit-status が 3)報告は、未検出を記録したうえで完了していない分析として 3 で終える
+if [ "$(cat "$output/exit-status")" = 3 ]; then
+  echo "mutation-full: some mutants have no verdict (run.state: unjudged)" >&2
+  exit 3
+fi
