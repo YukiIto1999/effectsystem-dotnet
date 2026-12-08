@@ -9,7 +9,12 @@
       "metadata": {
         "description": "cache しない。--no-restore の build は git 管理外の restore の成果物、隣の TypeModeling の checkout、MSBuild の設定を読み、鍵に完全には表せない。"
       },
-      "outputs": ["{workspaceRoot}/tests/*/bin/Debug/net10.0"],
+      "outputs": [
+        "{workspaceRoot}/tests/EffectSystem.Tests/bin/Debug/net10.0",
+        "{workspaceRoot}/tests/EffectSystem.Analyzers.Tests/bin/Debug/net10.0",
+        "{workspaceRoot}/tests/EffectSystem.Testing.Tests/bin/Debug/net10.0",
+        "{workspaceRoot}/tests/EffectSystem.Analysis.Tests/bin/Debug/net10.0"
+      ],
       "options": {
         "command": "dotnet build EffectSystem.slnx --no-restore --maxcpucount:1",
         "env": { "DOTNET_PROCESSOR_COUNT": "1" }

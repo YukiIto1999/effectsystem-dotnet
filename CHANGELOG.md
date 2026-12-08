@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The runtime, analyzer, and Testing API test results are no longer reused from the Nx cache after the test binaries change. The `build` target declared its outputs with a wildcard, which Nx does not hash for `dependentTasksOutputFiles`; it now names each test output directory literally, and `SelfAuditTests` checks that every such input is named by a dependency's outputs without a wildcard.
 - `EffectSystem.Solution.targets` no longer fails a solution build with EFFSYS203 when the solution lists a project of the TypeModeling checkout. Such a project imports only `TypeModeling.Analysis.props`, which TYPMOD204 checks; EFFSYS203 already skipped it when a project referenced it, and now skips it in the solution list too.
 
 ## [0.4.0] - 2026-11-16
