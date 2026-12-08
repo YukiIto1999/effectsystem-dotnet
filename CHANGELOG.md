@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - The `verify:full` entry (`regression-full`), which reran every test suite without the cache. Acceptance now runs every suite, so the rerun added no new result.
 
+### Fixed
+
+- `EffectSystem.Solution.targets` no longer fails a solution build with EFFSYS203 when the solution lists a project of the TypeModeling checkout. Such a project imports only `TypeModeling.Analysis.props`, which TYPMOD204 checks; EFFSYS203 already skipped it when a project referenced it, and now skips it in the solution list too.
+
 ## [0.4.0] - 2026-11-16
 
 ### Added
