@@ -71,7 +71,7 @@ solution の `dotnet build` は、何かを build する前に、props が届か
 検査は solution に載っている C# project から始め、取り込みが届いた project の `ProjectReference` を、project が build する target framework ごとにたどる。
 solution に載せていなくても、載っている project が直接または他の project を経て参照する project は検査され、エラーはその project を参照元と合わせて挙げる。
 analyzer だけを届ける参照(`OutputItemType="Analyzer"`)はたどらない。
-TypeModeling の checkout にある project は、利用側の code ではなく、TypeModeling の props が届くので、たどらず、届いていないとも数えない。
+TypeModeling の checkout にある project は、solution に載っていても参照されるだけでも、利用側の code ではなく、TypeModeling の props が届くので、たどらず、届いていないとも数えない。
 solution でなく単独の `.csproj` を build した場合と、載っている project のどれからも参照されない project は検査されない。
 
 ### TypeModeling を別の名で置く

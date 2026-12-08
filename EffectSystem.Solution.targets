@@ -15,6 +15,7 @@
     この target は EffectSystem.Analysis.props だけが定義するので、無い project は取り込みが届いていない。
     solution に載せず、載っている project が ProjectReference で参照して推移的に build される project も、同じ target で確かめる。
     取り込みが届いた project の target が、参照先を同じ target でたどるので、届いていない project は、solution に載っていても参照されるだけでも挙げる。
+    TypeModeling の checkout の project は、TypeModeling 自身の props が届く別の checkout の project なので、solution に載っていても参照されるだけでも挙げない。
   -->
   <Import Project="$(MSBuildThisFileDirectory)../EffectSystem.Layout.props"
           Condition="'$(TypeModelingCheckout)' == '' And Exists('$(MSBuildThisFileDirectory)../EffectSystem.Layout.props')" />
@@ -28,6 +29,7 @@
   <Target Name="RequireEffectSystemAnalysisReach" BeforeTargets="Build;Rebuild">
     <ItemGroup>
       <_EffectSystemSolutionProject Include="@(ProjectReference->'%(FullPath)')" Condition="'%(Extension)' == '.csproj'" />
+      <_EffectSystemSolutionProject Remove="@(_EffectSystemSolutionProject)" Condition="$([System.String]::new('%(Identity)').StartsWith('$(_EffectSystemTypeModelingRoot)', System.StringComparison.OrdinalIgnoreCase))" />
     </ItemGroup>
     <MSBuild Projects="@(_EffectSystemSolutionProject)"
              Targets="EffectSystemAnalysisState"

@@ -6,7 +6,7 @@ namespace EffectSystem.Analysis.Tests;
 internal sealed partial class ConsumerFixture
 {
     /// <summary>solution の root に置く、届かない project を検出する targets の取り込み</summary>
-    /// <param name="projects">solution に載せる project の、root からの相対 path</param>
+    /// <param name="projects">solution に載せる project の、root からの相対 path か絶対 path。絶対 path は root からの相対 path にして載せる</param>
     internal void WriteSolution(params string[] projects)
     {
         WriteFile(
@@ -19,7 +19,9 @@ internal sealed partial class ConsumerFixture
         );
         var entries = string.Join(
             "\n  ",
-            projects.Select(project => $"<Project Path=\"{project}\" />")
+            projects.Select(project =>
+                $"<Project Path=\"{Path.GetRelativePath(_root, Path.Combine(_root, project))}\" />"
+            )
         );
         WriteFile("Fixture.slnx", $"<Solution>\n  {entries}\n</Solution>");
     }

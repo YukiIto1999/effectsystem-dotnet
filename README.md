@@ -69,7 +69,7 @@ Before it builds anything, `dotnet build` of the solution fails with EFFSYS203 (
 The check starts at the C# projects that the solution lists and follows their `ProjectReference` items, in each target framework that a project builds, through every project that the props reach.
 A project that the solution does not list but that a listed project references, directly or through other projects, is therefore checked too, and the error names it with the project that references it.
 A reference that only attaches an analyzer (`OutputItemType="Analyzer"`) is not followed.
-A project of the TypeModeling checkout is neither followed nor counted as unreached, because it is not your code and the TypeModeling props reach it.
+A project of the TypeModeling checkout, whether the solution lists it or a project references it, is neither followed nor counted as unreached, because it is not your code and the TypeModeling props reach it.
 A build of a single `.csproj` instead of the solution is not checked, and neither is a project that no listed project references.
 
 ### Placing TypeModeling under another name

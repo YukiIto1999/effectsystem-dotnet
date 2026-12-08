@@ -23,7 +23,7 @@ public sealed class CheckoutLayoutTests
         }
         """;
 
-    /// <summary>写しと同じ親に置いた EffectSystem.Layout.props の TypeModelingCheckout で、runtime の参照、analyzer の取り込み、solution の検査が別の名の TypeModeling に届くこと</summary>
+    /// <summary>写しと同じ親に置いた EffectSystem.Layout.props の TypeModelingCheckout で、runtime の参照、analyzer の取り込み、solution の検査が別の名の TypeModeling に届き、solution に載せた TypeModeling の写しの project を届いていない project に数えないこと</summary>
     [Test]
     public async Task Copies_under_other_names_build_with_the_layout_declaration_beside_them()
     {
@@ -56,7 +56,10 @@ public sealed class CheckoutLayoutTests
                 $"""<ItemGroup><ProjectReference Include="{runtime}" /></ItemGroup>"""
             );
             fixture.WriteSource(RuntimeSource);
-            fixture.WriteSolution("consumer/Consumer.csproj");
+            fixture.WriteSolution(
+                "consumer/Consumer.csproj",
+                Path.Combine(libs, "typemodeling", "src", "TypeModeling", "TypeModeling.csproj")
+            );
 
             var result = await fixture.BuildSolutionAsync();
 
