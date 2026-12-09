@@ -1,0 +1,14 @@
+{
+  "name": "effectsystem-dotnet-workspace",
+  "private": true,
+  "scripts": {
+    "verify": "timeout --signal=TERM --kill-after=30s $(node -p 'require(\"./tiergate.json\").verify.seconds')s nx run effectsystem:verify",
+    "verify:push": "verify-push-pinned",
+    "verify:push:run": "timeout --signal=TERM --kill-after=30s $(node -p 'require(\"./tiergate.json\")[\"verify-push\"].seconds')s nx run effectsystem:verify-push",
+    "mutation:select": "nice -n 19 timeout --signal=TERM --kill-after=30s $(node -p 'require(\"./tiergate.json\")[\"mutation-select\"].seconds')s nx run effectsystem:mutation-select",
+    "mutation:full": "nice -n 19 timeout --signal=TERM --kill-after=30s $(node -p 'require(\"./tiergate.json\")[\"mutation-full\"].seconds')s nx run effectsystem:mutation-full"
+  },
+  "devDependencies": {
+    "nx": "24.0.6"
+  }
+}

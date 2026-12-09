@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-09
+
+### Added
+
+- The MSBuild property `TypeModelingCheckout` names the TypeModeling checkout, as an absolute path or a path relative to the root of the EffectSystem checkout. The default is `../typemodeling-dotnet`, so an adjacent checkout builds as before. The runtime and Testing projects reference TypeModeling through it, and `EffectSystem.Analysis.props` and `EffectSystem.Solution.targets` import the TypeModeling props and targets from it. To place unmodified copies under other names, such as `libs/effectsystem` and `libs/typemodeling`, declare the property in an `EffectSystem.Layout.props` beside the EffectSystem checkout; the props and targets import that file, so it also reaches the projects of the checkout, which build under the checkout's own `Directory.Build.props`. A value set before the import or as a global property takes precedence over the file.
+- `EffectContext.TraverseConcurrent(items, maxConcurrency, body)` runs the effect of each item concurrently, at most `maxConcurrency` at once, and returns the success values in input order. Each run enumerates the items once and starts the children in input order; building the effect enumerates nothing, and a `maxConcurrency` below 1 throws `ArgumentOutOfRangeException` when the effect is built. Every child receives the same deadline and one cancellation token that the traversal owns and relays the received token into. When a child ends without success, the traversal starts no further child, cancels the running ones, and waits for every child before it returns. The exit is `Defected` if a child defected (an `AggregateException` in input order for several), otherwise `Canceled` if the received token was canceled and a child was interrupted, otherwise the exit of the first child that ended without success, otherwise `Succeeded`. An unrequested cancellation exception of that first child is rethrown for the runtime to report as `UnattributedCancellationException`, and a cancellation callback that throws yields `Defected(ResourceReleaseException<TFailure, IReadOnlyList<TValue>>)` that keeps the traversal's exit.
+
+### Changed
+
+- `verify:push` is the acceptance entry and runs once on the content to be handed over; `verify` is for checking work in progress. `verify:push` now also runs the complete `EffectSystem.Testing.Tests` suite, which only `verify:full` ran before, and reuses its result while the test binaries are unchanged. `tiergate.json` keeps only the per-run limit of each entry.
+- `mutation:select` and `mutation:full` start at the lowest CPU priority (`nice -n 19`), so they do not slow down verification on the same machine.
+
+### Removed
+
+- The `verify:full` entry (`regression-full`), which reran every test suite without the cache. Acceptance now runs every suite, so the rerun added no new result.
+
+### Fixed
+
+- The runtime, analyzer, and Testing API test results are no longer reused from the Nx cache after the test binaries change. The `build` target declared its outputs with a wildcard, which Nx does not hash for `dependentTasksOutputFiles`; it now names each test output directory literally, and `SelfAuditTests` checks that every such input is named by a dependency's outputs without a wildcard.
+- `EffectSystem.Solution.targets` no longer fails a solution build with EFFSYS203 when the solution lists a project of the TypeModeling checkout. Such a project imports only `TypeModeling.Analysis.props`, which TYPMOD204 checks; EFFSYS203 already skipped it when a project referenced it, and now skips it in the solution list too.
+- Canceling a long `Bind` chain, such as a loop that an effect writes by binding to itself, no longer takes memory and time proportional to the square of the chain's depth. A cancellation exception thrown in a `Try` body, or a cancellation that `Try`, `Sync`, `Access`, or the next step of a `Bind` observed before it started, was rethrown at every step of the chain and copied its growing stack trace each time, so canceling a chain about 10,000 steps deep exceeded 8 GB. The cancellation now travels up the chain as a value, and the exit, its attribution to the parent, the deadline, or `UnattributedCancellationException` with the original exception as `InnerException`, and the `ResourceUseOutcome<TFailure, TValue>.Threw` of a failed release are unchanged.
+
 ## [0.4.0] - 2026-11-16
 
 ### Added

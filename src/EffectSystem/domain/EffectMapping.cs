@@ -40,10 +40,13 @@ public static class EffectMapping
                         TFailure,
                         TResult
                     >.Defected(defected.Exception),
-                    EffectExit<TFailure, TValue>.Canceled => new EffectExit<
+                    EffectExit<TFailure, TValue>.Canceled canceled => new EffectExit<
                         TFailure,
                         TResult
-                    >.Canceled(),
+                    >.Canceled
+                    {
+                        Thrown = canceled.Thrown,
+                    },
                 };
             }
         );

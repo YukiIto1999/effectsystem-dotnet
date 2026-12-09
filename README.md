@@ -17,8 +17,8 @@ In plain C#, a method signature does not show which dependencies it reaches, whi
 
 ## Requirements and distribution
 
-The runtime and the Testing API target .NET 10; the analyzers target `netstandard2.0`. The current release is `v0.4.0`. The library is not published to a package registry: check out the release tag into the same workspace as the consuming repository and reference it with `ProjectReference`.
-Use TypeModeling `v0.4.0` in the adjacent `typemodeling-dotnet` checkout.
+The runtime and the Testing API target .NET 10; the analyzers target `netstandard2.0`. The current release is `v0.5.0`. The library is not published to a package registry: check out the release tag into the same workspace as the consuming repository and reference it with `ProjectReference`.
+Use TypeModeling `v0.4.0` in the adjacent `typemodeling-dotnet` checkout, or in another place named by `TypeModelingCheckout` (see [Placing TypeModeling under another name](#placing-typemodeling-under-another-name)).
 
 ## Installation
 
@@ -31,7 +31,7 @@ Import the analysis props once, from the `Directory.Build.props` that covers eve
 ```
 
 The import attaches `EffectSystem.Analyzers` and `TypeModeling.Analyzers` to every C# project under that `Directory.Build.props`, so no project declares an analyzer reference of its own.
-`EffectSystem.Analysis.props` imports `TypeModeling.Analysis.props` from the adjacent `typemodeling-dotnet` checkout; do not import it again.
+`EffectSystem.Analysis.props` imports `TypeModeling.Analysis.props` from the TypeModeling checkout, the adjacent `typemodeling-dotnet` by default; do not import it again.
 A project that uses `Effect` references the runtime as usual:
 
 ```xml
@@ -69,8 +69,29 @@ Before it builds anything, `dotnet build` of the solution fails with EFFSYS203 (
 The check starts at the C# projects that the solution lists and follows their `ProjectReference` items, in each target framework that a project builds, through every project that the props reach.
 A project that the solution does not list but that a listed project references, directly or through other projects, is therefore checked too, and the error names it with the project that references it.
 A reference that only attaches an analyzer (`OutputItemType="Analyzer"`) is not followed.
-A project of the adjacent `typemodeling-dotnet` checkout is neither followed nor counted as unreached, because it is not your code and the TypeModeling props reach it.
+A project of the TypeModeling checkout, whether the solution lists it or a project references it, is neither followed nor counted as unreached, because it is not your code and the TypeModeling props reach it.
 A build of a single `.csproj` instead of the solution is not checked, and neither is a project that no listed project references.
+
+### Placing TypeModeling under another name
+
+EffectSystem finds TypeModeling through the MSBuild property `TypeModelingCheckout`: an absolute path, or a path relative to the root of the EffectSystem checkout.
+The default is `../typemodeling-dotnet`, the adjacent checkout, so that layout needs no setting.
+The runtime and Testing projects reference TypeModeling through it, `EffectSystem.Analysis.props` imports `TypeModeling.Analysis.props` from it, and `EffectSystem.Solution.targets` imports `TypeModeling.Solution.targets` from it.
+
+When the two are placed under other names, for example as unmodified copies in `libs/effectsystem` and `libs/typemodeling`, declare the property in a file named `EffectSystem.Layout.props` in the directory that holds the EffectSystem checkout:
+
+```xml
+<!-- libs/EffectSystem.Layout.props -->
+<Project>
+  <PropertyGroup>
+    <TypeModelingCheckout>$(MSBuildThisFileDirectory)typemodeling</TypeModelingCheckout>
+  </PropertyGroup>
+</Project>
+```
+
+The projects of the EffectSystem checkout build under its own `Directory.Build.props`, which your `Directory.Build.props` does not reach.
+`EffectSystem.Analysis.props` and `EffectSystem.Solution.targets` therefore import this file themselves, and the checkout stays unmodified.
+A `TypeModelingCheckout` set before the import or as a global property takes precedence over the file.
 
 ## Minimal example
 
@@ -217,7 +238,7 @@ The relative `EffectTimeout.Timeout` combinator is removed: create the boundary 
 If acquisition does not succeed, neither use nor release runs.
 The release receives `(resource, deadline)` and returns `ValueTask`, with no `CancellationToken`, so a canceled use cannot interrupt it, and execution waits for release to finish.
 
-When release succeeds, the original `EffectExit` is returned unchanged, or the original thrown exception is rethrown with its stack trace preserved.
+When release succeeds, the original `EffectExit` is returned unchanged, or the original thrown exception is rethrown with its stack trace preserved; a thrown cancellation exception reaches the runtime's attribution as the same instance.
 When release throws, the result is `Defected` carrying a `ResourceReleaseException<TFailure, TValue>`.
 Its typed `UseOutcome` is a `ResourceUseOutcome<TFailure, TValue>.Returned` containing the original `EffectExit` instance, or a `.Threw` containing the original exception instance, including `OperationCanceledException`.
 Its `InnerException` is the release exception.
@@ -228,6 +249,37 @@ The runtime uses the same exception for failures while releasing its owned deadl
 Here the type arguments come from `Run`, and `UseOutcome.Returned` preserves the completed execution exit.
 Independent notification and disposal faults are retained together in an `AggregateException`; callback exceptions remain the original instances within that aggregate.
 An owner fault already represented by the same `Defected` exit is not wrapped a second time unless teardown reports an additional fault.
+
+## Traversing items concurrently
+
+`EffectContext.Traverse(items, body)` runs the effect of each item in turn and stops at the first result that is not a success.
+`EffectContext.TraverseConcurrent(items, maxConcurrency, body)` runs them concurrently, at most `maxConcurrency` at once, and returns the success values in input order, not in completion order:
+
+```csharp
+var context = new EffectContext<NoRequirements, string>();
+int[] pages = [1, 2, 3, 4, 5];
+Effect<NoRequirements, string, IReadOnlyList<int>> doubled =
+    context.TraverseConcurrent(pages, 2, page => context.Succeed(page * 2));
+```
+
+Like every combinator it only returns a description: building it neither enumerates `items` nor calls `body`.
+A `maxConcurrency` below 1 throws `ArgumentOutOfRangeException` when the effect is built.
+Each run enumerates `items` once and starts the children in input order, a new one whenever a running child ends; with no items it succeeds with an empty list.
+The limit bounds outstanding asynchronous work, not threads: the traversal schedules nothing itself, and a child runs on the thread that starts it until its first incomplete `await`.
+Every child receives the same deadline and one cancellation token that the traversal owns; the token the traversal receives is relayed into it.
+
+As soon as a child ends with anything but success, the traversal starts no further child, cancels the running children through that token, and waits for them.
+It returns only after every child it started has ended, and then decides its exit in this order:
+
+1. `Defected` if a child defected, with that exception, or with an `AggregateException` of every such exception in input order.
+2. Otherwise `Canceled` if the token the traversal received was canceled and a child was interrupted; the runtime attributes it to the caller or to the deadline, as for any other effect.
+3. Otherwise, if a child did not succeed, the exit of the first child that ended without success, which a later failure of a canceled sibling does not replace.
+4. Otherwise `Succeeded` with every value in input order.
+
+A child that throws counts as defected, except that an `OperationCanceledException` counts as canceled.
+When the traversal ends canceled for a reason that neither its caller nor the traversal requested, it passes the cancellation exception of the first child that ended without success on to the runtime, so the runtime reports `Defected(UnattributedCancellationException)` with the original exception, as it does for `Traverse`.
+The traversal cancels its children with `CancelAsync`, so a throwing callback reaches neither the child that failed nor the caller that canceled the received token.
+It waits for that notification before returning; if a callback threw, the result is `Defected(ResourceReleaseException<TFailure, IReadOnlyList<TValue>>)`, whose `UseOutcome` keeps the traversal's exit, as for the runtime's own notification.
 
 ## Uninitialized effects
 
@@ -276,13 +328,10 @@ Analyzers alone cannot verify referenced-library implementations or the solution
 Before the first verification, and whenever dependency declarations or the TypeModeling checkout change, restore from the repository root with `devenv shell -- dotnet restore EffectSystem.slnx`.
 Verification uses `--no-restore`, so it requires an up-to-date restore result.
 
-Verification is split by time budget into three entries defined in `devenv.nix`:
+Run `devenv shell -- npm ci --ignore-scripts` once after checkout or a lockfile change.
+Nx owns the task graph in `project.json`; devenv supplies .NET, Node.js, and the pinned mutation-tool sources. [mutation-dotnet](https://github.com/YukiIto1999/mutation-dotnet) is built from the release commit pinned in `devenv.yaml`.
 
-- `devenv shell verify` (T1, 2 minutes) builds with every analyzer warning as an error, including the S3776 cognitive-complexity limit of 15, and runs the fast test suites affected by the changes.
-- `devenv shell verify-push` (T2, 15 minutes) runs `verify` and the repository's `SelfAuditTests`. The workstation's pre-push hook runs it.
-- `devenv shell verify-full` (T3, no budget) runs the complete `EffectSystem.Testing.Tests` suite and full mutation analysis of the runtime, the analyzers, and the Testing API. Newly undetected mutants are appended to the backlog. Use `devenv shell mutation-changed-lines` for focused analysis. Preserve raw reports and exit statuses, classify findings, and rerun to verify behavioral fixes. Missing analysis, surviving or unclassified mutants, and scores are not commit, push, merge, or release gates.
-
-Changes are measured from the push base, the merge base with the upstream branch or with `origin/develop` when there is none. Mutation testing uses [mutation-dotnet](https://github.com/YukiIto1999/mutation-dotnet), built from the release commit pinned in `devenv.yaml`. The analyzers and structure checks are applied to this repository itself. Branch, commit, and release conventions are described in [CONTRIBUTING.md](./CONTRIBUTING.md), and released changes in [CHANGELOG.md](./CHANGELOG.md).
+The verification entries, the one that decides acceptance, the separate mutation analysis, and the branch and release conventions are in [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Architecture standard
 

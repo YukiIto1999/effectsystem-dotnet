@@ -1,0 +1,9 @@
+# テストの置き場(tests/)の外にある判定器(architecture-standard の structure/tests/layout.md)
+# analyzer の規則と重大度
+BannedSymbols.txt judge
+SonarLint.xml judge
+.editorconfig judge
+# 受入と作業中の確認を組み立てる test runner の呼び出しと filter
+project.json judge
+# 判定の再利用を決める cache の鍵
+nx.json judge

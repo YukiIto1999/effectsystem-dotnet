@@ -18,9 +18,9 @@ EffectSystem は、処理に必要な依存関係、予期される失敗、成�
 ## 動作要件と配布
 
 ランタイムと Testing API は .NET 10、Analyzer は `netstandard2.0` を対象にする。
-現在のリリースは `v0.4.0` である。
+現在のリリースは `v0.5.0` である。
 registry には公開せず、利用側リポジトリと同一 workspace にリリースタグを checkout し、`ProjectReference` で参照する。
-隣接する `typemodeling-dotnet` には、TypeModeling `v0.4.0` を checkout する。
+隣接する `typemodeling-dotnet` か、`TypeModelingCheckout` で指す別の置き場([TypeModeling を別の名で置く](#typemodeling-を別の名で置く))に、TypeModeling `v0.4.0` を checkout する。
 
 ## 取り込み
 
@@ -33,7 +33,7 @@ repository の全ての project を覆う `Directory.Build.props` から、analy
 ```
 
 この import は、その `Directory.Build.props` の下にある全ての C# project に `EffectSystem.Analyzers` と `TypeModeling.Analyzers` を届けるので、project ごとに Analyzer への参照を書かない。
-`EffectSystem.Analysis.props` は、隣の `typemodeling-dotnet` checkout から `TypeModeling.Analysis.props` を取り込む。別に import しない。
+`EffectSystem.Analysis.props` は、TypeModeling の checkout(既定は隣の `typemodeling-dotnet`)から `TypeModeling.Analysis.props` を取り込む。別に import しない。
 `Effect` を使う project は、ランタイムを従来どおり参照する。
 
 ```xml
@@ -71,8 +71,30 @@ solution の `dotnet build` は、何かを build する前に、props が届か
 検査は solution に載っている C# project から始め、取り込みが届いた project の `ProjectReference` を、project が build する target framework ごとにたどる。
 solution に載せていなくても、載っている project が直接または他の project を経て参照する project は検査され、エラーはその project を参照元と合わせて挙げる。
 analyzer だけを届ける参照(`OutputItemType="Analyzer"`)はたどらない。
-隣の `typemodeling-dotnet` の checkout にある project は、利用側の code ではなく、TypeModeling の props が届くので、たどらず、届いていないとも数えない。
+TypeModeling の checkout にある project は、solution に載っていても参照されるだけでも、利用側の code ではなく、TypeModeling の props が届くので、たどらず、届いていないとも数えない。
 solution でなく単独の `.csproj` を build した場合と、載っている project のどれからも参照されない project は検査されない。
+
+### TypeModeling を別の名で置く
+
+EffectSystem は、TypeModeling の置き場を MSBuild の property `TypeModelingCheckout` で受ける。
+値は絶対 path か、EffectSystem の checkout の root からの相対 path である。
+既定は隣の checkout を指す `../typemodeling-dotnet` なので、隣に置く配置では設定は要らない。
+runtime と Testing の project はこの置き場の TypeModeling を参照し、`EffectSystem.Analysis.props` はここから `TypeModeling.Analysis.props` を、`EffectSystem.Solution.targets` はここから `TypeModeling.Solution.targets` を取り込む。
+
+二つを別の名で置く場合(たとえば改変の無い写しを `libs/effectsystem` と `libs/typemodeling` に置く場合)は、EffectSystem の checkout を置いた directory に `EffectSystem.Layout.props` という名の file を置き、その中で property を宣言する。
+
+```xml
+<!-- libs/EffectSystem.Layout.props -->
+<Project>
+  <PropertyGroup>
+    <TypeModelingCheckout>$(MSBuildThisFileDirectory)typemodeling</TypeModelingCheckout>
+  </PropertyGroup>
+</Project>
+```
+
+EffectSystem の checkout の project は、その checkout 自身の `Directory.Build.props` の下で build され、利用側の `Directory.Build.props` は届かない。
+そのため `EffectSystem.Analysis.props` と `EffectSystem.Solution.targets` がこの file を自ら取り込み、checkout は改変しないで済む。
+import の前か global property で宣言した `TypeModelingCheckout` は、この file より優先する。
 
 ## 最小例
 
@@ -222,7 +244,7 @@ body の呼び出し前に取り消しを確認し、送出された `OperationC
 解放は `(resource, deadline)` を受け取って `ValueTask` を返す。
 `CancellationToken` は受け取らないため、取り消された使用が解放を中断することはなく、実行は解放の完了まで待つ。
 
-解放が成功した場合は、使用が返した `EffectExit` をそのまま返すか、使用が送出した例外を元の stack trace を保って再送出する。
+解放が成功した場合は、使用が返した `EffectExit` をそのまま返すか、使用が送出した例外を元の stack trace を保って再送出し、送出された取り消し例外は同じインスタンスのまま runtime の帰属判定へ渡す。
 解放が例外を送出した場合は、`ResourceReleaseException<TFailure, TValue>` を持つ `Defected` を返す。
 型付きの `UseOutcome` は、元の `EffectExit` インスタンスを持つ `ResourceUseOutcome<TFailure, TValue>.Returned` か、元の例外インスタンスを持つ `.Threw` である。
 `OperationCanceledException` も元のインスタンスを保持し、`InnerException` には解放の例外を格納する。
@@ -233,6 +255,45 @@ runtime が所有する期限用 timer や取り消し通知の解放に失敗�
 この場合の型引数は `Run` の型であり、`UseOutcome.Returned` に実行の終了を保持する。
 通知と解放で独立した欠陥が重なった場合は `AggregateException` にまとめ、callback が送出した例外も元のインスタンスのまま保持する。
 所有者の欠陥が同じ `Defected` の例外として既に表されていれば、解放で別の欠陥が加わらない限り再度包まない。
+
+## 要素を並行に走査する
+
+`EffectContext.Traverse(items, body)` は、各要素の Effect を順に実行し、成功でない最初の結果で止まる。
+`EffectContext.TraverseConcurrent(items, maxConcurrency, body)` は、それらを同時に最大 `maxConcurrency` 個まで並行に実行し、成功値を完了順でなく入力順に並べて返す。
+
+```csharp
+var context = new EffectContext<NoRequirements, string>();
+int[] pages = [1, 2, 3, 4, 5];
+Effect<NoRequirements, string, IReadOnlyList<int>> doubled =
+    context.TraverseConcurrent(pages, 2, page => context.Succeed(page * 2));
+```
+
+他の combinator と同じく記述を返すだけで、構築では `items` を列挙せず、`body` も呼ばない。
+1 未満の `maxConcurrency` は、Effect を構築した時点で `ArgumentOutOfRangeException` を送出する。
+実行ごとに `items` を一度だけ列挙し、走っている子が終わるたびに次の子を入力順に始める。
+要素が無ければ空の list で成功する。
+上限は未完了の非同期の処理の数を限るもので、thread の数ではない。
+走査は自ら何も schedule せず、子は自分を始めた thread の上で、最初に完了していない `await` まで走る。
+全ての子は、同じ絶対期限と、走査が所有する一つの取り消しの token を受け取る。
+走査が受け取った token の取り消しは、その token へ中継する。
+
+成功以外で終えた子が出た時点で、走査は次の子を始めず、走っている子をその token で取り消し、終わるのを待つ。
+走査は始めた全ての子が終わってから返り、次の順で終了を決める。
+
+1. 欠陥で終えた子があれば `Defected` を返す。
+   例外はその子の例外で、複数なら全ての例外を入力順に持つ `AggregateException` である。
+2. 走査が受け取った token が取り消され、中断した子があれば `Canceled` を返す。
+   runtime は他の Effect と同じく、それを呼び出し側か期限に帰属させる。
+3. それ以外で成功しなかった子があれば、成功以外で最初に終えた子の終了を返す。
+   取り消された兄弟が後から返した失敗では置き換えない。
+4. 全ての子が成功すれば、全ての値を入力順に持つ `Succeeded` を返す。
+
+例外を送出した子は欠陥とし、`OperationCanceledException` を送出した子は取り消しとする。
+呼び出し側も走査も要求していない取り消しで走査が終わる場合は、成功以外で最初に終えた子の取り消し例外を runtime へ渡す。
+runtime は `Traverse` と同じく、元の例外を持つ `Defected(UnattributedCancellationException)` を返す。
+走査は子の取り消しを `CancelAsync` で伝えるので、callback が送出した例外は、失敗した子にも、受け取った token を取り消した呼び出し側にも届かない。
+走査はその通知の完了を待ってから返る。
+callback が例外を送出した場合は、runtime 自身の通知と同じく、走査の終了を `UseOutcome` に保つ `Defected(ResourceReleaseException<TFailure, IReadOnlyList<TValue>>)` を返す。
 
 ## 未初期化の Effect
 
@@ -330,18 +391,11 @@ architecture test 用 project から `EffectSystem.Testing` を参照し、コ�
 初回の検証前と、依存の宣言または TypeModeling の checkout を変更した後は、リポジトリの root で `devenv shell -- dotnet restore EffectSystem.slnx` を実行する。
 検証は `--no-restore` で build するため、先に restore を完了させる。
 
-検証は、時間の予算で分けた三つの入口で行う。定義は `devenv.nix` にある。
+checkout 後と lockfile の変更後は、`devenv shell -- npm ci --ignore-scripts` を実行する。
+task graph の正本は `project.json` の Nx 設定であり、devenv は .NET、Node.js、固定した mutation tool の source を供給する。
+[mutation-dotnet](https://github.com/YukiIto1999/mutation-dotnet) は、`devenv.yaml` で固定した release の commit から build する。
 
-- `devenv shell verify`(T1、2 分)は、S3776 による関数の複雑さの上限 15 を含む analyzer の警告をすべてエラーとして build し、変更の影響を受ける速いテストを実行する。
-- `devenv shell verify-push`(T2、15 分)は、`verify` と本リポジトリへの検査の自己適用である `SelfAuditTests` を実行する。
-  作業機の pre-push hook が実行する。
-- `devenv shell verify-full`(T3、予算なし)は、`EffectSystem.Testing.Tests` の全件と、ランタイム、Analyzer、Testing API の全量の mutation testing を実行する。
-  新たに検出されなかった mutant を backlog へ追記する。
-  変更した行だけの分析は、`devenv shell mutation-changed-lines` で実行する。
-  元の report と終了状態を保持して未検出を分類し、修正した振る舞いの検証に再実行を使う。
-  分析の未実行、未検出、未分類や score を commit、push、merge、release の承認条件にしない。
-
-変更の範囲は push の基点から測る。基点は、upstream の分岐点、upstream が無ければ `origin/develop` との分岐点。mutation testing には、`devenv.yaml` で release の commit に固定した [mutation-dotnet](https://github.com/YukiIto1999/mutation-dotnet) を build して使う。Analyzer と構造検査は本リポジトリ自身へも適用する。枝と commit と release の規約は [CONTRIBUTING.md](./CONTRIBUTING.md) に、版の記録は [CHANGELOG.md](./CHANGELOG.md) に置く。
+検証の入口、受入を決める入口、受入と別に走らせる mutation 分析、枝と release の規約は [CONTRIBUTING.md](./CONTRIBUTING.md) に置く。
 
 ## アーキテクチャの標準
 

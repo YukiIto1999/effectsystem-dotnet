@@ -6,7 +6,12 @@
 
       <Import Project="../effectsystem-dotnet/EffectSystem.Analysis.props" />
 
-    TypeModeling の analysis props は、隣の checkout からこの file が取り込む。別に import しない。
+    TypeModeling の analysis props は、隣の TypeModeling の checkout からこの file が取り込む。別に import しない。
+    TypeModeling の checkout の root は TypeModelingCheckout で受ける。
+    値は絶対 path か、この checkout の root からの相対 path で、既定は ../typemodeling-dotnet である。
+    別の名で置く場合(写しを libs/effectsystem と libs/typemodeling に置くなど)は、この checkout と同じ親に EffectSystem.Layout.props を置き、その中で TypeModelingCheckout を宣言する。
+    この checkout の project はこの checkout の Directory.Build.props の下にあり、利用側の Directory.Build.props が届かないので、その宣言はこの file が取り込む。
+    import の前か global property で宣言した TypeModelingCheckout は、EffectSystem.Layout.props より優先する。
     取り込みが欠けても、analyzer が止まっても、build は error で失敗する。
     analyzer の停止は TypeModeling の props が TYPMOD202 にする。
     診断の重大度を下げる設定、NoWarn、#pragma による抑止は analyzer の EFFSYS016 が error にする。
@@ -16,7 +21,15 @@
     <_EffectSystemAnalysisApplies Condition="'$(MSBuildProjectExtension)' == '.csproj' And '$(MSBuildProjectFullPath)' != '$(EffectSystemAnalyzerProject)'">true</_EffectSystemAnalysisApplies>
   </PropertyGroup>
 
-  <Import Project="$(MSBuildThisFileDirectory)../typemodeling-dotnet/TypeModeling.Analysis.props"
+  <Import Project="$(MSBuildThisFileDirectory)../EffectSystem.Layout.props"
+          Condition="'$(TypeModelingCheckout)' == '' And Exists('$(MSBuildThisFileDirectory)../EffectSystem.Layout.props')" />
+  <PropertyGroup>
+    <TypeModelingCheckout Condition="'$(TypeModelingCheckout)' == ''">../typemodeling-dotnet</TypeModelingCheckout>
+    <!-- TypeModelingCheckout を、この checkout の root を起点に解いた、末尾に区切りを持つ絶対 path。この checkout の project の ProjectReference も使う -->
+    <_EffectSystemTypeModelingRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '$(TypeModelingCheckout)'))</_EffectSystemTypeModelingRoot>
+  </PropertyGroup>
+
+  <Import Project="$(_EffectSystemTypeModelingRoot)TypeModeling.Analysis.props"
           Condition="'$(TypeModelingAnalyzerProject)' == ''" />
 
   <!-- TypeModeling の checkout の root。TypeModeling の analyzer project は、その checkout の src/TypeModeling.Analyzers にある -->

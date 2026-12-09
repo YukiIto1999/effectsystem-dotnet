@@ -12,17 +12,26 @@ internal static class EffectExitPropagation
     /// <returns>成功値の型を変更した実行結果。成功が渡された場合は <see cref="InvalidOperationException"/> を含む結果</returns>
     internal static EffectExit<TFailure, TTarget> PropagateNonSuccess<TFailure, TSource, TTarget>(
         EffectExit<TFailure, TSource> exit,
-        string succeededMessage) =>
+        string succeededMessage
+    ) =>
         exit switch
         {
-            EffectExit<TFailure, TSource>.Failed failed =>
-                new EffectExit<TFailure, TTarget>.Failed(failed.Failure),
-            EffectExit<TFailure, TSource>.Defected defected =>
-                new EffectExit<TFailure, TTarget>.Defected(defected.Exception),
-            EffectExit<TFailure, TSource>.Canceled =>
-                new EffectExit<TFailure, TTarget>.Canceled(),
-            EffectExit<TFailure, TSource>.Succeeded =>
-                new EffectExit<TFailure, TTarget>.Defected(
-                    new InvalidOperationException(succeededMessage)),
+            EffectExit<TFailure, TSource>.Failed failed => new EffectExit<TFailure, TTarget>.Failed(
+                failed.Failure
+            ),
+            EffectExit<TFailure, TSource>.Defected defected => new EffectExit<
+                TFailure,
+                TTarget
+            >.Defected(defected.Exception),
+            EffectExit<TFailure, TSource>.Canceled canceled => new EffectExit<
+                TFailure,
+                TTarget
+            >.Canceled
+            {
+                Thrown = canceled.Thrown,
+            },
+            EffectExit<TFailure, TSource>.Succeeded => new EffectExit<TFailure, TTarget>.Defected(
+                new InvalidOperationException(succeededMessage)
+            ),
         };
 }

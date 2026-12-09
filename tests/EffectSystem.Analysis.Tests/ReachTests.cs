@@ -117,6 +117,18 @@ public sealed class ReachTests
         await Assert.That(result.Reports("TYPMOD204")).IsFalse().Because(result.Describe());
     }
 
+    /// <summary>solution に載せた TypeModeling の checkout の project は、TypeModeling の props が届く別の checkout の project なので、EffectSystem の props が届いていない project に数えないこと</summary>
+    [Test]
+    public async Task A_project_of_the_TypeModeling_checkout_listed_in_the_solution_is_not_a_missing_import()
+    {
+        using var fixture = new ConsumerFixture();
+        fixture.WriteSolution("consumer/Consumer.csproj", fixture.TypeModelingRuntimeProject);
+
+        var result = await fixture.BuildSolutionAsync();
+
+        await Assert.That(result.Succeeded).IsTrue().Because(result.Describe());
+    }
+
     /// <summary>global property で ImportDirectoryBuildProps を false にした build は、全ての project を届かないとして失敗すること</summary>
     [Test]
     public async Task The_global_property_ImportDirectoryBuildProps_false_fails_the_solution_build()
