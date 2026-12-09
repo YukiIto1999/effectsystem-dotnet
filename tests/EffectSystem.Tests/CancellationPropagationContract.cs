@@ -30,6 +30,50 @@ public sealed class CancellationPropagationContract
         await Assert.That(deep.Allocated).IsLessThan(shallow.Allocated * 6);
     }
 
+    /// <summary>親の取り消しの後に始まらない Bind の継続と、確定しない成功</summary>
+    [Test]
+    public async Task A_bind_continuation_does_not_start_after_the_parent_cancels()
+    {
+        using var parent = new CancellationTokenSource();
+        var fx = new EffectContext<NoRequirements, string>();
+        var effect = fx.Try(
+                (_, _, _) =>
+                {
+                    parent.Cancel();
+                    return ValueTask.FromResult(1);
+                },
+                exception => exception.Message
+            )
+            .Bind(value => fx.Succeed(value + 1));
+
+        var exit = await EffectTestExecution.Run(effect, NoRequirements.Shared, parent.Token);
+
+        await Assert.That(exit is EffectExit<string, int>.Canceled).IsTrue();
+    }
+
+    /// <summary>鎖の内側で送出された親の取り消しの、新しく作った取り消しと等しい終了</summary>
+    [Test]
+    public async Task A_parent_cancellation_thrown_inside_a_chain_equals_a_fresh_canceled_exit()
+    {
+        using var parent = new CancellationTokenSource();
+        var fx = new EffectContext<NoRequirements, string>();
+        var effect = fx.Succeed(1)
+            .Bind(_ =>
+                fx.Try<int>(
+                    (_, _, _) =>
+                    {
+                        parent.Cancel();
+                        throw new OperationCanceledException(parent.Token);
+                    },
+                    exception => exception.Message
+                )
+            );
+
+        var exit = await EffectTestExecution.Run(effect, NoRequirements.Shared, parent.Token);
+
+        await Assert.That(exit).IsEqualTo(new EffectExit<string, int>.Canceled());
+    }
+
     /// <summary>合成子を通った帰属先のない取り消し例外の、元のインスタンスを持つ欠陥</summary>
     /// <param name="combinator">取り消しで終える効果を包む合成子の番号</param>
     [Test]
