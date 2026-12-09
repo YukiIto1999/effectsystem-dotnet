@@ -117,11 +117,9 @@ public sealed class EffectRuntime<TRequirements>
         EffectExit<TFailure, TValue> exit;
         try
         {
-            exit = cancellationToken.IsCancellationRequested
-                ? EffectCancellation.Requested<TFailure, TValue>(cancellationToken)
-                : await effect
-                    .Run(_requirements, deadline, cancellationToken)
-                    .ConfigureAwait(false);
+            exit = await effect
+                .Run(_requirements, deadline, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (OperationCanceledException exception)
         {
