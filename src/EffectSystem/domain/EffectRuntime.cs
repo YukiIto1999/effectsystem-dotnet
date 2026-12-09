@@ -117,25 +117,19 @@ public sealed class EffectRuntime<TRequirements>
         EffectExit<TFailure, TValue> exit;
         try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            exit = await effect
-                .Run(_requirements, deadline, cancellationToken)
-                .ConfigureAwait(false);
+            exit = cancellationToken.IsCancellationRequested
+                ? EffectCancellation.Requested<TFailure, TValue>(cancellationToken)
+                : await effect
+                    .Run(_requirements, deadline, cancellationToken)
+                    .ConfigureAwait(false);
         }
         catch (OperationCanceledException exception)
         {
-            return ResolveCancellation<TFailure, TValue>(
-                deadline,
-                onDeadlineExceeded,
-                owner,
-                null,
-                exception,
-                parentToken
-            );
+            exit = EffectCancellation.Thrown<TFailure, TValue>(exception);
         }
 
         return exit is EffectExit<TFailure, TValue>.Canceled canceled
-            ? ResolveCancellation(deadline, onDeadlineExceeded, owner, canceled, null, parentToken)
+            ? ResolveCancellation(deadline, onDeadlineExceeded, owner, canceled, parentToken)
             : exit;
     }
 
@@ -145,21 +139,19 @@ public sealed class EffectRuntime<TRequirements>
     /// <param name="deadline">この境界の絶対期限</param>
     /// <param name="onDeadlineExceeded">期限超過時の失敗を作る関数</param>
     /// <param name="owner">期限の通知状態を所有する値</param>
-    /// <param name="canceled">例外の送出時に null となる元の取り消し終了</param>
-    /// <param name="exception">終了値の返却時に null となる元の取り消し例外</param>
+    /// <param name="canceled">返された取り消し終了か、送出された取り消し例外を運ぶ取り消し終了</param>
     /// <param name="cancellationToken">優先して判定する親の取り消し</param>
     /// <returns>原因の帰属に従う終了</returns>
     private static EffectExit<TFailure, TValue> ResolveCancellation<TFailure, TValue>(
         Deadline deadline,
         Func<Deadline, TFailure> onDeadlineExceeded,
         DeadlineCancellation owner,
-        EffectExit<TFailure, TValue>.Canceled? canceled,
-        OperationCanceledException? exception,
+        EffectExit<TFailure, TValue>.Canceled canceled,
         CancellationToken cancellationToken
     )
     {
         if (cancellationToken.IsCancellationRequested)
-            return canceled ?? new EffectExit<TFailure, TValue>.Canceled();
+            return canceled.Thrown is null ? canceled : new EffectExit<TFailure, TValue>.Canceled();
 
         if (owner.Failure is { } failure)
             return new EffectExit<TFailure, TValue>.Defected(failure);
@@ -167,7 +159,7 @@ public sealed class EffectRuntime<TRequirements>
         return owner.IsDeadlineExceeded
             ? new EffectExit<TFailure, TValue>.Failed(onDeadlineExceeded(deadline))
             : new EffectExit<TFailure, TValue>.Defected(
-                new UnattributedCancellationException(exception)
+                new UnattributedCancellationException(canceled.Thrown)
             );
     }
 

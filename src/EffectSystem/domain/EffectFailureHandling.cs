@@ -44,10 +44,13 @@ public static class EffectFailureHandling
                         TFailureMapped,
                         TValue
                     >.Defected(defected.Exception),
-                    EffectExit<TFailure, TValue>.Canceled => new EffectExit<
+                    EffectExit<TFailure, TValue>.Canceled canceled => new EffectExit<
                         TFailureMapped,
                         TValue
-                    >.Canceled(),
+                    >.Canceled
+                    {
+                        Thrown = canceled.Thrown,
+                    },
                 };
             }
         );
@@ -98,10 +101,13 @@ public static class EffectFailureHandling
                         TFailure,
                         TValue
                     >.Defected(defected.Exception),
-                    EffectExit<Never, TValue>.Canceled => new EffectExit<
+                    EffectExit<Never, TValue>.Canceled canceled => new EffectExit<
                         TFailure,
                         TValue
-                    >.Canceled(),
+                    >.Canceled
+                    {
+                        Thrown = canceled.Thrown,
+                    },
                 };
             }
         );

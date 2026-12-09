@@ -25,5 +25,10 @@ public abstract record EffectExit<TFailure, TValue>
     public sealed record Defected(Exception Exception) : EffectExit<TFailure, TValue>;
 
     /// <summary>処理が取り消されたことを表す結果</summary>
-    public sealed record Canceled : EffectExit<TFailure, TValue>;
+    public sealed record Canceled : EffectExit<TFailure, TValue>
+    {
+        /// <summary>runtime の帰属判定まで値で運ぶ、効果の内側で送出された取り消し例外</summary>
+        /// <value>終了値として返された取り消しでは null となる元の取り消し例外</value>
+        internal OperationCanceledException? Thrown { get; init; }
+    }
 }

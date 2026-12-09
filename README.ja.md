@@ -244,7 +244,7 @@ body の呼び出し前に取り消しを確認し、送出された `OperationC
 解放は `(resource, deadline)` を受け取って `ValueTask` を返す。
 `CancellationToken` は受け取らないため、取り消された使用が解放を中断することはなく、実行は解放の完了まで待つ。
 
-解放が成功した場合は、使用が返した `EffectExit` をそのまま返すか、使用が送出した例外を元の stack trace を保って再送出する。
+解放が成功した場合は、使用が返した `EffectExit` をそのまま返すか、使用が送出した例外を元の stack trace を保って再送出し、送出された取り消し例外は同じインスタンスのまま runtime の帰属判定へ渡す。
 解放が例外を送出した場合は、`ResourceReleaseException<TFailure, TValue>` を持つ `Defected` を返す。
 型付きの `UseOutcome` は、元の `EffectExit` インスタンスを持つ `ResourceUseOutcome<TFailure, TValue>.Returned` か、元の例外インスタンスを持つ `.Threw` である。
 `OperationCanceledException` も元のインスタンスを保持し、`InnerException` には解放の例外を格納する。
@@ -289,7 +289,7 @@ Effect<NoRequirements, string, IReadOnlyList<int>> doubled =
 4. 全ての子が成功すれば、全ての値を入力順に持つ `Succeeded` を返す。
 
 例外を送出した子は欠陥とし、`OperationCanceledException` を送出した子は取り消しとする。
-呼び出し側も走査も要求していない取り消しで走査が終わる場合は、成功以外で最初に終えた子の取り消し例外を送出し直す。
+呼び出し側も走査も要求していない取り消しで走査が終わる場合は、成功以外で最初に終えた子の取り消し例外を runtime へ渡す。
 runtime は `Traverse` と同じく、元の例外を持つ `Defected(UnattributedCancellationException)` を返す。
 走査は子の取り消しを `CancelAsync` で伝えるので、callback が送出した例外は、失敗した子にも、受け取った token を取り消した呼び出し側にも届かない。
 走査はその通知の完了を待ってから返る。
