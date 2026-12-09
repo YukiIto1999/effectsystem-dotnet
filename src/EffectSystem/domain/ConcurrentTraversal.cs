@@ -1,5 +1,3 @@
-using System.Runtime.ExceptionServices;
-
 namespace EffectSystem.Domain;
 
 /// <summary>同時に走らせる数を限って子を走らせ、全ての子に合流してから終了を決める一回の並行の走査</summary>
@@ -38,9 +36,6 @@ internal sealed class ConcurrentTraversal<TRequirements, TFailure, TItem, TValue
     /// <summary>入力順の子の終了。始めなかった子は null</summary>
     private readonly EffectExit<TFailure, TValue>?[] _exits;
 
-    /// <summary>入力順の、子が送出した取り消し例外。送出しなかった子は null</summary>
-    private readonly OperationCanceledException?[] _thrownCancellations;
-
     /// <summary>始めた子の位置。始めた順で、入力順に等しい</summary>
     private readonly List<int> _started = [];
 
@@ -70,7 +65,6 @@ internal sealed class ConcurrentTraversal<TRequirements, TFailure, TItem, TValue
         _received = received;
         _siblings = siblings;
         _exits = new EffectExit<TFailure, TValue>?[items.Count];
-        _thrownCancellations = new OperationCanceledException?[items.Count];
     }
 
     /// <summary>各要素から作った子を同時に走らせる数を限って実行し、全ての子に合流してからの組の終了</summary>
@@ -80,8 +74,7 @@ internal sealed class ConcurrentTraversal<TRequirements, TFailure, TItem, TValue
     /// <param name="requirements">全ての子へ渡す依存関係</param>
     /// <param name="deadline">全ての子へそのまま渡す境界の絶対期限</param>
     /// <param name="cancellationToken">組が受け取った取り消し</param>
-    /// <returns>全ての子を観測し、子へ伝えた取り消しの通知を回収した後の組の終了</returns>
-    /// <exception cref="OperationCanceledException">受け取った取り消しにも組にも帰属しない、最初に成功以外で終えた子が送出した取り消し例外</exception>
+    /// <returns>全ての子を観測し、子へ伝えた取り消しの通知を回収した後の組の終了。受け取った取り消しにも組にも帰属しない取り消しは、最初に成功以外で終えた子が送出した取り消し例外を運ぶ</returns>
     internal static async ValueTask<EffectExit<TFailure, IReadOnlyList<TValue>>> Run(
         IEnumerable<TItem> items,
         int maxConcurrency,
@@ -105,23 +98,22 @@ internal sealed class ConcurrentTraversal<TRequirements, TFailure, TItem, TValue
             cancellationToken
         );
         await traversal.Join(maxConcurrency).ConfigureAwait(false);
-        var exit = traversal.Settle(out var rethrown);
+        var exit = traversal.Settle();
         try
         {
             await siblings.DisposeAsync().ConfigureAwait(false);
         }
         catch (Exception exception)
         {
-            ResourceUseOutcome<TFailure, IReadOnlyList<TValue>> outcome = rethrown is null
-                ? new ResourceUseOutcome<TFailure, IReadOnlyList<TValue>>.Returned(exit)
-                : new ResourceUseOutcome<TFailure, IReadOnlyList<TValue>>.Threw(rethrown);
+            ResourceUseOutcome<TFailure, IReadOnlyList<TValue>> outcome = exit
+                is EffectExit<TFailure, IReadOnlyList<TValue>>.Canceled { Thrown: { } cancellation }
+                ? new ResourceUseOutcome<TFailure, IReadOnlyList<TValue>>.Threw(cancellation)
+                : new ResourceUseOutcome<TFailure, IReadOnlyList<TValue>>.Returned(exit);
             return new EffectExit<TFailure, IReadOnlyList<TValue>>.Defected(
                 new ResourceReleaseException<TFailure, IReadOnlyList<TValue>>(outcome, exception)
             );
         }
 
-        if (rethrown is not null)
-            ExceptionDispatchInfo.Throw(rethrown);
         return exit;
     }
 
@@ -167,7 +159,7 @@ internal sealed class ConcurrentTraversal<TRequirements, TFailure, TItem, TValue
 
     /// <summary>子一つの、送出した例外を終了として回収する実行</summary>
     /// <param name="index">始める子の位置</param>
-    /// <returns>子が返した終了。取り消し例外は <c>Canceled</c>、その他の例外は <c>Defected</c></returns>
+    /// <returns>子が返した終了。取り消し例外はその例外を運ぶ <c>Canceled</c>、その他の例外は <c>Defected</c></returns>
     private async ValueTask<EffectExit<TFailure, TValue>> RunChild(int index)
     {
         try
@@ -178,8 +170,7 @@ internal sealed class ConcurrentTraversal<TRequirements, TFailure, TItem, TValue
         }
         catch (OperationCanceledException exception)
         {
-            _thrownCancellations[index] = exception;
-            return new EffectExit<TFailure, TValue>.Canceled();
+            return EffectCancellation.Thrown<TFailure, TValue>(exception);
         }
         catch (Exception exception)
         {
@@ -207,13 +198,9 @@ internal sealed class ConcurrentTraversal<TRequirements, TFailure, TItem, TValue
     /// なければ、受け取った取り消しが成り立ち中断した子があれば取り消し
     /// なければ、最初に成功以外で終えた子の終了。全て成功なら入力順の成功値
     /// </remarks>
-    /// <param name="rethrown">帰属しない取り消しで終える組で、最初に成功以外で終えた子が取り消し例外を送出した場合の、その例外</param>
-    /// <returns>組の終了</returns>
-    private EffectExit<TFailure, IReadOnlyList<TValue>> Settle(
-        out OperationCanceledException? rethrown
-    )
+    /// <returns>組の終了。帰属しない取り消しで終える組では、最初に成功以外で終えた子が送出した取り消し例外を運ぶ</returns>
+    private EffectExit<TFailure, IReadOnlyList<TValue>> Settle()
     {
-        rethrown = null;
         var values = new List<TValue>(_exits.Length);
         List<Exception>? defects = null;
         var interrupted = false;
@@ -244,7 +231,9 @@ internal sealed class ConcurrentTraversal<TRequirements, TFailure, TItem, TValue
         if (_exits[first] is EffectExit<TFailure, TValue>.Failed failed)
             return new EffectExit<TFailure, IReadOnlyList<TValue>>.Failed(failed.Failure);
 
-        rethrown = _thrownCancellations[first];
-        return new EffectExit<TFailure, IReadOnlyList<TValue>>.Canceled();
+        return new EffectExit<TFailure, IReadOnlyList<TValue>>.Canceled
+        {
+            Thrown = (_exits[first] as EffectExit<TFailure, TValue>.Canceled)?.Thrown,
+        };
     }
 }

@@ -33,6 +33,8 @@ public sealed partial class SelfAuditTests
                 "System.Guid",
                 // 取り消しの伝播面だけを許可する型
                 "System.Threading.CancellationToken",
+                // 実行の前に通知された取り消しを、送出せずに取り消しの終了で運ぶ例外の構築面だけを許可する型
+                "System.OperationCanceledException",
                 // 取り消しの発火面を持つため signaling member だけを許可する型
                 "System.Threading.CancellationTokenSource",
                 "System.DateTimeOffset",
@@ -59,6 +61,8 @@ public sealed partial class SelfAuditTests
             [
                 // 専用の欠陥型が message を渡して基底例外を構築する決定的な呼び出し
                 "System.Exception::.ctor",
+                // 通知された token を持つ取り消し例外の、送出しない決定的な構築
+                "System.OperationCanceledException::.ctor",
                 // 空識別子を表す決定的な値
                 "System.Guid::Empty",
                 // 識別子の決定的な値同一性比較
@@ -92,7 +96,6 @@ public sealed partial class SelfAuditTests
                 "System.Runtime.CompilerServices.ConfiguredTaskAwaitable+ConfiguredTaskAwaiter::get_IsCompleted",
                 "System.Runtime.CompilerServices.ConfiguredTaskAwaitable+ConfiguredTaskAwaiter::GetResult",
                 "System.Threading.CancellationToken::get_IsCancellationRequested",
-                "System.Threading.CancellationToken::ThrowIfCancellationRequested",
                 "System.Threading.CancellationTokenSource::.ctor",
                 "System.Threading.CancellationTokenSource::CancelAsync",
                 "System.Threading.CancellationTokenSource::Dispose",

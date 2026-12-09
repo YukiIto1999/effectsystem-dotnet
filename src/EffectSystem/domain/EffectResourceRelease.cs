@@ -9,7 +9,8 @@ internal static class EffectResourceRelease
     /// <remarks>
     /// 使用の終了にかかわらず完了まで待機する一回限りの解放
     /// 解放の失敗時に使用の終了を保持する <see cref="ResourceReleaseException{TFailure, TValue}"/> の <c>Defected</c>
-    /// 解放の成功時に送出元の stack trace を保つ使用例外の再送出
+    /// 送出された取り消し例外を運ぶ取り消しの終了の、例外として扱う診断と runtime の帰属判定への受け渡し
+    /// 解放の成功時に送出元の stack trace を保つ、取り消し以外の使用例外の再送出
     /// </remarks>
     /// <typeparam name="TRequirements">実行に必要な依存関係を提供する型</typeparam>
     /// <typeparam name="TResource">取得した資源の型</typeparam>
@@ -22,7 +23,7 @@ internal static class EffectResourceRelease
     /// <param name="use">資源から使用の <c>Effect</c> を作る関数</param>
     /// <param name="cancellationToken">使用だけへ渡す取り消しの通知</param>
     /// <returns>解放の成否を反映した終了</returns>
-    /// <exception cref="Exception">解放の成功後に再送出する使用例外</exception>
+    /// <exception cref="Exception">解放の成功後に再送出する、取り消し以外の使用例外</exception>
     internal static async ValueTask<EffectExit<TFailure, TValue>> UseThenRelease<
         TRequirements,
         TResource,
@@ -45,6 +46,10 @@ internal static class EffectResourceRelease
             exit = await use(resource)
                 .Run(requirements, deadline, cancellationToken)
                 .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException exception)
+        {
+            exit = EffectCancellation.Thrown<TFailure, TValue>(exception);
         }
         catch (Exception exception)
         {
@@ -81,11 +86,11 @@ internal static class EffectResourceRelease
     /// <summary>解放の成否を反映した終了の決定</summary>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <typeparam name="TValue">成功したときに返す値の型</typeparam>
-    /// <param name="exit">使用例外の送出時に null となる使用の終了</param>
-    /// <param name="thrown">使用の終了返却時に null となる使用例外</param>
+    /// <param name="exit">取り消し以外の使用例外の送出時に null となる使用の終了</param>
+    /// <param name="thrown">使用の終了返却時に null となる、取り消し以外の使用例外</param>
     /// <param name="releaseFailure">解放の成功時に null となる解放例外</param>
     /// <returns>解放の成否を反映した終了</returns>
-    /// <exception cref="Exception">解放の成功後に再送出する使用例外</exception>
+    /// <exception cref="Exception">解放の成功後に再送出する、取り消し以外の使用例外</exception>
     private static EffectExit<TFailure, TValue> Settle<TFailure, TValue>(
         EffectExit<TFailure, TValue>? exit,
         Exception? thrown,
@@ -94,9 +99,13 @@ internal static class EffectResourceRelease
     {
         if (releaseFailure is not null)
         {
-            ResourceUseOutcome<TFailure, TValue> useOutcome = thrown is null
-                ? new ResourceUseOutcome<TFailure, TValue>.Returned(exit!)
-                : new ResourceUseOutcome<TFailure, TValue>.Threw(thrown);
+            ResourceUseOutcome<TFailure, TValue> useOutcome = (thrown, exit) switch
+            {
+                ({ } exception, _) => new ResourceUseOutcome<TFailure, TValue>.Threw(exception),
+                (_, EffectExit<TFailure, TValue>.Canceled { Thrown: { } cancellation }) =>
+                    new ResourceUseOutcome<TFailure, TValue>.Threw(cancellation),
+                _ => new ResourceUseOutcome<TFailure, TValue>.Returned(exit!),
+            };
             return new EffectExit<TFailure, TValue>.Defected(
                 new ResourceReleaseException<TFailure, TValue>(useOutcome, releaseFailure)
             );

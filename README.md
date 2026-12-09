@@ -238,7 +238,7 @@ The relative `EffectTimeout.Timeout` combinator is removed: create the boundary 
 If acquisition does not succeed, neither use nor release runs.
 The release receives `(resource, deadline)` and returns `ValueTask`, with no `CancellationToken`, so a canceled use cannot interrupt it, and execution waits for release to finish.
 
-When release succeeds, the original `EffectExit` is returned unchanged, or the original thrown exception is rethrown with its stack trace preserved.
+When release succeeds, the original `EffectExit` is returned unchanged, or the original thrown exception is rethrown with its stack trace preserved; a thrown cancellation exception reaches the runtime's attribution as the same instance.
 When release throws, the result is `Defected` carrying a `ResourceReleaseException<TFailure, TValue>`.
 Its typed `UseOutcome` is a `ResourceUseOutcome<TFailure, TValue>.Returned` containing the original `EffectExit` instance, or a `.Threw` containing the original exception instance, including `OperationCanceledException`.
 Its `InnerException` is the release exception.
@@ -277,7 +277,7 @@ It returns only after every child it started has ended, and then decides its exi
 4. Otherwise `Succeeded` with every value in input order.
 
 A child that throws counts as defected, except that an `OperationCanceledException` counts as canceled.
-When the traversal ends canceled for a reason that neither its caller nor the traversal requested, it rethrows the cancellation exception of the first child that ended without success, so the runtime reports `Defected(UnattributedCancellationException)` with the original exception, as it does for `Traverse`.
+When the traversal ends canceled for a reason that neither its caller nor the traversal requested, it passes the cancellation exception of the first child that ended without success on to the runtime, so the runtime reports `Defected(UnattributedCancellationException)` with the original exception, as it does for `Traverse`.
 The traversal cancels its children with `CancelAsync`, so a throwing callback reaches neither the child that failed nor the caller that canceled the received token.
 It waits for that notification before returning; if a callback threw, the result is `Defected(ResourceReleaseException<TFailure, IReadOnlyList<TValue>>)`, whose `UseOutcome` keeps the traversal's exit, as for the runtime's own notification.
 

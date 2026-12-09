@@ -63,12 +63,12 @@ public sealed class ResourceReleaseThrownContract
             .IsTrue();
     }
 
-    /// <summary>使用の取り消し例外の同一性を保つ解放後の再送出</summary>
+    /// <summary>使用の取り消し例外の同一性を保つ解放後の runtime の帰属判定への受け渡し</summary>
     /// <param name="fromFactory">使用の構築で例外を送出する場合の指定</param>
     [Test]
     [Arguments(false)]
     [Arguments(true)]
-    public async Task A_use_cancellation_is_rethrown_unchanged_after_a_successful_release(
+    public async Task A_use_cancellation_reaches_runtime_attribution_unchanged_after_a_successful_release(
         bool fromFactory
     )
     {
@@ -88,21 +88,21 @@ public sealed class ResourceReleaseThrownContract
                     : fx.Sync<int>(() => throw useFailure)
         );
 
-        OperationCanceledException? observed = null;
-        try
-        {
-            await effect.Run(
-                NoRequirements.Shared,
-                EffectTestExecution.Deadline,
-                CancellationToken.None
-            );
-        }
-        catch (OperationCanceledException exception)
-        {
-            observed = exception;
-        }
+        var exit = await Run(effect, CancellationToken.None);
 
-        await Assert.That(ReferenceEquals(observed, useFailure)).IsTrue();
+        await Assert
+            .That(
+                exit
+                    is EffectExit<string, int>.Defected
+                    {
+                        Exception: UnattributedCancellationException
+                        {
+                            InnerException: var original
+                        },
+                    }
+                    && ReferenceEquals(original, useFailure)
+            )
+            .IsTrue();
         await Assert.That(releases).IsEqualTo(1);
     }
 

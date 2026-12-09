@@ -49,12 +49,11 @@ public readonly struct EffectContext<TRequirements, TFailure>
     public Effect<TRequirements, TFailure, TValue> Sync<TValue>(Func<TValue> compute) =>
         new(
             (_, _, cancellationToken) =>
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                return new ValueTask<EffectExit<TFailure, TValue>>(
-                    new EffectExit<TFailure, TValue>.Succeeded(compute())
-                );
-            }
+                new ValueTask<EffectExit<TFailure, TValue>>(
+                    cancellationToken.IsCancellationRequested
+                        ? EffectCancellation.Requested<TFailure, TValue>(cancellationToken)
+                        : new EffectExit<TFailure, TValue>.Succeeded(compute())
+                )
         );
 
     /// <summary>非同期の外部処理を記述する <c>Effect</c> の作成</summary>
@@ -69,14 +68,19 @@ public readonly struct EffectContext<TRequirements, TFailure>
         new(
             async (requirements, deadline, cancellationToken) =>
             {
-                cancellationToken.ThrowIfCancellationRequested();
+                if (cancellationToken.IsCancellationRequested)
+                    return EffectCancellation.Requested<TFailure, TValue>(cancellationToken);
                 try
                 {
                     var value = await body(requirements, deadline, cancellationToken)
                         .ConfigureAwait(false);
                     return new EffectExit<TFailure, TValue>.Succeeded(value);
                 }
-                catch (Exception exception) when (exception is not OperationCanceledException)
+                catch (OperationCanceledException exception)
+                {
+                    return EffectCancellation.Thrown<TFailure, TValue>(exception);
+                }
+                catch (Exception exception)
                 {
                     return new EffectExit<TFailure, TValue>.Failed(onError(exception));
                 }
@@ -88,7 +92,7 @@ public readonly struct EffectContext<TRequirements, TFailure>
     /// 使用の取り消し後も完了まで待機する非取消の解放
     /// 取得時から解放まで保持する境界の絶対期限
     /// 解放の失敗時に使用の終了を <see cref="ResourceReleaseException{TFailure, TValue}.UseOutcome"/> に保持する <c>Defected</c>
-    /// 解放の成功時に送出元の stack trace を保つ使用例外の再送出
+    /// 解放の成功時に送出元の stack trace を保つ、取り消し以外の使用例外の再送出
     /// </remarks>
     /// <typeparam name="TResource">取得する資源の型</typeparam>
     /// <typeparam name="TValue">成功したときに返す値の型</typeparam>
@@ -135,10 +139,11 @@ public readonly struct EffectContext<TRequirements, TFailure>
     ) =>
         new(
             (requirements, deadline, cancellationToken) =>
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                return read(requirements).Run(NoRequirements.Shared, deadline, cancellationToken);
-            }
+                cancellationToken.IsCancellationRequested
+                    ? new ValueTask<EffectExit<TFailure, TValue>>(
+                        EffectCancellation.Requested<TFailure, TValue>(cancellationToken)
+                    )
+                    : read(requirements).Run(NoRequirements.Shared, deadline, cancellationToken)
         );
 
     /// <summary>各要素から作った <c>Effect</c> を順番に実行しての成功値の収集</summary>
@@ -184,7 +189,7 @@ public readonly struct EffectContext<TRequirements, TFailure>
     /// 成功以外で終えた子が出た後の、まだ始めていない子の不開始、走っている兄弟への取り消し、全ての子の終了の待機
     /// 欠陥で終えた子があれば欠陥(複数なら入力順の <see cref="AggregateException"/>)、なければ受け取った取り消しの下で中断した子があれば取り消し、なければ最初に成功以外で終えた子の終了による組の終了
     /// 子が送出した取り消し例外のその子の取り消しとしての扱いと、その他の例外のその子の欠陥としての扱い
-    /// 帰属しない取り消しで終える組での、最初に成功以外で終えた子が送出した取り消し例外の、runtime の帰属判定への再送出
+    /// 帰属しない取り消しで終える組での、最初に成功以外で終えた子が送出した取り消し例外の、runtime の帰属判定への受け渡し
     /// 子へ伝えた取り消しの callback の失敗時の、組の終了を <see cref="ResourceReleaseException{TFailure, TValue}.UseOutcome"/> に保つ <c>Defected</c>
     /// </remarks>
     /// <typeparam name="TItem">並びの要素の型</typeparam>

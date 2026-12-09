@@ -31,9 +31,8 @@ public readonly struct Effect<TRequirements, TFailure, TValue>
     /// <param name="requirements">処理に渡す依存関係</param>
     /// <param name="deadline">境界で確定した絶対期限</param>
     /// <param name="cancellationToken">処理に渡す <c>CancellationToken</c></param>
-    /// <returns>成功、想定内の失敗、予期しない例外、キャンセルのいずれかを表す実行結果</returns>
+    /// <returns>成功、想定内の失敗、予期しない例外、キャンセルのいずれかを表す実行結果。実行前に通知された取り消しは、その token の取り消し例外を運ぶ取り消し</returns>
     /// <exception cref="UninitializedEffectException">実行関数を持たない未初期化の効果</exception>
-    /// <exception cref="OperationCanceledException">実行前に通知された取り消し</exception>
     internal ValueTask<EffectExit<TFailure, TValue>> Run(
         TRequirements requirements,
         Deadline deadline,
@@ -41,8 +40,11 @@ public readonly struct Effect<TRequirements, TFailure, TValue>
     )
     {
         var run = RequireRun();
-        cancellationToken.ThrowIfCancellationRequested();
-        return run(requirements, deadline, cancellationToken);
+        return cancellationToken.IsCancellationRequested
+            ? new ValueTask<EffectExit<TFailure, TValue>>(
+                EffectCancellation.Requested<TFailure, TValue>(cancellationToken)
+            )
+            : run(requirements, deadline, cancellationToken);
     }
 
     /// <summary>構築時に設定された実行関数の取得</summary>

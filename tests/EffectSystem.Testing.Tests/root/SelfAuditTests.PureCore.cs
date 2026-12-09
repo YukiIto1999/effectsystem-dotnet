@@ -35,7 +35,7 @@ public sealed partial class SelfAuditTests
         "Parameter::EffectSystem.Domain.EffectResourceRelease::Release`1(3)::release",
         "Parameter::EffectSystem.Domain.EffectResourceRelease::UseThenRelease`4(6)::release",
         "Parameter::EffectSystem.Domain.EffectRuntime`1::Execute`2(6)::onDeadlineExceeded",
-        "Parameter::EffectSystem.Domain.EffectRuntime`1::ResolveCancellation`2(6)::onDeadlineExceeded",
+        "Parameter::EffectSystem.Domain.EffectRuntime`1::ResolveCancellation`2(5)::onDeadlineExceeded",
         "Parameter::EffectSystem.Domain.EffectRuntime`1::Run`2(4)::onDeadlineExceeded",
         "Parameter::EffectSystem.Domain.EffectSequencing::SelectMany`5(3)::project",
         "Parameter::EffectSystem.Domain.Effect`3::.ctor`0(1)::run",
