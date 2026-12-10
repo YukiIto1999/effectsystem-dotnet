@@ -20,7 +20,7 @@ EffectSystem は、処理に必要な依存関係、予期される失敗、成�
 ランタイムと Testing API は .NET 10、Analyzer は `netstandard2.0` を対象にする。
 現在のリリースは `v0.5.0` である。
 registry には公開せず、利用側リポジトリと同一 workspace にリリースタグを checkout し、`ProjectReference` で参照する。
-隣接する `typemodeling-dotnet` か、`TypeModelingCheckout` で指す別の置き場([TypeModeling を別の名で置く](#typemodeling-を別の名で置く))に、TypeModeling `v0.4.0` を checkout する。
+隣接する `typemodeling-dotnet` か、`TypeModelingCheckout` で指す別の置き場([TypeModeling を別の名で置く](#typemodeling-を別の名で置く))に、TypeModeling `v0.4.2` を checkout する。
 
 ## 取り込み
 
