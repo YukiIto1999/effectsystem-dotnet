@@ -37,7 +37,7 @@ internal sealed partial class ConsumerFixture
     /// <param name="project">build する project か solution の file 名</param>
     /// <param name="arguments">dotnet build に足す引数</param>
     /// <returns>終了 code と、build が報告した error</returns>
-    private static async Task<BuildResult> RunAsync(
+    internal static async Task<BuildResult> RunAsync(
         string workingDirectory,
         string project,
         string[] arguments

@@ -8,13 +8,13 @@ namespace EffectSystem.Analysis.Tests;
 /// <summary>EffectSystem.Analysis.props を Directory.Build.props から取り込む利用側 repository の一時 fixture</summary>
 internal sealed partial class ConsumerFixture : IDisposable
 {
-    /// <summary>fixture の build に共通の引数。node と compiler server を残さず、audit の通信を避ける</summary>
+    /// <summary>fixture の build に共通の引数。node を残さず、compile はこの走行の compiler server に任せ、audit の通信を避ける</summary>
     private static readonly string[] BuildArguments =
     [
         "-nologo",
         "-v:m",
         "-nodeReuse:false",
-        "-p:UseSharedCompilation=false",
+        $"-p:SharedCompilationId={CompilerServer.PipeName}",
         "-p:NuGetAudit=false",
     ];
 
