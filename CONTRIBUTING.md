@@ -60,9 +60,10 @@ ignore file はこの repository のものを明示し、別 repository の無�
 commit ごとに受入の入口を待たず、commit はその変更が触れた検査が通った内容で作る。
 依存の既知脆弱性は、`packages.lock.json` と `package-lock.json` を OSV と照合する `scan-dependencies` だけで判定し、NuGet の audit は使わない。
 `scan-dependencies` の結果は lock file が変わるまで再利用するので、依存を変えない変更では照合を待たない。
-配布中の版に後から公開された既知脆弱性は、GitHub Actions の定時の workflow(`.github/workflows/osv-scheduled.yml`、毎週月曜)が、最新のリリースタグの `packages.lock.json` を OSV と照合して見つける。
+配布中の版に後から公開された既知脆弱性は、GitHub Actions の定時の workflow(`.github/workflows/osv-scheduled.yml`、毎週月曜)が見つける。
+workflow は最新のリリースタグを取り出し、`devenv.lock` が固定する TypeModeling の commit を兄弟に置いて `dotnet restore --use-lock-file` で依存を解決し、その版の `packages.lock.json` を OSV と照合する。
+lock file を commit していない版も、restore が書き出す解決の結果で照合する。
 この照合は変更を止めず、検出は修正の版のリリースで返す。
-最新のリリースタグが `packages.lock.json` を持たない間は照合できず、workflow は失敗を報告する。
 package を足すか版を変えたときは、`dotnet restore` が書き換えた `packages.lock.json` を同じ commit に含める。
 受入は `--locked-mode` で restore し、食い違う lock file を受け入れない。
 
