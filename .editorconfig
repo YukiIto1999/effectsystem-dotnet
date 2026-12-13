@@ -5,3 +5,5 @@ dotnet_diagnostic.S104.severity = error
 dotnet_diagnostic.S138.severity = error
 dotnet_diagnostic.S134.severity = error
 dotnet_diagnostic.S3776.severity = error
+# コメントの要否はレビューで決める。書いたコメントの形は GenerateDocumentationFile の他の診断が検査する
+dotnet_diagnostic.CS1591.severity = none
