@@ -19,7 +19,7 @@ public sealed partial class SelfAuditTests
         "Field::EffectSystem.Domain.Effect`3::_run",
         "Local::EffectSystem.Domain.Effect`3::Run`0(3)::run",
         "Local::EffectSystem.Domain.EffectFailureHandling::MapFailure`4(2)::run",
-        "Local::EffectSystem.Domain.EffectFailureHandling::Recover`3(2)::run",
+        "Local::EffectSystem.Domain.EffectFailureHandling::Recover`4(2)::run",
         "Local::EffectSystem.Domain.EffectFailureHandling::WidenFailure`4(2)::run",
         "Local::EffectSystem.Domain.EffectMapping::Map`4(2)::run",
         "Local::EffectSystem.Domain.EffectProvision::Provide`3(2)::run",

@@ -208,6 +208,15 @@ Effect<NoRequirements, string, int> widened =
 
 `WidenFailure` changes neither the requirement type nor the execution timing. The `EffectContext` argument only lets C# infer the widened failure type.
 
+In the opposite direction, `Recover` returns an effect with the failure type of its handler. A handler that handles every failure returns an effect whose failure type is `Never`:
+
+```csharp
+var context = new EffectContext<NoRequirements, string>();
+Effect<NoRequirements, Never, int> recovered =
+    context.Fail<int>("missing").Recover(failure =>
+        new EffectContext<NoRequirements, Never>().Succeed(failure.Length));
+```
+
 ## Deadlines and cancellation
 
 Construct one `Deadline` at the request, message, or job boundary with `Deadline.FromBudget(timeProvider, budget)`, or supply an existing absolute instant through `new Deadline(at)`.

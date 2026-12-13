@@ -211,6 +211,15 @@ Effect<NoRequirements, string, int> widened =
 
 `WidenFailure` は要求型と実行タイミングを変えない。引数の `EffectContext` は変換後の失敗型を C# に推論させるためのもの。
 
+逆向きには、`Recover` が handler の失敗型の Effect を返す。全ての失敗を処理する handler は、失敗型が `Never` の Effect を返す。
+
+```csharp
+var context = new EffectContext<NoRequirements, string>();
+Effect<NoRequirements, Never, int> recovered =
+    context.Fail<int>("missing").Recover(failure =>
+        new EffectContext<NoRequirements, Never>().Succeed(failure.Length));
+```
+
 ## 絶対期限と取り消し
 
 request・message・job の境界で `Deadline.FromBudget(timeProvider, budget)` を一度だけ呼び出すか、既存の絶対時刻から `new Deadline(at)` を作る。
