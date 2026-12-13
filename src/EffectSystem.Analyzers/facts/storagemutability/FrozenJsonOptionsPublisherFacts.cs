@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
-using System.Diagnostics.CodeAnalysis;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
@@ -14,24 +13,17 @@ internal static class FrozenJsonOptionsPublisherFacts
     /// <param name="jsonSerializerOptionsType">JsonSerializerOptions の型シンボル</param>
     /// <param name="frozenJsonOptionsMethods">許可された凍結 factory 群</param>
     /// <param name="publishers">確認済み発行元の格納先</param>
-    [SuppressMessage(
-        "Critical Code Smell",
-        "S3776",
-        Justification = "基線台帳 docs/conformance-baseline.json の S3776-004(複雑さ 16)。field と property の initializer の発行元判定を一つの switch で処理")]
     internal static void Record(
         IOperation operation,
         INamedTypeSymbol? jsonSerializerOptionsType,
         ImmutableArray<IMethodSymbol> frozenJsonOptionsMethods,
-        ConcurrentDictionary<ISymbol, byte> publishers)
+        ConcurrentDictionary<ISymbol, byte> publishers
+    )
     {
-        if (jsonSerializerOptionsType is null ||
-            frozenJsonOptionsMethods.IsEmpty ||
-            InitializerValue(operation) is not
-                IInvocationOperation invocation ||
-            !frozenJsonOptionsMethods.Any(method =>
-                SymbolEqualityComparer.Default.Equals(
-                    method,
-                    invocation.TargetMethod)))
+        if (
+            jsonSerializerOptionsType is null
+            || !IsFrozenFactoryInitializer(operation, frozenJsonOptionsMethods)
+        )
         {
             return;
         }
@@ -39,33 +31,71 @@ internal static class FrozenJsonOptionsPublisherFacts
         switch (operation)
         {
             case IFieldInitializerOperation fieldInitializer:
-                foreach (var field in fieldInitializer.InitializedFields)
-                {
-                    if (field.IsStatic &&
-                        field.IsReadOnly &&
-                        SymbolEqualityComparer.Default.Equals(
-                            field.Type,
-                            jsonSerializerOptionsType))
-                    {
-                        publishers.TryAdd(field, 0);
-                    }
-                }
+                RecordFields(fieldInitializer, jsonSerializerOptionsType, publishers);
                 break;
             case IPropertyInitializerOperation propertyInitializer:
-                foreach (var property in
-                         propertyInitializer.InitializedProperties)
-                {
-                    if (property.IsStatic &&
-                        (property.SetMethod is null ||
-                         property.SetMethod.IsInitOnly) &&
-                        SymbolEqualityComparer.Default.Equals(
-                            property.Type,
-                            jsonSerializerOptionsType))
-                    {
-                        publishers.TryAdd(property, 0);
-                    }
-                }
+                RecordProperties(propertyInitializer, jsonSerializerOptionsType, publishers);
                 break;
+        }
+    }
+
+    /// <summary>initializer の最上位値が凍結 factory の呼び出しかの判定</summary>
+    /// <param name="operation">検査する initializer operation</param>
+    /// <param name="frozenJsonOptionsMethods">許可された凍結 factory 群</param>
+    /// <returns>最上位値が許可された凍結 factory の呼び出しなら true</returns>
+    private static bool IsFrozenFactoryInitializer(
+        IOperation operation,
+        ImmutableArray<IMethodSymbol> frozenJsonOptionsMethods
+    ) =>
+        !frozenJsonOptionsMethods.IsEmpty
+        && InitializerValue(operation) is IInvocationOperation invocation
+        && frozenJsonOptionsMethods.Any(method =>
+            SymbolEqualityComparer.Default.Equals(method, invocation.TargetMethod)
+        );
+
+    /// <summary>再代入できない static field の発行元の記録</summary>
+    /// <param name="fieldInitializer">凍結 factory を値に持つ field initializer</param>
+    /// <param name="jsonSerializerOptionsType">JsonSerializerOptions の型シンボル</param>
+    /// <param name="publishers">確認済み発行元の格納先</param>
+    private static void RecordFields(
+        IFieldInitializerOperation fieldInitializer,
+        INamedTypeSymbol jsonSerializerOptionsType,
+        ConcurrentDictionary<ISymbol, byte> publishers
+    )
+    {
+        foreach (var field in fieldInitializer.InitializedFields)
+        {
+            if (
+                field.IsStatic
+                && field.IsReadOnly
+                && SymbolEqualityComparer.Default.Equals(field.Type, jsonSerializerOptionsType)
+            )
+            {
+                publishers.TryAdd(field, 0);
+            }
+        }
+    }
+
+    /// <summary>設定経路を制限した static property の発行元の記録</summary>
+    /// <param name="propertyInitializer">凍結 factory を値に持つ property initializer</param>
+    /// <param name="jsonSerializerOptionsType">JsonSerializerOptions の型シンボル</param>
+    /// <param name="publishers">確認済み発行元の格納先</param>
+    private static void RecordProperties(
+        IPropertyInitializerOperation propertyInitializer,
+        INamedTypeSymbol jsonSerializerOptionsType,
+        ConcurrentDictionary<ISymbol, byte> publishers
+    )
+    {
+        foreach (var property in propertyInitializer.InitializedProperties)
+        {
+            if (
+                property.IsStatic
+                && (property.SetMethod is null || property.SetMethod.IsInitOnly)
+                && SymbolEqualityComparer.Default.Equals(property.Type, jsonSerializerOptionsType)
+            )
+            {
+                publishers.TryAdd(property, 0);
+            }
         }
     }
 
@@ -75,10 +105,8 @@ internal static class FrozenJsonOptionsPublisherFacts
     private static IOperation? InitializerValue(IOperation initializer) =>
         initializer switch
         {
-            IFieldInitializerOperation fieldInitializer =>
-                fieldInitializer.Value,
-            IPropertyInitializerOperation propertyInitializer =>
-                propertyInitializer.Value,
+            IFieldInitializerOperation fieldInitializer => fieldInitializer.Value,
+            IPropertyInitializerOperation propertyInitializer => propertyInitializer.Value,
             _ => null,
         };
 }
