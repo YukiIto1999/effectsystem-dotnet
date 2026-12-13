@@ -50,7 +50,8 @@ internal static class ExternalCommunicationEffectClassifier
 
     /// <summary>宣言型の完全名ごとの外部通信メソッド名の型</summary>
     private static readonly ImmutableDictionary<string, MethodNamePattern> MethodPatterns =
-        ImmutableDictionary.CreateRange(
+        // 型引数は推論に任せない。変異で引数が `c ? [] : [...]` になると推論できず compile が落ちる
+        ImmutableDictionary.CreateRange<string, MethodNamePattern>(
             StringComparer.Ordinal,
             [
                 Entry("System.Console", MethodNamePattern.Prefixes("Read", "Write")),
