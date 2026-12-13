@@ -1,0 +1,78 @@
+name: Scheduled known-vulnerability scan
+
+# 配布中の版（最新のリリースタグ）の依存を、公開後に増えた既知脆弱性と照合する。
+# 変更を止めない定期の検査であり、失敗の通知を修正の作業（patch release）へ返す。
+# 依存を変えた候補とリリースの前の照合は、受入の scan-dependencies が持つ。
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+      OSV_SCANNER_VERSION: v2.7.1
+      OSV_SCANNER_SHA256: fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: effectsystem-dotnet
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Check out the latest release tag
+        id: release
+        working-directory: effectsystem-dotnet
+        run: |
+          tag="$(git tag --list 'v*' --sort=-v:refname | head -n 1)"
+          test -n "$tag"
+          git checkout --detach "$tag"
+          echo "Scanning $tag"
+          rev="$(jq -er '.nodes["typemodeling-dotnet"].locked.rev' devenv.lock)"
+          echo "typemodeling-rev=$rev" >>"$GITHUB_OUTPUT"
+
+      # その版の project は、devenv.lock が固定する TypeModeling の commit を兄弟の checkout として参照する
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: YukiIto1999/typemodeling-dotnet
+          ref: ${{ steps.release.outputs.typemodeling-rev }}
+          path: typemodeling-dotnet
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      # 照合するのは、その版の project が restore で解決する NuGet の依存である。
+      # lock file を持つ版はその lock file のまま、持たない版は解決の結果を lock file に書き出す。
+      # 判定は osv-scanner の一つにするので、restore の NuGet audit は切る。
+      - name: Resolve the NuGet dependencies into lock files
+        working-directory: effectsystem-dotnet
+        run: dotnet restore EffectSystem.slnx --use-lock-file -p:NuGetAudit=false
+
+      - name: Install osv-scanner
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/osv-scanner" \
+            "https://github.com/google/osv-scanner/releases/download/${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
+          echo "${OSV_SCANNER_SHA256}  $RUNNER_TEMP/osv-scanner" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+
+      # 参照する TypeModeling の project が持ち込む依存は EffectSystem の project の lock file に入るので、照合するのは EffectSystem の checkout の lock file である。
+      # 開発の道具の package-lock.json は配布物の依存ではないので含めない。
+      - name: Scan the NuGet lock files
+        working-directory: effectsystem-dotnet
+        run: |
+          args=()
+          while IFS= read -r -d '' lockfile; do
+            args+=(--lockfile "$lockfile")
+          done < <(find . -name packages.lock.json -print0)
+          test "${#args[@]}" -gt 0
+          "$RUNNER_TEMP/osv-scanner" scan source "${args[@]}"

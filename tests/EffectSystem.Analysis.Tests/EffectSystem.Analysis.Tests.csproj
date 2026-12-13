@@ -11,4 +11,12 @@
   <ItemGroup>
     <PackageReference Include="TUnit" />
   </ItemGroup>
+
+  <!-- fixture が、この checkout の build と同じ TypeModeling の checkout を使うための、解決した root -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>TypeModelingCheckout</_Parameter1>
+      <_Parameter2>$(_EffectSystemTypeModelingRoot)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
 </Project>

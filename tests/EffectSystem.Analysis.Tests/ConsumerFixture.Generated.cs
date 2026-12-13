@@ -12,18 +12,9 @@ internal sealed partial class ConsumerFixture
         <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
         """;
 
-    /// <summary>取り込んだ checkout の隣にある TypeModeling の実行時のライブラリの project の絶対 path</summary>
+    /// <summary>取り込んだ checkout が参照する TypeModeling の実行時のライブラリの project の絶対 path</summary>
     internal string TypeModelingRuntimeProject =>
-        Path.GetFullPath(
-            Path.Combine(
-                Checkout,
-                "..",
-                "typemodeling-dotnet",
-                "src",
-                "TypeModeling",
-                "TypeModeling.csproj"
-            )
-        );
+        Path.Combine(TypeModelingCheckout, "src", "TypeModeling", "TypeModeling.csproj");
 
     /// <summary>generator が出す Types と Provider の project を書く</summary>
     /// <remarks>

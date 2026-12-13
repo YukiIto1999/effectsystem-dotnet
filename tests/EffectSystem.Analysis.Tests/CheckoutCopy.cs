@@ -40,7 +40,7 @@ internal static class CheckoutCopy
         "TypeModeling.Analyzers"
     );
 
-    /// <summary>analyzer を build できる最小の EffectSystem の checkout を、隣の TypeModeling と共に build の出力なしで写す</summary>
+    /// <summary>analyzer を build できる最小の EffectSystem の checkout を、その build が参照する TypeModeling と共に build の出力なしで写す</summary>
     /// <param name="effectSystem">写し元の EffectSystem の checkout の root</param>
     /// <param name="destination">写し先の親 directory。EffectSystem は effectsystem-dotnet、TypeModeling は typemodeling-dotnet の名前で置く</param>
     /// <returns>写した EffectSystem の checkout の root</returns>
@@ -76,7 +76,7 @@ internal static class CheckoutCopy
             [TypeModelingAnalyzer, Path.Combine("src", "TypeModeling")]
         );
 
-    /// <summary>EffectSystem と、その隣の TypeModeling の checkout の写し</summary>
+    /// <summary>EffectSystem と、この test の checkout の build が参照する TypeModeling の checkout の写し</summary>
     /// <param name="effectSystem">写し元の EffectSystem の checkout の root</param>
     /// <param name="destination">写し先の親 directory</param>
     /// <param name="effectSystemName">EffectSystem の写しの directory 名</param>
@@ -93,9 +93,7 @@ internal static class CheckoutCopy
         string[] typeModelingDirectories
     )
     {
-        var typeModeling = Path.GetFullPath(
-            Path.Combine(effectSystem, "..", "typemodeling-dotnet")
-        );
+        var typeModeling = ConsumerFixture.CurrentTypeModelingCheckout();
         var copiedEffectSystem = Path.Combine(destination, effectSystemName);
         Copy(effectSystem, copiedEffectSystem, EffectSystemRootFiles, effectSystemDirectories);
         Copy(

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using EffectSystem.Analyzers.Facts;
 using EffectSystem.Analyzers.Facts.StorageMutability;
@@ -23,11 +22,6 @@ internal static class ImmutableStorageTypeFacts
     /// <param name="type">現在の検査対象型</param>
     /// <param name="visited">探索中の型の集合</param>
     /// <returns>公開後の instance 状態が変化しない型なら true</returns>
-    [SuppressMessage(
-        "Critical Code Smell",
-        "S3776",
-        Justification = "基線台帳 docs/conformance-baseline.json の S3776-001(複雑さ 16)。型の種類ごとの不変性判定を一つの再帰に集約"
-    )]
     internal static bool IsImmutableInstanceFieldType(
         ITypeSymbol type,
         HashSet<ITypeSymbol> visited
@@ -36,26 +30,8 @@ internal static class ImmutableStorageTypeFacts
         if (type.TypeKind is TypeKind.Enum or TypeKind.Delegate)
             return true;
 
-        if (
-            type.SpecialType
-            is SpecialType.System_Boolean
-                or SpecialType.System_Byte
-                or SpecialType.System_Char
-                or SpecialType.System_Decimal
-                or SpecialType.System_Double
-                or SpecialType.System_Int16
-                or SpecialType.System_Int32
-                or SpecialType.System_Int64
-                or SpecialType.System_SByte
-                or SpecialType.System_Single
-                or SpecialType.System_String
-                or SpecialType.System_UInt16
-                or SpecialType.System_UInt32
-                or SpecialType.System_UInt64
-        )
-        {
+        if (IsImmutableSpecialType(type.SpecialType))
             return true;
-        }
 
         if (MutableGlobalStorageFacts.IsKnownMutableGlobalType(type))
             return false;
@@ -70,37 +46,59 @@ internal static class ImmutableStorageTypeFacts
         visited.Add(type);
         try
         {
-            if (IsKnownImmutableFrameworkType(named))
-                return true;
-
-            if (named.OriginalDefinition.ToDisplayString() == "System.Nullable<T>")
-            {
-                return IsImmutableInstanceFieldType(named.TypeArguments[0], visited);
-            }
-
-            if (IsImmutableCollectionType(named))
-            {
-                return named.TypeArguments.All(argument =>
-                    IsImmutableInstanceFieldType(argument, visited)
-                );
-            }
-
-            if (named.IsValueType)
-            {
-                if (!named.IsReadOnly)
-                    return false;
-
-                return HasImmutableInstanceStorage(named, visited);
-            }
-
-            return named.TypeKind == TypeKind.Class
-                && (named.IsSealed || IsClosedType(named))
-                && HasImmutableInstanceStorage(named, visited);
+            return IsImmutableNamedType(named, visited);
         }
         finally
         {
             visited.Remove(type);
         }
+    }
+
+    /// <summary>値の変化しない組み込み型の分類</summary>
+    /// <param name="specialType">分類する組み込み型の種類</param>
+    /// <returns>不変な組み込み型なら true</returns>
+    private static bool IsImmutableSpecialType(SpecialType specialType) =>
+        specialType
+            is SpecialType.System_Boolean
+                or SpecialType.System_Byte
+                or SpecialType.System_Char
+                or SpecialType.System_Decimal
+                or SpecialType.System_Double
+                or SpecialType.System_Int16
+                or SpecialType.System_Int32
+                or SpecialType.System_Int64
+                or SpecialType.System_SByte
+                or SpecialType.System_Single
+                or SpecialType.System_String
+                or SpecialType.System_UInt16
+                or SpecialType.System_UInt32
+                or SpecialType.System_UInt64;
+
+    /// <summary>探索中の集合に加えた named type の不変性検査</summary>
+    /// <param name="named">不変性を調べる named type</param>
+    /// <param name="visited">探索中の型の集合</param>
+    /// <returns>公開後の instance 状態が変化しない型なら true</returns>
+    private static bool IsImmutableNamedType(INamedTypeSymbol named, HashSet<ITypeSymbol> visited)
+    {
+        if (IsKnownImmutableFrameworkType(named))
+            return true;
+
+        if (named.OriginalDefinition.ToDisplayString() == "System.Nullable<T>")
+            return IsImmutableInstanceFieldType(named.TypeArguments[0], visited);
+
+        if (IsImmutableCollectionType(named))
+        {
+            return named.TypeArguments.All(argument =>
+                IsImmutableInstanceFieldType(argument, visited)
+            );
+        }
+
+        if (named.IsValueType)
+            return named.IsReadOnly && HasImmutableInstanceStorage(named, visited);
+
+        return named.TypeKind == TypeKind.Class
+            && (named.IsSealed || IsClosedType(named))
+            && HasImmutableInstanceStorage(named, visited);
     }
 
     /// <summary>閉じた型を表す属性の検出</summary>
