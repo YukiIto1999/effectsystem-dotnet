@@ -78,10 +78,11 @@
       "inputs": [
         "{workspaceRoot}/package-lock.json",
         "{workspaceRoot}/**/packages.lock.json",
+        "{workspaceRoot}/scripts/scan-dependencies.sh",
         { "runtime": "osv-scanner --version" }
       ],
       "options": {
-        "command": "osv-scanner scan source --recursive ."
+        "command": "bash scripts/scan-dependencies.sh"
       }
     },
     "verify": {
