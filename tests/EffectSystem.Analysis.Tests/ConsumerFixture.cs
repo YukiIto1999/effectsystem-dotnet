@@ -225,6 +225,11 @@ internal sealed partial class ConsumerFixture : IDisposable
 
     /// <summary>dotnet host の実行 path の解決</summary>
     /// <returns>dotnet host の path。見つからなければ PATH で引く名前</returns>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "ApiDesign",
+        "RS0030:Do not use banned APIs",
+        Justification = "子の dotnet を起動する host の慣習の変数で、設定の値ではない"
+    )]
     private static string DotnetExecutable()
     {
         var configured = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");

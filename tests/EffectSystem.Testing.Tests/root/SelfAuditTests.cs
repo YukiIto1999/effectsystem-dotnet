@@ -45,6 +45,11 @@ public sealed partial class SelfAuditTests
     /// <summary>git の除外規則に従う repository project の棚卸し</summary>
     /// <param name="repoRoot">EffectSystem repository root の絶対 path</param>
     /// <returns>repository が所有する project の相対 path</returns>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "ApiDesign",
+        "RS0030:Do not use banned APIs",
+        Justification = "git の実行ファイルを PATH から探す。設定の値ではない"
+    )]
     private static string[] RepoProjectPaths(string repoRoot)
     {
         var gitPath =
