@@ -411,7 +411,28 @@ task graph の正本は `project.json` の Nx 設定であり、devenv は .NET�
 アーキテクチャの標準は `/home/nixos/environment/architecture-standard` にある。
 準拠の基準は、常に現在の標準本文である。
 適用は、標準の README の適用の4則と利用の手順に従う。
-決定の記録は git 管理外の `docs/decisions/` にある。
+
+### 系の性質（architecture-standard の前提の語彙）
+
+- 利用者: 不特定
+- 権限の差: なし
+- 成果物の流通: 主体の外へ配る
+- 到達範囲: 同じ計算機
+- 呼び出し元: 同じプロセスだけ
+- 永続データ: なし
+- 保持の義務: なし
+- 個人情報: なし
+- 法令や契約の要求: なし
+- 外の利用側: いる
+- 寿命: 継続する
+
+EffectSystem は自分のプロセスを持たず、利用側のプロセスの中で動くライブラリであり、公開リポジトリのリリースタグで配る。
+
+### 既定からの逸脱
+
+各項目は、エージェントが所有者の確認なしに書いた提案である。
+
+- テストの method の命名: 既定は命名の抑止をテストの entry method だけに絞る。代わりに、テストの project ごとに CA1707 を全体で抑止し、entry 以外の method の名前はレビューで見る。理由は、この repository も依存先も、テストの entry method だけを選んで抑止する suppressor を持たないことである。見直しの契機は、TypeModeling か EffectSystem の analyzer がその suppressor を提供したときである。
 
 ## ライセンス
 

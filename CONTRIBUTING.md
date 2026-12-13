@@ -117,7 +117,9 @@ project 独自の差分 planner は置かない。
 ## 文書
 
 公開する文書は README(英語)・README.ja(日本語)・CHANGELOG(英語)・CONTRIBUTING・LICENSE に限る。
-設計メモ、決定の記録、基線台帳、mutation の backlog は git 管理外の `docs/` に置く。
+設計メモ、基線台帳、mutation の backlog は git 管理外の `docs/` に置く。
+判断の理由は commit と、その選択をしたコードの注釈に置き、判断ごとの文書を作らない。
+今も効く既定からの逸脱は、README の「Architecture standard」の節の一覧に置く。
 日本語の文書は、architecture-standard の `principles/documentation/sentence-endings.md` に従い、段落と箇条書きを句点で終わる完結した文で書き、一つの文を一行に置く。
 
 ## リリース
