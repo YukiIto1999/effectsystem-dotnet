@@ -114,7 +114,10 @@ public sealed class AnalyzerImportTests
                 Path.Combine(checkout, "EffectSystem.Analysis.props")
             );
             File.Copy(
-                Path.Combine(current, "..", "typemodeling-dotnet", "TypeModeling.Analysis.props"),
+                Path.Combine(
+                    ConsumerFixture.CurrentTypeModelingCheckout(),
+                    "TypeModeling.Analysis.props"
+                ),
                 Path.Combine(typeModeling, "TypeModeling.Analysis.props")
             );
             using var fixture = new ConsumerFixture(checkout);

@@ -30,17 +30,19 @@ internal sealed partial class ConsumerFixture
     /// <param name="arguments">dotnet build に足す引数</param>
     /// <returns>終了 code と、build が報告した error</returns>
     internal Task<BuildResult> BuildSolutionAsync(params string[] arguments) =>
-        RunAsync(_root, "Fixture.slnx", arguments);
+        RunAsync(_root, "Fixture.slnx", arguments, TypeModelingCheckoutVariable);
 
     /// <summary>dotnet build の実行</summary>
     /// <param name="workingDirectory">build の作業 directory</param>
     /// <param name="project">build する project か solution の file 名</param>
     /// <param name="arguments">dotnet build に足す引数</param>
+    /// <param name="typeModelingCheckout">環境変数 TypeModelingCheckout に渡す値。null なら test の走行から受け継がずに外す</param>
     /// <returns>終了 code と、build が報告した error</returns>
     internal static async Task<BuildResult> RunAsync(
         string workingDirectory,
         string project,
-        string[] arguments
+        string[] arguments,
+        string? typeModelingCheckout
     )
     {
         var start = new ProcessStartInfo(DotnetExecutable())
@@ -49,6 +51,7 @@ internal sealed partial class ConsumerFixture
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
+        start.Environment["TypeModelingCheckout"] = typeModelingCheckout;
         start.ArgumentList.Add("build");
         start.ArgumentList.Add(project);
         foreach (var argument in BuildArguments.Concat(arguments))

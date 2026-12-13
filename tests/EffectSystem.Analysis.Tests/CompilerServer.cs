@@ -37,7 +37,7 @@ public static class CompilerServer
             await File.WriteAllTextAsync(Path.Combine(directory, "Stop.proj"), StopProject)
                 .ConfigureAwait(false);
             var result = await ConsumerFixture
-                .RunAsync(directory, "Stop.proj", ["-t:StopCompilerServer"])
+                .RunAsync(directory, "Stop.proj", ["-t:StopCompilerServer"], null)
                 .ConfigureAwait(false);
             if (!result.Succeeded)
                 throw new InvalidOperationException(
