@@ -51,7 +51,7 @@ ignore file はこの repository のものを明示し、別 repository の無�
 
 | 目的 | 入口 | 上限 | 走らせる時点 | 中身 |
 | --- | --- | --- | --- | --- |
-| 受入 | `devenv shell -- npm run verify:push` | 15 分 | 完了の報告、`develop` への統合、release のうち最初の時点の前に、送る内容に対して一度 | `verify` の中身、Testing API のテスト全件、analyzer の取り込みを確かめる結合テスト、lock file の依存の既知脆弱性の照合 |
+| 受入 | `devenv shell -- npm run verify:push` | 15 分 | 完了の報告、`develop` への統合、release のうち最初の時点の前に、送る内容に対して一度 | `verify` の中身、Testing API のテスト全件、analyzer の取り込みを確かめる結合テスト、lock file の依存の既知脆弱性の照合、全 file の csharpier の整形の照合 |
 | 作業中の確認 | `devenv shell -- npm run verify` | 310 秒 | 編集の途中で、Testing API と結合テストを除く検査を確かめたいとき | solution の build、runtime と analyzer の Small test、SelfAuditTests |
 | 分析 | `devenv shell -- npm run mutation:select` | 30 分 | 作業の終わりに一回 | `origin/develop` との分岐点から変更した行の mutation |
 | 分析 | `devenv shell -- npm run mutation:full` | 38 時間 | 全対象の弱点を問うとき | 指定した全対象の mutation |
