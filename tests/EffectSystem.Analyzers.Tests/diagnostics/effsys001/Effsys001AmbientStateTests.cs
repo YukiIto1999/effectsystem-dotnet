@@ -36,6 +36,46 @@ public sealed class Effsys001AmbientStateTests
         await AssertIds(diagnostics, "EFFSYS001", "EFFSYS001", "EFFSYS001");
     }
 
+    /// <summary>掲げた member 名でも別の型の member、掲げた型でも掲げない member への EFFSYS001 非発火</summary>
+    [Test]
+    public async Task Effsys001_requires_both_the_listed_type_and_the_listed_member_name()
+    {
+        var diagnostics = await RunAnalyzer(
+            """
+            namespace Probe.Application;
+
+            internal sealed class Lookalike
+            {
+                internal void Start() { }
+                internal void Kill() { }
+                internal void Exit() { }
+                internal string CommandLine => "";
+                internal int Id => 0;
+                internal long ElapsedTicks => 0;
+            }
+
+            internal static class LookalikeMembers
+            {
+                internal static void Use(Lookalike lookalike, System.Diagnostics.Process process, System.Diagnostics.Stopwatch stopwatch)
+                {
+                    lookalike.Start();
+                    lookalike.Kill();
+                    lookalike.Exit();
+                    _ = lookalike.CommandLine;
+                    _ = lookalike.Id;
+                    _ = lookalike.ElapsedTicks;
+                    _ = System.Environment.NewLine;
+                    _ = process.ToString();
+                    _ = stopwatch.IsRunning;
+                    _ = stopwatch.ToString();
+                }
+            }
+            """
+        );
+
+        await AssertIds(diagnostics);
+    }
+
     /// <summary>CultureInfo の ambient setter 代入位置への EFFSYS001 発火</summary>
     [Test]
     public async Task Effsys001_detects_culture_info_ambient_setter_assignment()

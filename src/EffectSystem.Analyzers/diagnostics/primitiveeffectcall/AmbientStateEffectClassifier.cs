@@ -21,9 +21,10 @@ internal static class AmbientStateEffectClassifier
         "Refresh", "Start", "WaitForExit", "WaitForExitAsync", "WaitForInputIdle");
 
     /// <summary>Environment から周辺状態を読むプロパティ名集合</summary>
+    /// <remarks>setter を持つ static property(CurrentDirectory、ExitCode)は可変の global 状態として別に判定する</remarks>
     private static readonly ImmutableHashSet<string> EnvironmentProperties = ImmutableHashSet.Create(
         StringComparer.Ordinal,
-        "CommandLine", "CurrentDirectory", "CurrentManagedThreadId", "ExitCode",
+        "CommandLine", "CurrentManagedThreadId",
         "HasShutdownStarted", "Is64BitOperatingSystem", "Is64BitProcess", "MachineName",
         "OSVersion", "ProcessId", "ProcessorCount", "ProcessPath", "StackTrace",
         "SystemDirectory", "SystemPageSize", "TickCount", "TickCount64", "UserDomainName",

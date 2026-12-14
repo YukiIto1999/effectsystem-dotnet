@@ -29,20 +29,19 @@ internal static class DatabaseEffectClassifier
         "SaveAsync");
 
     /// <summary>データベース結果を読み進めるメソッド名集合</summary>
+    /// <remarks>GetStream、GetTextReader は戻り値の型(Stream、TextReader)で OS resource の取得として判定する</remarks>
     private static readonly ImmutableHashSet<string> DataReaderMethods = ImmutableHashSet.Create(
         StringComparer.Ordinal,
         "Close", "CloseAsync", "GetBytes", "GetChars", "GetFieldValue",
-        "GetFieldValueAsync", "GetStream", "GetTextReader", "IsDBNull",
+        "GetFieldValueAsync", "IsDBNull",
         "IsDBNullAsync", "NextResult", "NextResultAsync", "Read", "ReadAsync");
 
     /// <summary>メソッドがデータベース入出力を行うかの判定</summary>
     /// <param name="method">呼び出されたメソッド</param>
-    /// <param name="definition">extension 展開前の定義</param>
     /// <param name="name">定義上のメソッド名</param>
     /// <returns>データベース入出力を行うなら true</returns>
     internal static bool IsMethod(
         IMethodSymbol method,
-        IMethodSymbol definition,
         string name) =>
         (IsTypeOrBase(method.ContainingType, "System.Data.Common.DbConnection") &&
             ConnectionMethods.Contains(name)) ||
@@ -60,15 +59,15 @@ internal static class DatabaseEffectClassifier
             DataReaderMethods.Contains(name)) ||
         (IsTypeOrBase(method.ContainingType, "System.Data.Common.DbDataReader") &&
             DataReaderMethods.Contains(name)) ||
-        IsDapperSqlMapperConnectionExtension(definition);
+        IsDapperSqlMapperConnectionExtension(method);
 
     /// <summary>Dapper の接続 extension method かの判定</summary>
     /// <param name="method">定義を調べるメソッド</param>
     /// <returns>Dapper の接続 extension method なら true</returns>
+    /// <remarks>extension method は拡張する対象の引数を必ず先頭に持つ</remarks>
     private static bool IsDapperSqlMapperConnectionExtension(IMethodSymbol method) =>
         method.IsExtensionMethod &&
         method.ContainingType?.ToDisplayString() == "Dapper.SqlMapper" &&
-        method.Parameters.Length > 0 &&
         (method.Parameters[0].Type.ToDisplayString() == "System.Data.IDbConnection" ||
          IsTypeOrBase(method.Parameters[0].Type, "System.Data.Common.DbConnection"));
 }

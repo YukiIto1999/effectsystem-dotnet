@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.Operations;
 using static EffectSystem.Analyzers.Facts.EffectTypeFacts;
 
 namespace EffectSystem.Analyzers.Diagnostics.PrimitiveEffectCall;
@@ -110,27 +109,11 @@ internal static class FileSystemStreamEffectClassifier
     }
 
     /// <summary>構築がファイルシステム資源へ接続する型かの判定</summary>
+    /// <remarks>FileStream、StreamReader、StreamWriter の構築は Stream、TextReader、TextWriter への派生で
+    /// <see cref="OsResourceAcquisitionClassifier"/> が判定する</remarks>
     /// <param name="type">構築対象型の完全名</param>
     /// <returns>ファイルシステム資源へ接続する型なら true</returns>
     internal static bool IsConstruction(string? type) =>
         type == "System.IO.FileInfo" || type == "System.IO.DirectoryInfo" ||
-        type == "System.IO.FileStream" || type == "System.IO.FileSystemWatcher";
-
-    /// <summary>path を受け取る文字 stream 構築かの判定</summary>
-    /// <param name="creation">object creation operation</param>
-    /// <param name="type">構築対象型の完全名</param>
-    /// <returns>path から文字 stream を開くなら true</returns>
-    internal static bool IsPathBasedTextReaderOrWriterConstruction(
-        IObjectCreationOperation creation,
-        string? type)
-    {
-        if (type != "System.IO.StreamReader" && type != "System.IO.StreamWriter")
-            return false;
-        foreach (var parameter in creation.Constructor?.Parameters ?? ImmutableArray<IParameterSymbol>.Empty)
-        {
-            if (parameter.Type.SpecialType == SpecialType.System_String)
-                return true;
-        }
-        return false;
-    }
+        type == "System.IO.FileSystemWatcher";
 }

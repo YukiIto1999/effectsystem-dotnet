@@ -5,6 +5,10 @@ using System.Collections.Immutable;
 namespace EffectSystem.Analyzers.Diagnostics.PrimitiveEffectCall;
 
 /// <summary>ネットワークを介して外部と通信するメソッドの判定</summary>
+/// <remarks>
+/// Stream、Socket を返すメソッド(GetRequestStream、ReadAsStream、Accept、GetStream、AcceptSocket など)は、
+/// 戻り値の型で OS resource の取得として判定するので、ここに挙げない
+/// </remarks>
 internal static class ExternalCommunicationEffectClassifier
 {
     /// <summary>HTTP 要求を送信するメソッド名の型</summary>
@@ -26,7 +30,6 @@ internal static class ExternalCommunicationEffectClassifier
     private static readonly MethodNamePattern WebRequestMethods = MethodNamePattern.Names(
         "Create",
         "CreateHttp",
-        "GetRequestStream",
         "GetRequestStreamAsync",
         "GetResponse",
         "GetResponseAsync"
@@ -65,7 +68,6 @@ internal static class ExternalCommunicationEffectClassifier
                         "CopyToAsync",
                         "LoadIntoBufferAsync",
                         "ReadAsByteArrayAsync",
-                        "ReadAsStream",
                         "ReadAsStreamAsync",
                         "ReadAsStringAsync"
                     )
@@ -91,7 +93,6 @@ internal static class ExternalCommunicationEffectClassifier
                 Entry(
                     "System.Net.Sockets.Socket",
                     MethodNamePattern.Names(
-                        "Accept",
                         "AcceptAsync",
                         "Bind",
                         "Connect",
@@ -118,12 +119,11 @@ internal static class ExternalCommunicationEffectClassifier
                 ),
                 Entry(
                     "System.Net.Sockets.TcpClient",
-                    MethodNamePattern.Names("Connect", "ConnectAsync", "GetStream")
+                    MethodNamePattern.Names("Connect", "ConnectAsync")
                 ),
                 Entry(
                     "System.Net.Sockets.TcpListener",
                     MethodNamePattern.Names(
-                        "AcceptSocket",
                         "AcceptSocketAsync",
                         "AcceptTcpClient",
                         "AcceptTcpClientAsync",
@@ -190,11 +190,11 @@ internal static class ExternalCommunicationEffectClassifier
         type == "System.Console" && (name == "Error" || name == "In" || name == "Out");
 
     /// <summary>構築が通信資源を取得する型かの判定</summary>
+    /// <remarks>Socket の構築は Socket への派生で <see cref="OsResourceAcquisitionClassifier"/> が判定する</remarks>
     /// <param name="type">構築対象型の完全名</param>
     /// <returns>通信資源を取得する型なら true</returns>
     internal static bool IsConstruction(string? type) =>
         type == "System.Net.Http.HttpClient"
-        || type == "System.Net.Sockets.Socket"
         || type == "System.Net.Sockets.TcpClient"
         || type == "System.Net.Sockets.TcpListener"
         || type == "System.Net.Sockets.UdpClient"

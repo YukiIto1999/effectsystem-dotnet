@@ -16,16 +16,15 @@ internal static class PrimitiveEffectClassifier
         ITypeSymbol? receiverType,
         out string description)
     {
-        var definition = method.ReducedFrom ?? method;
-        var type = definition.ContainingType?.ToDisplayString() ?? string.Empty;
-        var name = definition.Name;
+        var type = method.ContainingType?.ToDisplayString() ?? string.Empty;
+        var name = method.Name;
 
         if (NondeterministicEffectClassifier.IsMethod(method, type, name) ||
             AmbientStateEffectClassifier.IsMethod(type, name) ||
             ExternalCommunicationEffectClassifier.IsMethod(type, name) ||
             FileSystemStreamEffectClassifier.IsMethod(method, receiverType, type, name) ||
-            DatabaseEffectClassifier.IsMethod(method, definition, name) ||
-            OsResourceAcquisitionClassifier.DerivesFromAcquisitionBaseType(definition.ReturnType))
+            DatabaseEffectClassifier.IsMethod(method, name) ||
+            OsResourceAcquisitionClassifier.DerivesFromAcquisitionBaseType(method.ReturnType))
         {
             description = type + "." + name + "()";
             return true;
@@ -68,7 +67,6 @@ internal static class PrimitiveEffectClassifier
         return NondeterministicEffectClassifier.IsConstruction(type) ||
             ExternalCommunicationEffectClassifier.IsConstruction(type) ||
             FileSystemStreamEffectClassifier.IsConstruction(type) ||
-            OsResourceAcquisitionClassifier.DerivesFromAcquisitionBaseType(creation.Type) ||
-            FileSystemStreamEffectClassifier.IsPathBasedTextReaderOrWriterConstruction(creation, type);
+            OsResourceAcquisitionClassifier.DerivesFromAcquisitionBaseType(creation.Type);
     }
 }
