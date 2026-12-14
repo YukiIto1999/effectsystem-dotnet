@@ -1,0 +1,174 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+
+namespace EffectSystem.Analyzers.Diagnostics.PrimitiveEffectCall;
+
+/// <summary>宣言型ごとの外部通信メソッド名の型の表</summary>
+/// <remarks><see cref="ExternalCommunicationEffectClassifier"/> が宣言型の完全名で引く</remarks>
+internal static class ExternalCommunicationMethodPatterns
+{
+    /// <summary>HTTP 要求を送信するメソッド名の型</summary>
+    private static readonly MethodNamePattern HttpClientMethods = MethodNamePattern.Names(
+        "CancelPendingRequests",
+        "DeleteAsync",
+        "GetAsync",
+        "GetByteArrayAsync",
+        "GetStreamAsync",
+        "GetStringAsync",
+        "PatchAsync",
+        "PostAsync",
+        "PutAsync",
+        "Send",
+        "SendAsync"
+    );
+
+    /// <summary>WebRequest 系の要求を送信するメソッド名の型</summary>
+    private static readonly MethodNamePattern WebRequestMethods = MethodNamePattern.Names(
+        "Create",
+        "CreateHttp",
+        "GetRequestStreamAsync",
+        "GetResponse",
+        "GetResponseAsync"
+    );
+
+    /// <summary>WebSocket 通信を実行するメソッド名の型</summary>
+    private static readonly MethodNamePattern WebSocketMethods = MethodNamePattern.Names(
+        "Abort",
+        "CloseAsync",
+        "CloseOutputAsync",
+        "ConnectAsync",
+        "ReceiveAsync",
+        "SendAsync"
+    );
+
+    /// <summary>認証付き stream の通信を実行するメソッド名の型</summary>
+    private static readonly MethodNamePattern AuthenticatedStreamMethods = new(
+        ["NegotiateClientCertificateAsync", "ShutdownAsync"],
+        ["Authenticate"]
+    );
+
+    /// <summary>宣言型の完全名ごとの外部通信メソッド名の型</summary>
+    internal static readonly ImmutableDictionary<string, MethodNamePattern> ByType =
+        // 型引数は推論に任せない。変異で引数が `c ? [] : [...]` になると推論できず compile が落ちる
+        ImmutableDictionary.CreateRange<string, MethodNamePattern>(
+            StringComparer.Ordinal,
+            [
+                Entry("System.Console", MethodNamePattern.Prefixes("Read", "Write")),
+                Entry("System.Net.Dns", new MethodNamePattern(["Resolve"], ["GetHost"])),
+                Entry("System.Net.Http.HttpClient", HttpClientMethods),
+                Entry("System.Net.Http.HttpMessageInvoker", HttpClientMethods),
+                Entry(
+                    "System.Net.Http.HttpContent",
+                    MethodNamePattern.Names(
+                        "CopyTo",
+                        "CopyToAsync",
+                        "LoadIntoBufferAsync",
+                        "ReadAsByteArrayAsync",
+                        "ReadAsStreamAsync",
+                        "ReadAsStringAsync"
+                    )
+                ),
+                Entry(
+                    "System.Net.Http.Json.HttpClientJsonExtensions",
+                    MethodNamePattern.Names(
+                        "DeleteFromJsonAsync",
+                        "GetFromJsonAsAsyncEnumerable",
+                        "GetFromJsonAsync",
+                        "PatchAsJsonAsync",
+                        "PostAsJsonAsync",
+                        "PutAsJsonAsync"
+                    )
+                ),
+                Entry("System.Net.WebRequest", WebRequestMethods),
+                Entry("System.Net.HttpWebRequest", WebRequestMethods),
+                Entry("System.Net.FtpWebRequest", WebRequestMethods),
+                Entry(
+                    "System.Net.WebClient",
+                    MethodNamePattern.Prefixes("Download", "Open", "Upload")
+                ),
+                Entry(
+                    "System.Net.Sockets.Socket",
+                    MethodNamePattern.Names(
+                        "AcceptAsync",
+                        "Bind",
+                        "Connect",
+                        "ConnectAsync",
+                        "Disconnect",
+                        "DisconnectAsync",
+                        "Listen",
+                        "Poll",
+                        "Receive",
+                        "ReceiveAsync",
+                        "ReceiveFrom",
+                        "ReceiveFromAsync",
+                        "ReceiveMessageFrom",
+                        "ReceiveMessageFromAsync",
+                        "Select",
+                        "Send",
+                        "SendAsync",
+                        "SendFile",
+                        "SendFileAsync",
+                        "SendTo",
+                        "SendToAsync",
+                        "Shutdown"
+                    )
+                ),
+                Entry(
+                    "System.Net.Sockets.TcpClient",
+                    MethodNamePattern.Names("Connect", "ConnectAsync")
+                ),
+                Entry(
+                    "System.Net.Sockets.TcpListener",
+                    MethodNamePattern.Names(
+                        "AcceptSocketAsync",
+                        "AcceptTcpClient",
+                        "AcceptTcpClientAsync",
+                        "Start",
+                        "Stop"
+                    )
+                ),
+                Entry(
+                    "System.Net.Sockets.UdpClient",
+                    new MethodNamePattern(["Connect"], ["Receive", "Send"])
+                ),
+                Entry("System.Net.NetworkInformation.Ping", MethodNamePattern.Prefixes("Send")),
+                Entry("System.Net.WebSockets.WebSocket", WebSocketMethods),
+                Entry("System.Net.WebSockets.ClientWebSocket", WebSocketMethods),
+                Entry("System.Net.Security.SslStream", AuthenticatedStreamMethods),
+                Entry("System.Net.Security.NegotiateStream", AuthenticatedStreamMethods),
+                Entry(
+                    "System.Net.HttpListener",
+                    MethodNamePattern.Names(
+                        "Abort",
+                        "Close",
+                        "GetContext",
+                        "GetContextAsync",
+                        "Start",
+                        "Stop"
+                    )
+                ),
+                Entry(
+                    "System.Net.HttpListenerContext",
+                    MethodNamePattern.Names("AcceptWebSocketAsync")
+                ),
+                Entry(
+                    "System.Net.HttpListenerResponse",
+                    MethodNamePattern.Names("Abort", "Close", "Redirect")
+                ),
+                Entry(
+                    "System.Net.Mail.SmtpClient",
+                    MethodNamePattern.Names("Send", "SendAsync", "SendMailAsync")
+                ),
+            ]
+        );
+
+    /// <summary>宣言型の完全名とメソッド名の型の組の構築</summary>
+    /// <param name="type">宣言型の完全名</param>
+    /// <param name="pattern">外部通信を実行するメソッド名の型</param>
+    /// <returns>宣言型の完全名からメソッド名の型への組</returns>
+    private static KeyValuePair<string, MethodNamePattern> Entry(
+        string type,
+        MethodNamePattern pattern
+    ) => new(type, pattern);
+}

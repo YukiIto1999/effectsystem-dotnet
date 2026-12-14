@@ -16,7 +16,8 @@ public sealed class Effsys001FileSystemStateTests
     [Test]
     public async Task Effsys001_detects_file_system_info_members_and_file_resource_constructions()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain;
 
             internal static class FileResources
@@ -36,7 +37,8 @@ public sealed class Effsys001FileSystemStateTests
                     _ = new System.IO.StreamWriter("data.txt");
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, Enumerable.Repeat("EFFSYS001", 3 + 4).ToArray());
     }
@@ -45,7 +47,8 @@ public sealed class Effsys001FileSystemStateTests
     [Test]
     public async Task Effsys001_requires_the_listed_file_type_for_listed_operation_names()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain;
 
             internal sealed class Lookalike
@@ -70,7 +73,8 @@ public sealed class Effsys001FileSystemStateTests
                     lookalike.WriteLine();
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics);
     }
@@ -79,7 +83,8 @@ public sealed class Effsys001FileSystemStateTests
     [Test]
     public async Task Effsys001_detects_file_system_info_primitive_effects_in_pure_layers()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain;
 
             internal static class PrimitiveEffects
@@ -93,18 +98,26 @@ public sealed class Effsys001FileSystemStateTests
                 internal static System.IO.DirectoryInfo CreateDirectory(string path) =>
                     new System.IO.DirectoryInfo(path).CreateSubdirectory("child");
             }
-            """);
+            """
+        );
 
         await AssertIds(
             diagnostics,
-            "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001");
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001"
+        );
     }
 
     /// <summary>純粋核の file system 状態 property に対する EFFSYS001 発火</summary>
     [Test]
     public async Task Effsys001_detects_file_system_state_properties_in_pure_layers()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain
             {
                 internal static class FileState
@@ -128,19 +141,30 @@ public sealed class Effsys001FileSystemStateTests
                     internal static System.IO.FileAttributes Attributes(System.IO.DirectoryInfo directory) => directory.Attributes;
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(
             diagnostics,
-            "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001",
-            "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001");
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001"
+        );
     }
 
     /// <summary>path 導出 property に対する EFFSYS001 非発火</summary>
     [Test]
     public async Task Effsys001_does_not_detect_path_derived_file_system_info_properties_in_pure_layers()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain
             {
                 internal static class FilePath
@@ -161,7 +185,8 @@ public sealed class Effsys001FileSystemStateTests
                     internal static string Extension(System.IO.DirectoryInfo directory) => directory.Extension;
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics);
     }

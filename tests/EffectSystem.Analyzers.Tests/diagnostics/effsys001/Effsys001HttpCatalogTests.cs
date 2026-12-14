@@ -87,6 +87,9 @@ public sealed class Effsys001HttpCatalogTests
             """
         );
 
-        await AssertIds(diagnostics, Enumerable.Repeat("EFFSYS001", 2 + 2 + 1 + 6 + 1 + 3 + 3).ToArray());
+        await AssertIds(
+            diagnostics,
+            Enumerable.Repeat("EFFSYS001", 2 + 2 + 1 + 6 + 1 + 3 + 3).ToArray()
+        );
     }
 }

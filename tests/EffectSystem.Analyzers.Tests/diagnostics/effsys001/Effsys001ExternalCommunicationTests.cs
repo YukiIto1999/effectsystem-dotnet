@@ -16,7 +16,8 @@ public sealed class Effsys001ExternalCommunicationTests
     [Test]
     public async Task Effsys001_detects_console_streams_and_every_listed_communication_construction()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Application;
 
             internal static class CommunicationResources
@@ -36,7 +37,8 @@ public sealed class Effsys001ExternalCommunicationTests
                     _ = new System.Net.WebSockets.ClientWebSocket();
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, Enumerable.Repeat("EFFSYS001", 3 + 4).ToArray());
     }
@@ -45,7 +47,8 @@ public sealed class Effsys001ExternalCommunicationTests
     [Test]
     public async Task Effsys001_requires_console_for_standard_stream_property_names()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Application;
 
             internal sealed class Lookalike
@@ -64,7 +67,8 @@ public sealed class Effsys001ExternalCommunicationTests
                     _ = lookalike.Out;
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics);
     }
@@ -73,7 +77,8 @@ public sealed class Effsys001ExternalCommunicationTests
     [Test]
     public async Task Effsys001_detects_external_communication_primitive_effects()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Application;
 
             internal static class PrimitiveEffects
@@ -108,11 +113,21 @@ public sealed class Effsys001ExternalCommunicationTests
                 internal static void Connect(System.Net.Sockets.TcpClient client) =>
                     client.Connect("example.test", 443);
             }
-            """);
+            """
+        );
 
         await AssertIds(
             diagnostics,
-            "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001",
-            "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001");
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001"
+        );
     }
 }
