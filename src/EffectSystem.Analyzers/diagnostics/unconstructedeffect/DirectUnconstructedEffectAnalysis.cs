@@ -14,13 +14,13 @@ internal sealed class DirectUnconstructedEffectAnalysis(DiagnosticDescriptor rul
     internal void AnalyzeObjectCreation(OperationAnalysisContext context)
     {
         var creation = (IObjectCreationOperation)context.Operation;
-        if (IsEffectType(creation.Type) &&
-            creation.Arguments.IsEmpty &&
-            (creation.Constructor is null || creation.Constructor.IsImplicitlyDeclared))
+        if (
+            IsEffectType(creation.Type)
+            && creation.Arguments.IsEmpty
+            && (creation.Constructor is null || creation.Constructor.IsImplicitlyDeclared)
+        )
         {
-            context.ReportDiagnostic(Diagnostic.Create(
-                rule,
-                creation.Syntax.GetLocation()));
+            context.ReportDiagnostic(Diagnostic.Create(rule, creation.Syntax.GetLocation()));
         }
     }
 
@@ -31,9 +31,7 @@ internal sealed class DirectUnconstructedEffectAnalysis(DiagnosticDescriptor rul
         var value = (IDefaultValueOperation)context.Operation;
         if (IsEffectType(value.Type))
         {
-            context.ReportDiagnostic(Diagnostic.Create(
-                rule,
-                value.Syntax.GetLocation()));
+            context.ReportDiagnostic(Diagnostic.Create(rule, value.Syntax.GetLocation()));
         }
     }
 
@@ -44,9 +42,7 @@ internal sealed class DirectUnconstructedEffectAnalysis(DiagnosticDescriptor rul
         var creation = (IArrayCreationOperation)context.Operation;
         if (UnconstructedEffectArrayClassifier.IsUninitializedEffectArray(creation))
         {
-            context.ReportDiagnostic(Diagnostic.Create(
-                rule,
-                creation.Syntax.GetLocation()));
+            context.ReportDiagnostic(Diagnostic.Create(rule, creation.Syntax.GetLocation()));
         }
     }
 }

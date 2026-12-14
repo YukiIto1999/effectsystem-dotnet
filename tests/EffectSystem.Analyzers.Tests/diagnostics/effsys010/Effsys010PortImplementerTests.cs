@@ -12,129 +12,128 @@ namespace EffectSystem.Analyzers.Tests.Diagnostics.Effsys010;
 /// <summary>純粋核 port 実装型の能力保持診断</summary>
 public sealed class Effsys010PortImplementerTests
 {
-    private const string PortImplementerProbeSource =
-        """
-            using EffectSystem.Domain;
+    private const string PortImplementerProbeSource = """
+        using EffectSystem.Domain;
 
-            namespace Probe.Application;
+        namespace Probe.Application;
 
-            internal interface IPort
+        internal interface IPort
+        {
+            Effect<NoRequirements, string, int> Read();
+            IPort Decorate(IPort inner);
+        }
+
+        internal interface IResolver
+        {
+            bool TryGet(out IPort port);
+        }
+
+        internal interface IRequirePort : IEffectRequirements
+        {
+            IPort Port { get; }
+            System.Collections.Generic.IReadOnlyList<IPort> Ports { get; }
+            (IPort Port, int Other) Pair { get; }
+            IResolver Resolver { get; }
+        }
+
+        internal sealed class Decorator : IPort
+        {
+            private readonly IPort _inner;
+
+            internal Decorator(IPort inner)
             {
-                Effect<NoRequirements, string, int> Read();
-                IPort Decorate(IPort inner);
+                _inner = inner;
+                Inner = inner;
             }
 
-            internal interface IResolver
+            internal IPort Inner { get; }
+
+            public Effect<NoRequirements, string, int> Read() => _inner.Read();
+
+            public IPort Decorate(IPort inner)
             {
-                bool TryGet(out IPort port);
+                IPort local = inner;
+                return local;
+            }
+        }
+
+        internal sealed class GenericDecorator<TInner> : IPort
+            where TInner : IPort
+        {
+            private readonly TInner _inner;
+
+            internal GenericDecorator(TInner inner)
+            {
+                _inner = inner;
             }
 
-            internal interface IRequirePort : IEffectRequirements
-            {
-                IPort Port { get; }
-                System.Collections.Generic.IReadOnlyList<IPort> Ports { get; }
-                (IPort Port, int Other) Pair { get; }
-                IResolver Resolver { get; }
-            }
+            public Effect<NoRequirements, string, int> Read() => _inner.Read();
 
-            internal sealed class Decorator : IPort
-            {
-                private readonly IPort _inner;
+            public IPort Decorate(IPort inner) => inner;
+        }
 
-                internal Decorator(IPort inner)
+        internal abstract class AbstractContract
+        {
+            internal abstract IPort Port { get; }
+        }
+
+        internal partial class PartialContract
+        {
+            internal partial IPort Port { get; }
+        }
+
+        internal partial class PartialContract
+        {
+            internal partial IPort Port { get => throw new System.NotImplementedException(); }
+        }
+
+        internal static class Effects
+        {
+            internal static Effect<IRequirePort, string, int> AccessDirect() =>
+                new EffectContext<IRequirePort, string>().Access(requirements => requirements.Port.Read());
+
+            internal static Effect<IRequirePort, string, int> AccessLocal() =>
+                new EffectContext<IRequirePort, string>().Access(requirements =>
                 {
-                    _inner = inner;
-                    Inner = inner;
-                }
+                    IPort port = requirements.Port;
+                    return port.Read();
+                });
 
-                internal IPort Inner { get; }
-
-                public Effect<NoRequirements, string, int> Read() => _inner.Read();
-
-                public IPort Decorate(IPort inner)
-                {
-                    IPort local = inner;
-                    return local;
-                }
-            }
-
-            internal sealed class GenericDecorator<TInner> : IPort
-                where TInner : IPort
-            {
-                private readonly TInner _inner;
-
-                internal GenericDecorator(TInner inner)
-                {
-                    _inner = inner;
-                }
-
-                public Effect<NoRequirements, string, int> Read() => _inner.Read();
-
-                public IPort Decorate(IPort inner) => inner;
-            }
-
-            internal abstract class AbstractContract
-            {
-                internal abstract IPort Port { get; }
-            }
-
-            internal partial class PartialContract
-            {
-                internal partial IPort Port { get; }
-            }
-
-            internal partial class PartialContract
-            {
-                internal partial IPort Port { get => throw new System.NotImplementedException(); }
-            }
-
-            internal static class Effects
-            {
-                internal static Effect<IRequirePort, string, int> AccessDirect() =>
-                    new EffectContext<IRequirePort, string>().Access(requirements => requirements.Port.Read());
-
-                internal static Effect<IRequirePort, string, int> AccessLocal() =>
-                    new EffectContext<IRequirePort, string>().Access(requirements =>
+            internal static Effect<IRequirePort, string, int> AccessPattern() =>
+                new EffectContext<IRequirePort, string>().Access(requirements =>
+                    requirements switch
                     {
-                        IPort port = requirements.Port;
-                        return port.Read();
+                        IRequirePort derived => derived.Port.Read(),
                     });
 
-                internal static Effect<IRequirePort, string, int> AccessPattern() =>
-                    new EffectContext<IRequirePort, string>().Access(requirements =>
-                        requirements switch
-                        {
-                            IRequirePort derived => derived.Port.Read(),
-                        });
-
-                internal static Effect<IRequirePort, string, int> AccessStructuredLocals() =>
-                    new EffectContext<IRequirePort, string>().Access(requirements =>
+            internal static Effect<IRequirePort, string, int> AccessStructuredLocals() =>
+                new EffectContext<IRequirePort, string>().Access(requirements =>
+                {
+                    foreach (IPort item in requirements.Ports)
                     {
-                        foreach (IPort item in requirements.Ports)
-                        {
-                            _ = item;
-                        }
+                        _ = item;
+                    }
 
-                        (IPort fromTuple, _) = requirements.Pair;
-                        requirements.Resolver.TryGet(out IPort fromOut);
-                        return fromOut.Read().Bind(_ => fromTuple.Read());
-                    });
+                    (IPort fromTuple, _) = requirements.Pair;
+                    requirements.Resolver.TryGet(out IPort fromOut);
+                    return fromOut.Read().Bind(_ => fromTuple.Read());
+                });
 
-                internal static Effect<IRequirePort, string, int> BindDerived(
-                    Effect<IRequirePort, string, IPort> resolve) =>
-                    resolve.Bind(port =>
-                    {
-                        IPort local = port;
-                        return new EffectContext<IRequirePort, string>().Access(_ => local.Read());
-                    });
-            }
+            internal static Effect<IRequirePort, string, int> BindDerived(
+                Effect<IRequirePort, string, IPort> resolve) =>
+                resolve.Bind(port =>
+                {
+                    IPort local = port;
+                    return new EffectContext<IRequirePort, string>().Access(_ => local.Read());
+                });
+        }
 
-            internal sealed class Handler
-            {
-                internal Effect<IRequirePort, string, int> Read() =>
-                    new EffectContext<IRequirePort, string>().Access(requirements => requirements.Port.Read());
-            }
-            """;
+        internal sealed class Handler
+        {
+            internal Effect<IRequirePort, string, int> Read() =>
+                new EffectContext<IRequirePort, string>().Access(requirements => requirements.Port.Read());
+        }
+        """;
 
     /// <summary>純粋核 port 実装型の material 発生源に限定した EFFSYS010 発火</summary>
     [Test]
@@ -144,18 +143,21 @@ public sealed class Effsys010PortImplementerTests
 
         var capabilityMaterial = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS010")
-            .Select(diagnostic => diagnostic.Location.SourceTree!.GetText()
-                .ToString(diagnostic.Location.SourceSpan))
+            .Select(diagnostic =>
+                diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
+            )
             .ToArray();
-        await Assert.That(capabilityMaterial).IsEquivalentTo([
-            "_inner",
-            "inner",
-            "inner",
-            "local",
-            "Inner",
-            "_inner",
-            "inner",
-            "inner",
-        ]);
+        await Assert
+            .That(capabilityMaterial)
+            .IsEquivalentTo([
+                "_inner",
+                "inner",
+                "inner",
+                "local",
+                "Inner",
+                "_inner",
+                "inner",
+                "inner",
+            ]);
     }
 }

@@ -10,9 +10,7 @@ internal static class DelegateLedgerKey
     /// <returns><c>Kind::ContainingType::Member`Arity(ParameterCount)[::Name]</c> 形式の key</returns>
     internal static string Create(ISymbol symbol)
     {
-        var member = symbol is ILocalSymbol or IParameterSymbol
-            ? symbol.ContainingSymbol
-            : symbol;
+        var member = symbol is ILocalSymbol or IParameterSymbol ? symbol.ContainingSymbol : symbol;
         var container = member.ContainingType is { } containingType
             ? MetadataFullName(containingType)
             : NamespaceName(member.ContainingNamespace);
@@ -31,9 +29,11 @@ internal static class DelegateLedgerKey
     private static string MetadataFullName(INamedTypeSymbol type)
     {
         var names = new Stack<string>();
-        for (INamedTypeSymbol? current = type.OriginalDefinition;
-             current is not null;
-             current = current.ContainingType?.OriginalDefinition)
+        for (
+            INamedTypeSymbol? current = type.OriginalDefinition;
+            current is not null;
+            current = current.ContainingType?.OriginalDefinition
+        )
         {
             names.Push(current.MetadataName);
         }

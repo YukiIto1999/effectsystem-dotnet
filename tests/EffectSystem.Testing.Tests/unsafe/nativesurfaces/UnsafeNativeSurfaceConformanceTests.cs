@@ -15,16 +15,22 @@ public sealed class UnsafeTerminationConformanceTests
     {
         using var probe = new TerminationProbe(
             UnsafeTerminationProbeSources.NativeLibrarySurface,
-            "NativeLibrarySurface.cs");
+            "NativeLibrarySurface.cs"
+        );
 
-        var primitives = TerminationProbe.Primitives(
-                UnsafeTerminationConformance.Violations(probe.Scan))
+        var primitives = TerminationProbe
+            .Primitives(UnsafeTerminationConformance.Violations(probe.Scan))
             .Distinct(StringComparer.Ordinal)
             .ToArray();
 
-        await Assert.That(primitives.Contains(
-            "System.Runtime.InteropServices.NativeLibrary",
-            StringComparer.Ordinal)).IsTrue();
+        await Assert
+            .That(
+                primitives.Contains(
+                    "System.Runtime.InteropServices.NativeLibrary",
+                    StringComparer.Ordinal
+                )
+            )
+            .IsTrue();
     }
 
     /// <summary>NativeMemory surface の発火</summary>
@@ -33,16 +39,22 @@ public sealed class UnsafeTerminationConformanceTests
     {
         using var probe = new TerminationProbe(
             UnsafeTerminationProbeSources.NativeMemorySurface,
-            "NativeMemorySurface.cs");
+            "NativeMemorySurface.cs"
+        );
 
-        var primitives = TerminationProbe.Primitives(
-                UnsafeTerminationConformance.Violations(probe.Scan))
+        var primitives = TerminationProbe
+            .Primitives(UnsafeTerminationConformance.Violations(probe.Scan))
             .Distinct(StringComparer.Ordinal)
             .ToArray();
 
-        await Assert.That(primitives.Contains(
-            "System.Runtime.InteropServices.NativeMemory",
-            StringComparer.Ordinal)).IsTrue();
+        await Assert
+            .That(
+                primitives.Contains(
+                    "System.Runtime.InteropServices.NativeMemory",
+                    StringComparer.Ordinal
+                )
+            )
+            .IsTrue();
     }
 
     /// <summary>AssemblyLoadContext unmanaged load の全発火</summary>
@@ -51,18 +63,23 @@ public sealed class UnsafeTerminationConformanceTests
     {
         using var probe = new TerminationProbe(
             UnsafeTerminationProbeSources.AssemblyLoadContextUnmanagedLoad,
-            "AssemblyLoadContextUnmanagedLoad.cs");
+            "AssemblyLoadContextUnmanagedLoad.cs"
+        );
 
-        var primitives = TerminationProbe.Primitives(
-                UnsafeTerminationConformance.Violations(probe.Scan))
+        var primitives = TerminationProbe
+            .Primitives(UnsafeTerminationConformance.Violations(probe.Scan))
             .Order(StringComparer.Ordinal)
             .ToArray();
 
-        await Assert.That(primitives.SequenceEqual([
-            "System.Runtime.Loader.AssemblyLoadContext.LoadUnmanagedDll",
-            "System.Runtime.Loader.AssemblyLoadContext.LoadUnmanagedDll",
-            "System.Runtime.Loader.AssemblyLoadContext.LoadUnmanagedDllFromPath",
-            "System.Runtime.Loader.AssemblyLoadContext.LoadUnmanagedDllFromPath",
-        ])).IsTrue();
+        await Assert
+            .That(
+                primitives.SequenceEqual([
+                    "System.Runtime.Loader.AssemblyLoadContext.LoadUnmanagedDll",
+                    "System.Runtime.Loader.AssemblyLoadContext.LoadUnmanagedDll",
+                    "System.Runtime.Loader.AssemblyLoadContext.LoadUnmanagedDllFromPath",
+                    "System.Runtime.Loader.AssemblyLoadContext.LoadUnmanagedDllFromPath",
+                ])
+            )
+            .IsTrue();
     }
 }

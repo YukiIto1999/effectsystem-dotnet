@@ -14,20 +14,22 @@ namespace EffectSystem.Analyzers.Diagnostics.CapabilityMaterial;
 
 /// <summary>Effect 由来 callback method の索引</summary>
 /// <param name="classifier">compilation 固有の契約 classifier</param>
-internal sealed class EffectDerivedCallbackIndex(
-    InterfaceContractClassifier classifier)
+internal sealed class EffectDerivedCallbackIndex(InterfaceContractClassifier classifier)
 {
     /// <summary>Effect 由来 callback method の集合</summary>
-    private readonly ConcurrentDictionary<IMethodSymbol, byte> _methods =
-        new(SymbolEqualityComparer.Default);
+    private readonly ConcurrentDictionary<IMethodSymbol, byte> _methods = new(
+        SymbolEqualityComparer.Default
+    );
 
     /// <summary>匿名関数 callback method の記録</summary>
     /// <param name="context">匿名関数 operation の解析文脈</param>
     internal void RecordAnonymousFunction(OperationAnalysisContext context)
     {
         var function = (IAnonymousFunctionOperation)context.Operation;
-        if (AssociatedInvocation(function) is not null &&
-            IsEffectDerivedCallbackParameter(function))
+        if (
+            AssociatedInvocation(function) is not null
+            && IsEffectDerivedCallbackParameter(function)
+        )
         {
             _methods.TryAdd(MethodBodyKey(function.Symbol), 0);
         }
@@ -39,10 +41,16 @@ internal sealed class EffectDerivedCallbackIndex(
     {
         var reference = (IMethodReferenceOperation)context.Operation;
         var invocation = AssociatedInvocation(reference);
-        if (invocation is not null &&
-            (IsEffectAccessInvocation(invocation) ||
-             (IsEffectBindCallback(reference, invocation) &&
-              !IsNoRequirementsEffect(invocation.Instance?.Type))))
+        if (
+            invocation is not null
+            && (
+                IsEffectAccessInvocation(invocation)
+                || (
+                    IsEffectBindCallback(reference, invocation)
+                    && !IsNoRequirementsEffect(invocation.Instance?.Type)
+                )
+            )
+        )
         {
             _methods.TryAdd(MethodBodyKey(reference.Method), 0);
         }
@@ -52,9 +60,7 @@ internal sealed class EffectDerivedCallbackIndex(
     /// <param name="parameter">判定する parameter symbol</param>
     /// <returns>Effect 由来なら true</returns>
     internal bool IsEffectDerivedParameter(IParameterSymbol parameter) =>
-        EffectDerivedMaterialFacts.IsEffectDerivedParameter(
-            parameter,
-            _methods);
+        EffectDerivedMaterialFacts.IsEffectDerivedParameter(parameter, _methods);
 
     /// <summary>Effect 由来値の判定</summary>
     /// <param name="operation">判定する operation</param>
@@ -66,12 +72,14 @@ internal sealed class EffectDerivedCallbackIndex(
         IOperation operation,
         ITypeSymbol declaredType,
         bool requireCompatibleSource,
-        HashSet<ILocalSymbol> visited) =>
+        HashSet<ILocalSymbol> visited
+    ) =>
         EffectDerivedMaterialFacts.IsEffectDerivedValue(
             operation,
             declaredType,
             requireCompatibleSource,
             visited,
             _methods,
-            classifier);
+            classifier
+        );
 }

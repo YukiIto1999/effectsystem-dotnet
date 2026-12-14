@@ -3,8 +3,7 @@ namespace EffectSystem.Testing.Tests.Policies;
 /// <summary>constructed outer の型引数を走査する純粋方針 probe source</summary>
 internal static class PurePolicyConstructedContainingProbeSources
 {
-    internal const string Policy =
-        """
+    internal const string Policy = """
         namespace Probe.Domain
         {
             internal interface IPolicy
@@ -38,8 +37,7 @@ internal static class PurePolicyConstructedContainingProbeSources
         }
         """;
 
-    internal const string CapabilitySurface =
-        """
+    internal const string CapabilitySurface = """
         namespace Probe.Domain
         {
             internal interface IPort
@@ -69,8 +67,7 @@ internal static class PurePolicyConstructedContainingProbeSources
         }
         """;
 
-    internal const string NonGenericInterfaceSurface =
-        """
+    internal const string NonGenericInterfaceSurface = """
         namespace Probe.Domain
         {
             internal interface IContainer
@@ -95,8 +92,7 @@ internal static class PurePolicyConstructedContainingProbeSources
         }
         """;
 
-    internal const string ConstrainedMemberSurface =
-        """
+    internal const string ConstrainedMemberSurface = """
         namespace Probe.Domain
         {
             internal interface IPort

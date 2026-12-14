@@ -17,23 +17,29 @@ internal sealed class MutableGlobalCompilationState
     private readonly ImmutableArray<IMethodSymbol> _frozenJsonOptionsMethods;
 
     /// <summary>参照位置を収集した static 可変 member 集合</summary>
-    private readonly ConcurrentDictionary<ISymbol, MutableGlobalUsage> _mutableGlobals =
-        new(SymbolEqualityComparer.Default);
+    private readonly ConcurrentDictionary<ISymbol, MutableGlobalUsage> _mutableGlobals = new(
+        SymbolEqualityComparer.Default
+    );
 
     /// <summary>凍結済み設定だけを公開する member 集合</summary>
-    private readonly ConcurrentDictionary<ISymbol, byte> _frozenJsonOptionsPublishers =
-        new(SymbolEqualityComparer.Default);
+    private readonly ConcurrentDictionary<ISymbol, byte> _frozenJsonOptionsPublishers = new(
+        SymbolEqualityComparer.Default
+    );
 
     /// <summary>compilation から可変性判定に必要な symbol を解決する初期化</summary>
     /// <param name="compilation">解析対象の compilation</param>
     internal MutableGlobalCompilationState(Compilation compilation)
     {
-        _jsonSerializerOptionsType =
-            compilation.GetTypeByMetadataName("System.Text.Json.JsonSerializerOptions");
-        _frozenJsonOptionsMethods = compilation.GetTypeByMetadataName(FrozenJsonOptionsMetadataName)?
-            .GetMembers("Frozen")
-            .OfType<IMethodSymbol>()
-            .ToImmutableArray() ?? [];
+        _jsonSerializerOptionsType = compilation.GetTypeByMetadataName(
+            "System.Text.Json.JsonSerializerOptions"
+        );
+        _frozenJsonOptionsMethods =
+            compilation
+                .GetTypeByMetadataName(FrozenJsonOptionsMetadataName)
+                ?.GetMembers("Frozen")
+                .OfType<IMethodSymbol>()
+                .ToImmutableArray()
+            ?? [];
     }
 
     /// <summary>static member 使用状況の記録</summary>
@@ -44,7 +50,8 @@ internal sealed class MutableGlobalCompilationState
     {
         var usage = _mutableGlobals.GetOrAdd(
             member,
-            static symbol => new MutableGlobalUsage(symbol));
+            static symbol => new MutableGlobalUsage(symbol)
+        );
         usage.Record(location, isMutation);
     }
 
@@ -55,14 +62,13 @@ internal sealed class MutableGlobalCompilationState
             context.Operation,
             _jsonSerializerOptionsType,
             _frozenJsonOptionsMethods,
-            _frozenJsonOptionsPublishers);
+            _frozenJsonOptionsPublishers
+        );
 
     /// <summary>変更可能な static member の全参照位置に対する診断</summary>
     /// <param name="context">compilation 終了時の解析文脈</param>
     /// <param name="rule">副作用の直接実行に対する診断規則</param>
-    internal void ReportDiagnostics(
-        CompilationAnalysisContext context,
-        DiagnosticDescriptor rule)
+    internal void ReportDiagnostics(CompilationAnalysisContext context, DiagnosticDescriptor rule)
     {
         foreach (var usage in _mutableGlobals.Values)
         {
@@ -73,10 +79,7 @@ internal sealed class MutableGlobalCompilationState
                 usage.Member.ContainingType.ToDisplayString() + "." + usage.Member.Name;
             foreach (var location in usage.Locations)
             {
-                context.ReportDiagnostic(Diagnostic.Create(
-                    rule,
-                    location,
-                    description));
+                context.ReportDiagnostic(Diagnostic.Create(rule, location, description));
             }
         }
     }

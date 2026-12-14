@@ -10,8 +10,7 @@ namespace EffectSystem.Testing.Scanning;
 /// </remarks>
 public sealed record PureCoreSourceScan
 {
-    private const string LegacyAssemblyName =
-        "EffectSystem.Testing.PureCoreSourceScan";
+    private const string LegacyAssemblyName = "EffectSystem.Testing.PureCoreSourceScan";
 
     /// <summary>Microsoft.NET.Sdk が生成する implicit usings 既定</summary>
     private const string SdkImplicitUsings = """
@@ -38,7 +37,8 @@ public sealed record PureCoreSourceScan
         IEnumerable<string> excludedPathSegments,
         IEnumerable<string> referenceAssemblyPaths,
         IEnumerable<string>? additionalPureNamespaces = null,
-        string globalUsings = SdkImplicitUsings)
+        string globalUsings = SdkImplicitUsings
+    )
         : this(
             repoRoot,
             LegacyAssemblyName,
@@ -47,9 +47,8 @@ public sealed record PureCoreSourceScan
             referenceAssemblyPaths,
             additionalPureNamespaces,
             globalUsings,
-            hasExplicitAssemblyIdentity: false)
-    {
-    }
+            hasExplicitAssemblyIdentity: false
+        ) { }
 
     /// <summary>アセンブリ名を含むソースコードの検査範囲を構築</summary>
     /// <param name="repoRoot">相対パスの基準と、違反表示の基準にするリポジトリのルートディレクトリ</param>
@@ -66,7 +65,8 @@ public sealed record PureCoreSourceScan
         IEnumerable<string> excludedPathSegments,
         IEnumerable<string> referenceAssemblyPaths,
         IEnumerable<string>? additionalPureNamespaces = null,
-        string globalUsings = SdkImplicitUsings)
+        string globalUsings = SdkImplicitUsings
+    )
         : this(
             repoRoot,
             assemblyName,
@@ -75,9 +75,8 @@ public sealed record PureCoreSourceScan
             referenceAssemblyPaths,
             additionalPureNamespaces,
             globalUsings,
-            hasExplicitAssemblyIdentity: true)
-    {
-    }
+            hasExplicitAssemblyIdentity: true
+        ) { }
 
     private PureCoreSourceScan(
         string repoRoot,
@@ -87,7 +86,8 @@ public sealed record PureCoreSourceScan
         IEnumerable<string> referenceAssemblyPaths,
         IEnumerable<string>? additionalPureNamespaces,
         string globalUsings,
-        bool hasExplicitAssemblyIdentity)
+        bool hasExplicitAssemblyIdentity
+    )
     {
         ArgumentNullException.ThrowIfNull(repoRoot);
         ArgumentException.ThrowIfNullOrWhiteSpace(assemblyName);
@@ -102,8 +102,9 @@ public sealed record PureCoreSourceScan
         SourceRoots = new ReadOnlyCollection<string>(sourceRoots.ToArray());
         ExcludedPathSegments = excludedPathSegments.ToFrozenSet(StringComparer.Ordinal);
         ReferenceAssemblyPaths = new ReadOnlyCollection<string>(referenceAssemblyPaths.ToArray());
-        AdditionalPureNamespaces = (additionalPureNamespaces ?? [])
-            .ToFrozenSet(StringComparer.Ordinal);
+        AdditionalPureNamespaces = (additionalPureNamespaces ?? []).ToFrozenSet(
+            StringComparer.Ordinal
+        );
         GlobalUsings = globalUsings;
     }
 

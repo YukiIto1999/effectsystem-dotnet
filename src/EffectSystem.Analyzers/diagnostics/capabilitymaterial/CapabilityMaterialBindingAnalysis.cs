@@ -14,7 +14,8 @@ namespace EffectSystem.Analyzers.Diagnostics.CapabilityMaterial;
 /// <param name="classifier">compilation 固有の契約 classifier</param>
 internal sealed class CapabilityMaterialBindingAnalysis(
     ConcurrentQueue<CapabilityMaterialCandidate> candidates,
-    InterfaceContractClassifier classifier)
+    InterfaceContractClassifier classifier
+)
 {
     /// <summary>pattern 宣言候補の記録</summary>
     /// <param name="context">pattern operation の解析文脈</param>
@@ -22,24 +23,26 @@ internal sealed class CapabilityMaterialBindingAnalysis(
     {
         var operation = context.Operation;
         var local = DeclaredPatternLocal(operation);
-        if (local is null ||
-            !IsPureCore(NamespaceOf(context)) ||
-            !IsCapabilityMaterialType(local.Type, classifier) ||
-            IsSanctionedCapabilityMaterial(
-                local,
-                local.Type,
-                classifier))
+        if (
+            local is null
+            || !IsPureCore(NamespaceOf(context))
+            || !IsCapabilityMaterialType(local.Type, classifier)
+            || IsSanctionedCapabilityMaterial(local, local.Type, classifier)
+        )
         {
             return;
         }
 
-        candidates.Enqueue(new CapabilityMaterialCandidate(
-            local,
-            local.Type,
-            local.Locations.FirstOrDefault(candidate => candidate.IsInSource) ??
-                operation.Syntax.GetLocation(),
-            "local",
-            PatternInput(operation)));
+        candidates.Enqueue(
+            new CapabilityMaterialCandidate(
+                local,
+                local.Type,
+                local.Locations.FirstOrDefault(candidate => candidate.IsInSource)
+                    ?? operation.Syntax.GetLocation(),
+                "local",
+                PatternInput(operation)
+            )
+        );
     }
 
     /// <summary>declaration expression 候補の記録</summary>
@@ -54,37 +57,40 @@ internal sealed class CapabilityMaterialBindingAnalysis(
         collector.Visit(operation.Expression);
         foreach (var local in collector.Locals)
         {
-            if (!IsCapabilityMaterialType(local.Type, classifier) ||
-                IsSanctionedCapabilityMaterial(
-                    local,
-                    local.Type,
-                    classifier))
+            if (
+                !IsCapabilityMaterialType(local.Type, classifier)
+                || IsSanctionedCapabilityMaterial(local, local.Type, classifier)
+            )
             {
                 continue;
             }
 
             var location =
-                local.Locations.FirstOrDefault(candidate => candidate.IsInSource) ??
-                operation.Syntax.GetLocation();
-            candidates.Enqueue(new CapabilityMaterialCandidate(
-                local,
-                local.Type,
-                location,
-                "local",
-                DeclarationExpressionInput(operation),
-                RequireCompatibleSource: !IsOutDeclaration(operation)));
+                local.Locations.FirstOrDefault(candidate => candidate.IsInSource)
+                ?? operation.Syntax.GetLocation();
+            candidates.Enqueue(
+                new CapabilityMaterialCandidate(
+                    local,
+                    local.Type,
+                    location,
+                    "local",
+                    DeclarationExpressionInput(operation),
+                    RequireCompatibleSource: !IsOutDeclaration(operation)
+                )
+            );
         }
     }
 
     /// <summary>out declaration の判定</summary>
     /// <param name="declaration">判定する declaration expression</param>
     /// <returns>argument 内の宣言なら true</returns>
-    private static bool IsOutDeclaration(
-        IDeclarationExpressionOperation declaration)
+    private static bool IsOutDeclaration(IDeclarationExpressionOperation declaration)
     {
-        for (IOperation? current = declaration.Parent;
-             current is not null;
-             current = current.Parent)
+        for (
+            IOperation? current = declaration.Parent;
+            current is not null;
+            current = current.Parent
+        )
         {
             if (current is IArgumentOperation)
                 return true;
@@ -99,16 +105,16 @@ internal sealed class CapabilityMaterialBindingAnalysis(
     /// <param name="declaration">由来を解決する declaration expression</param>
     /// <returns>binding の由来値</returns>
     private static IOperation? DeclarationExpressionInput(
-        IDeclarationExpressionOperation declaration)
+        IDeclarationExpressionOperation declaration
+    )
     {
-        for (IOperation? current = declaration.Parent;
-             current is not null;
-             current = current.Parent)
+        for (
+            IOperation? current = declaration.Parent;
+            current is not null;
+            current = current.Parent
+        )
         {
-            if (current is IArgumentOperation
-                {
-                    Parent: IInvocationOperation invocation,
-                })
+            if (current is IArgumentOperation { Parent: IInvocationOperation invocation })
             {
                 return invocation.Instance;
             }
@@ -125,9 +131,7 @@ internal sealed class CapabilityMaterialBindingAnalysis(
     /// <returns>pattern 適用対象の値</returns>
     private static IOperation? PatternInput(IOperation pattern)
     {
-        for (IOperation? current = pattern.Parent;
-             current is not null;
-             current = current.Parent)
+        for (IOperation? current = pattern.Parent; current is not null; current = current.Parent)
         {
             if (current is IIsPatternOperation isPattern)
                 return isPattern.Value;

@@ -60,43 +60,45 @@ internal static class MutableGlobalStorageFacts
     private static readonly ImmutableDictionary<
         string,
         ImmutableHashSet<string>
-    > MutableTypeNamesByNamespace = ImmutableDictionary.CreateRange(
-        StringComparer.Ordinal,
-        [
-            TypeNames(
-                "System.Collections",
-                "ArrayList",
-                "BitArray",
-                "Hashtable",
-                "Queue",
-                "SortedList",
-                "Stack"
-            ),
-            TypeNames(
-                "System.Collections.Generic",
-                "Dictionary",
-                "HashSet",
-                "LinkedList",
-                "List",
-                "PriorityQueue",
-                "Queue",
-                "SortedDictionary",
-                "SortedList",
-                "SortedSet",
-                "Stack",
-                "ICollection",
-                "IDictionary",
-                "IList",
-                "ISet"
-            ),
-            TypeNames("System.Text", "StringBuilder"),
-            TypeNames("System.Text.Json", "JsonSerializerOptions"),
-            TypeNames("System.Net.Http", "HttpClient"),
-            TypeNames("System.Diagnostics", "Process", "Stopwatch"),
-            TypeNames("System.Threading", "AsyncLocal", "ThreadLocal"),
-            TypeNames("System", "Lazy", "Random"),
-        ]
-    );
+    > MutableTypeNamesByNamespace =
+        // 型引数は推論に任せない。変異で引数が `c ? [] : [...]` になると推論できず compile が落ちる
+        ImmutableDictionary.CreateRange<string, ImmutableHashSet<string>>(
+            StringComparer.Ordinal,
+            [
+                TypeNames(
+                    "System.Collections",
+                    "ArrayList",
+                    "BitArray",
+                    "Hashtable",
+                    "Queue",
+                    "SortedList",
+                    "Stack"
+                ),
+                TypeNames(
+                    "System.Collections.Generic",
+                    "Dictionary",
+                    "HashSet",
+                    "LinkedList",
+                    "List",
+                    "PriorityQueue",
+                    "Queue",
+                    "SortedDictionary",
+                    "SortedList",
+                    "SortedSet",
+                    "Stack",
+                    "ICollection",
+                    "IDictionary",
+                    "IList",
+                    "ISet"
+                ),
+                TypeNames("System.Text", "StringBuilder"),
+                TypeNames("System.Text.Json", "JsonSerializerOptions"),
+                TypeNames("System.Net.Http", "HttpClient"),
+                TypeNames("System.Diagnostics", "Process", "Stopwatch"),
+                TypeNames("System.Threading", "AsyncLocal", "ThreadLocal"),
+                TypeNames("System", "Lazy", "Random"),
+            ]
+        );
 
     /// <summary>公開後も状態変更できる framework storage 型の分類</summary>
     /// <param name="type">分類する格納型</param>

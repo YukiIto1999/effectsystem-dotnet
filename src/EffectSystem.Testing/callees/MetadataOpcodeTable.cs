@@ -9,18 +9,14 @@ namespace EffectSystem.Testing.Callees;
 internal static class MetadataOpcodeTable
 {
     /// <summary>IL opcode ごとの operand 種別</summary>
-    private static readonly FrozenDictionary<ILOpCode, OperandType>
-        OperandTypes = AllOpCodes().ToFrozenDictionary(
-            opCode => (ILOpCode)(ushort)opCode.Value,
-            opCode => opCode.OperandType);
+    private static readonly FrozenDictionary<ILOpCode, OperandType> OperandTypes = AllOpCodes()
+        .ToFrozenDictionary(opCode => (ILOpCode)(ushort)opCode.Value, opCode => opCode.OperandType);
 
     /// <summary>IL opcode の operand 種別解決</summary>
     /// <param name="opCode">解決する IL opcode</param>
     /// <param name="operandType">解決した operand 種別</param>
     /// <returns>platform opcode 表に存在すれば true</returns>
-    internal static bool TryGetOperandType(
-        ILOpCode opCode,
-        out OperandType operandType) =>
+    internal static bool TryGetOperandType(ILOpCode opCode, out OperandType operandType) =>
         OperandTypes.TryGetValue(opCode, out operandType);
 
     /// <summary>platform IL opcode の列挙</summary>

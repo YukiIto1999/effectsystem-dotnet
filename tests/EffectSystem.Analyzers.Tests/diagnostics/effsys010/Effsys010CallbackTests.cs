@@ -16,7 +16,8 @@ public sealed class Effsys010CallbackTests
     [Test]
     public async Task Effsys010_does_not_sanitize_named_callback_parameters()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -43,15 +44,17 @@ public sealed class Effsys010CallbackTests
                     IRequirePort requirements) =>
                     requirements.Port.Read();
             }
-            """);
+            """
+        );
 
-        var declarations = diagnostics.Where(diagnostic => diagnostic.Id == "EFFSYS010").ToImmutableArray();
+        var declarations = diagnostics
+            .Where(diagnostic => diagnostic.Id == "EFFSYS010")
+            .ToImmutableArray();
         await Assert.That(declarations.Length).IsEqualTo(1);
-        var source = await DiagnosticSourceAsync(
-            declarations[0],
-            CancellationToken.None);
-        await Assert.That(source)
-            .IsEqualTo("requirements");
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS003")).IsEqualTo(1);
+        var source = await DiagnosticSourceAsync(declarations[0], CancellationToken.None);
+        await Assert.That(source).IsEqualTo("requirements");
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS003"))
+            .IsEqualTo(1);
     }
 }

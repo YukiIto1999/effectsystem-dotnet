@@ -16,7 +16,8 @@ public sealed class Effsys001MethodGroupTests
     [Test]
     public async Task Effsys001_detects_primitive_effect_method_groups_only_in_pure_layers()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Application
             {
                 internal static class PureAuthoring
@@ -40,13 +41,12 @@ public sealed class Effsys001MethodGroupTests
                     }
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS001");
         var diagnostic = diagnostics.Single(candidate => candidate.Id == "EFFSYS001");
-        var source = await DiagnosticSourceAsync(
-            diagnostic,
-            CancellationToken.None);
+        var source = await DiagnosticSourceAsync(diagnostic, CancellationToken.None);
         await Assert.That(source).IsEqualTo("System.IO.File.ReadAllText");
     }
 }

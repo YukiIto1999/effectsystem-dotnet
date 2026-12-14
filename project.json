@@ -85,13 +85,23 @@
         "command": "bash scripts/scan-dependencies.sh"
       }
     },
+    "check-format": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "metadata": {
+        "description": "git 管理下の C#・MSBuild の file が csharpier の整形どおりかを確かめる。ignore file はこの repository のものを明示する。"
+      },
+      "options": {
+        "command": "csharpier check --ignore-path .gitignore ."
+      }
+    },
     "verify": {
       "executor": "nx:noop",
       "dependsOn": ["test-runtime", "test-analyzers", "test-architecture"]
     },
     "verify-push": {
       "executor": "nx:noop",
-      "dependsOn": ["verify", "test-testing", "test-analysis-integration", "scan-dependencies"]
+      "dependsOn": ["verify", "test-testing", "test-analysis-integration", "scan-dependencies", "check-format"]
     },
     "prepare-mutation": {
       "executor": "nx:run-commands",

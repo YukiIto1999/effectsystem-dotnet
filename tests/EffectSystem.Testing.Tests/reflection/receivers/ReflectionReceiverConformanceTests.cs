@@ -15,18 +15,23 @@ public sealed class ReflectionTerminationConformanceTests
     {
         using var probe = new TerminationProbe(
             ReflectionTerminationProbeSources.DerivedReceiver,
-            "DerivedReceiver.cs");
+            "DerivedReceiver.cs"
+        );
 
-        var apis = TerminationProbe.Primitives(
-                ReflectionTerminationConformance.Violations(probe.Scan))
+        var apis = TerminationProbe
+            .Primitives(ReflectionTerminationConformance.Violations(probe.Scan))
             .Order(StringComparer.Ordinal)
             .ToArray();
 
-        await Assert.That(apis.SequenceEqual([
-            "Probe.Application.FutureType.InvokeMember",
-            "Probe.Application.FutureType.InvokeMember",
-            "System.ComponentModel.TypeDescriptor.CreateInstance",
-        ])).IsTrue();
+        await Assert
+            .That(
+                apis.SequenceEqual([
+                    "Probe.Application.FutureType.InvokeMember",
+                    "Probe.Application.FutureType.InvokeMember",
+                    "System.ComponentModel.TypeDescriptor.CreateInstance",
+                ])
+            )
+            .IsTrue();
     }
 
     /// <summary>IReflect 直接実装 receiver の invoke family 発火</summary>
@@ -35,14 +40,19 @@ public sealed class ReflectionTerminationConformanceTests
     {
         using var probe = new TerminationProbe(
             ReflectionTerminationProbeSources.InterfaceReceiver,
-            "InterfaceReceiver.cs");
+            "InterfaceReceiver.cs"
+        );
 
         var apis = TerminationProbe.Primitives(
-            ReflectionTerminationConformance.Violations(probe.Scan));
+            ReflectionTerminationConformance.Violations(probe.Scan)
+        );
 
         await Assert.That(apis.Count).IsEqualTo(2);
-        await Assert.That(apis.All(api =>
-            api == "Probe.Application.DirectReflectImplementation.InvokeMember")).IsTrue();
+        await Assert
+            .That(
+                apis.All(api => api == "Probe.Application.DirectReflectImplementation.InvokeMember")
+            )
+            .IsTrue();
     }
 
     /// <summary>Type 制約 receiver の invoke family 発火</summary>
@@ -51,10 +61,12 @@ public sealed class ReflectionTerminationConformanceTests
     {
         using var probe = new TerminationProbe(
             ReflectionTerminationProbeSources.ConstrainedReceiver,
-            "ConstrainedReceiver.cs");
+            "ConstrainedReceiver.cs"
+        );
 
         var apis = TerminationProbe.Primitives(
-            ReflectionTerminationConformance.Violations(probe.Scan));
+            ReflectionTerminationConformance.Violations(probe.Scan)
+        );
 
         await Assert.That(apis.Count).IsEqualTo(2);
         await Assert.That(apis.All(api => api == "System.Type.InvokeMember")).IsTrue();

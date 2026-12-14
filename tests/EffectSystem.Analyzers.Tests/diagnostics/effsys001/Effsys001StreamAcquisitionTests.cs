@@ -16,7 +16,8 @@ public sealed class Effsys001StreamAcquisitionTests
     [Test]
     public async Task Effsys001_detects_persistence_and_stream_primitive_effects()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain;
 
             internal static class PrimitiveEffects
@@ -38,18 +39,27 @@ public sealed class Effsys001StreamAcquisitionTests
 
                 internal static void WriteNumber(System.IO.StreamWriter writer) => writer.WriteLine(42);
             }
-            """);
+            """
+        );
 
         await AssertIds(
             diagnostics,
-            "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001");
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001"
+        );
     }
 
     /// <summary>取得資源の基底型に基づく EFFSYS001 構造診断</summary>
     [Test]
     public async Task Effsys001_detects_acquisition_base_type_construction_and_factories_structurally()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain
             {
                 internal static class StructuralAcquisition
@@ -75,7 +85,8 @@ public sealed class Effsys001StreamAcquisitionTests
                         file.CreateViewStream();
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS001", "EFFSYS001");
     }
@@ -84,7 +95,8 @@ public sealed class Effsys001StreamAcquisitionTests
     [Test]
     public async Task Effsys001_does_not_detect_in_memory_stream_construction_via_the_structural_rule()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain;
 
             internal static class InMemoryBuffer
@@ -93,7 +105,8 @@ public sealed class Effsys001StreamAcquisitionTests
 
                 internal static System.IO.MemoryStream Copy(byte[] bytes) => new(bytes);
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics);
     }

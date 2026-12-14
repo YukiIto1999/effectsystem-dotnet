@@ -16,7 +16,8 @@ internal sealed class TerminationProbe : IDisposable
     {
         repoRoot = Path.Combine(
             Path.GetTempPath(),
-            $"EffectSystem.Testing.TerminationProbe.{Guid.NewGuid():N}");
+            $"EffectSystem.Testing.TerminationProbe.{Guid.NewGuid():N}"
+        );
         var sourceRoot = Path.Combine(repoRoot, "probe");
         Directory.CreateDirectory(sourceRoot);
         File.WriteAllText(Path.Combine(sourceRoot, fileName), source);
@@ -25,7 +26,8 @@ internal sealed class TerminationProbe : IDisposable
             repoRoot,
             [sourceRoot],
             ["bin", "obj"],
-            [typeof(Effect<,,>).Assembly.Location]);
+            [typeof(Effect<,,>).Assembly.Location]
+        );
     }
 
     /// <summary>probe に対応する source 走査指定</summary>

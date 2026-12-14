@@ -9,8 +9,7 @@ namespace EffectSystem.Testing.Tests.Policies;
 /// <summary>同一宣言に対する source / reflection 方針分類 probe</summary>
 internal sealed class PurePolicyDelegateSurfaceProbe : IDisposable
 {
-    private const string Source =
-        """
+    private const string Source = """
         namespace Probe.Domain
         {
             internal delegate ref int RefReturn(int value);
@@ -50,24 +49,23 @@ internal sealed class PurePolicyDelegateSurfaceProbe : IDisposable
 
     internal PurePolicyDelegateSurfaceProbe()
     {
-        var references = ((string?)AppContext.GetData(
-                "TRUSTED_PLATFORM_ASSEMBLIES") ?? string.Empty)
+        var references = (
+            (string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? string.Empty
+        )
             .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
             .Distinct(StringComparer.Ordinal)
             .Select(path => MetadataReference.CreateFromFile(path));
         Compilation = CSharpCompilation.Create(
             "Probe.Policy.DelegateSurfaces",
-            [CSharpSyntaxTree.ParseText(
-                Source,
-                new CSharpParseOptions(LanguageVersion.Preview))],
+            [CSharpSyntaxTree.ParseText(Source, new CSharpParseOptions(LanguageVersion.Preview))],
             references,
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
+        );
         using var stream = new MemoryStream();
         var result = Compilation.Emit(stream);
         if (!result.Success)
         {
-            throw new InvalidOperationException(
-                string.Join("\n", result.Diagnostics));
+            throw new InvalidOperationException(string.Join("\n", result.Diagnostics));
         }
 
         stream.Position = 0;

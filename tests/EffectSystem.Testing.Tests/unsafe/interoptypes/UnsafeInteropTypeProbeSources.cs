@@ -4,8 +4,7 @@ namespace EffectSystem.Testing.Tests.Unsafe.InteropTypes;
 internal static class UnsafeTerminationProbeSources
 {
     /// <summary>未列挙 interop API の発火 source</summary>
-    internal const string PreviouslyUnlistedInteropApis =
-        """
+    internal const string PreviouslyUnlistedInteropApis = """
         using System;
         using System.Runtime.CompilerServices;
         using System.Runtime.InteropServices;
@@ -38,8 +37,7 @@ internal static class UnsafeTerminationProbeSources
         """;
 
     /// <summary>adapter 由来 interop 型の発火 source</summary>
-    internal const string InteropTypeUseSites =
-        """
+    internal const string InteropTypeUseSites = """
         using System.Runtime.InteropServices;
 
         namespace Probe.Infrastructure
@@ -67,8 +65,7 @@ internal static class UnsafeTerminationProbeSources
         """;
 
     /// <summary>wrapped interop 型の発火 source</summary>
-    internal const string WrappedInteropTypeUseSites =
-        """
+    internal const string WrappedInteropTypeUseSites = """
         using System.Collections.Generic;
         using System.Runtime.InteropServices;
 
@@ -116,8 +113,7 @@ internal static class UnsafeTerminationProbeSources
         """;
 
     /// <summary>SafeHandle 派生型の発火 source</summary>
-    internal const string SafeHandleDerivedUseSite =
-        """
+    internal const string SafeHandleDerivedUseSite = """
         using System;
         using System.Runtime.InteropServices;
 

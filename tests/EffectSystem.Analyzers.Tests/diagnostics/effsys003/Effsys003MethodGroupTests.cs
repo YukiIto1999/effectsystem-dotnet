@@ -12,71 +12,70 @@ namespace EffectSystem.Analyzers.Tests.Diagnostics.Effsys003;
 /// <summary>Bind method group の要求追跡</summary>
 public sealed class Effsys003MethodGroupTests
 {
-    private const string BindMethodGroupProbeSource =
-        """
-            using EffectSystem.Domain;
+    private const string BindMethodGroupProbeSource = """
+        using EffectSystem.Domain;
 
-            namespace Probe.Application;
+        namespace Probe.Application;
 
-            internal interface IRequireClock : IEffectRequirements;
+        internal interface IRequireClock : IEffectRequirements;
 
-            internal interface IRequireIdMint : IEffectRequirements;
+        internal interface IRequireIdMint : IEffectRequirements;
 
-            internal sealed class BothEnvironment : IRequireClock, IRequireIdMint;
+        internal sealed class BothEnvironment : IRequireClock, IRequireIdMint;
 
-            internal static class Effects
+        internal static class Effects
+        {
+            internal static Effect<TRequirements, string, int> Clock<TRequirements>()
+                where TRequirements : IRequireClock => new Effect<TRequirements, string, int>(true);
+
+            internal static Effect<TRequirements, string, int> Id<TRequirements>()
+                where TRequirements : IRequireIdMint => new Effect<TRequirements, string, int>(true);
+        }
+
+        internal static class Composition
+        {
+            internal static Effect<TRequirements, string, int> BindThroughObject<TRequirements>()
+                where TRequirements : IRequireClock =>
+                Effects.Clock<TRequirements>().Bind(LaunderBind<TRequirements>);
+
+            internal static Effect<TRequirements, string, int> SelectManyThroughDynamic<TRequirements>()
+                where TRequirements : IRequireClock =>
+                Effects.Clock<TRequirements>().SelectMany(
+                    LaunderSelectMany<TRequirements>,
+                    (_, value) => value);
+
+            internal static Effect<TRequirements, string, int> CompatibleGroups<TRequirements>()
+                where TRequirements : IRequireClock =>
+                Effects.Clock<TRequirements>()
+                    .Bind(SameRequirements<TRequirements>)
+                    .SelectMany(SameRequirements<TRequirements>, (_, value) => value);
+
+            internal static Effect<TRequirements, string, Effect<TRequirements, string, int>> ProjectGroup<TRequirements>()
+                where TRequirements : IRequireClock =>
+                Effects.Clock<TRequirements>().SelectMany(
+                    SameRequirements<TRequirements>,
+                    LaunderProject<TRequirements>);
+
+            private static Effect<TRequirements, string, int> LaunderBind<TRequirements>(int _)
+                where TRequirements : IRequireClock =>
+                (Effect<TRequirements, string, int>)(object)Effects.Id<BothEnvironment>();
+
+            private static Effect<TRequirements, string, int> LaunderSelectMany<TRequirements>(int _)
+                where TRequirements : IRequireClock
             {
-                internal static Effect<TRequirements, string, int> Clock<TRequirements>()
-                    where TRequirements : IRequireClock => new Effect<TRequirements, string, int>(true);
-
-                internal static Effect<TRequirements, string, int> Id<TRequirements>()
-                    where TRequirements : IRequireIdMint => new Effect<TRequirements, string, int>(true);
+                dynamic hidden = Effects.Id<BothEnvironment>();
+                return hidden;
             }
 
-            internal static class Composition
-            {
-                internal static Effect<TRequirements, string, int> BindThroughObject<TRequirements>()
-                    where TRequirements : IRequireClock =>
-                    Effects.Clock<TRequirements>().Bind(LaunderBind<TRequirements>);
+            private static Effect<TRequirements, string, int> SameRequirements<TRequirements>(int _)
+                where TRequirements : IRequireClock =>
+                Effects.Clock<TRequirements>();
 
-                internal static Effect<TRequirements, string, int> SelectManyThroughDynamic<TRequirements>()
-                    where TRequirements : IRequireClock =>
-                    Effects.Clock<TRequirements>().SelectMany(
-                        LaunderSelectMany<TRequirements>,
-                        (_, value) => value);
-
-                internal static Effect<TRequirements, string, int> CompatibleGroups<TRequirements>()
-                    where TRequirements : IRequireClock =>
-                    Effects.Clock<TRequirements>()
-                        .Bind(SameRequirements<TRequirements>)
-                        .SelectMany(SameRequirements<TRequirements>, (_, value) => value);
-
-                internal static Effect<TRequirements, string, Effect<TRequirements, string, int>> ProjectGroup<TRequirements>()
-                    where TRequirements : IRequireClock =>
-                    Effects.Clock<TRequirements>().SelectMany(
-                        SameRequirements<TRequirements>,
-                        LaunderProject<TRequirements>);
-
-                private static Effect<TRequirements, string, int> LaunderBind<TRequirements>(int _)
-                    where TRequirements : IRequireClock =>
-                    (Effect<TRequirements, string, int>)(object)Effects.Id<BothEnvironment>();
-
-                private static Effect<TRequirements, string, int> LaunderSelectMany<TRequirements>(int _)
-                    where TRequirements : IRequireClock
-                {
-                    dynamic hidden = Effects.Id<BothEnvironment>();
-                    return hidden;
-                }
-
-                private static Effect<TRequirements, string, int> SameRequirements<TRequirements>(int _)
-                    where TRequirements : IRequireClock =>
-                    Effects.Clock<TRequirements>();
-
-                private static Effect<TRequirements, string, int> LaunderProject<TRequirements>(int _, int __)
-                    where TRequirements : IRequireClock =>
-                    (Effect<TRequirements, string, int>)(object)Effects.Id<BothEnvironment>();
-            }
-            """;
+            private static Effect<TRequirements, string, int> LaunderProject<TRequirements>(int _, int __)
+                where TRequirements : IRequireClock =>
+                (Effect<TRequirements, string, int>)(object)Effects.Id<BothEnvironment>();
+        }
+        """;
 
     /// <summary>Bind method group 本体に対する要求型適合判定</summary>
     [Test]
@@ -91,7 +90,8 @@ public sealed class Effsys003MethodGroupTests
     [Test]
     public async Task Effsys003_reaches_a_fixed_point_across_method_group_callees_and_property_getters()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Infrastructure;
@@ -134,7 +134,8 @@ public sealed class Effsys003MethodGroupTests
 
                 private static Effect<IRequireClock, string, int> SafeB() => SafeA();
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS003");
     }

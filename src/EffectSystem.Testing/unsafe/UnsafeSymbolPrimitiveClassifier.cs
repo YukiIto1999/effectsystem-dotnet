@@ -9,9 +9,7 @@ internal static class UnsafeSymbolPrimitiveClassifier
     /// <param name="symbol">判定する参照先 symbol</param>
     /// <param name="symbols">unsafe termination symbols</param>
     /// <returns>symbol type に含まれる unsafe primitive または null</returns>
-    internal static string? Primitive(
-        ISymbol? symbol,
-        UnsafeTerminationSymbols symbols)
+    internal static string? Primitive(ISymbol? symbol, UnsafeTerminationSymbols symbols)
     {
         var type = symbol switch
         {

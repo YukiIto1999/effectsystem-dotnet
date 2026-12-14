@@ -16,7 +16,8 @@ public sealed class Effsys008GenericAllowanceTests
     [Test]
     public async Task Effsys008_allows_non_effect_generic_defaults_and_constructed_effect_properties()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Infrastructure;
@@ -67,7 +68,8 @@ public sealed class Effsys008GenericAllowanceTests
                     internal T Value;
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics);
     }

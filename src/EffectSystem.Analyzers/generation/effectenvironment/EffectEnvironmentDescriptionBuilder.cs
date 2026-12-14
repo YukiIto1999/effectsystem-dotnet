@@ -12,24 +12,22 @@ namespace EffectSystem.Analyzers.Generation.EffectEnvironment;
 internal static class EffectEnvironmentDescriptionBuilder
 {
     /// <summary>効果環境属性を特定するメタデータ名</summary>
-    internal const string AttributeMetadataName =
-        "EffectSystem.Domain.EffectEnvironmentAttribute";
+    internal const string AttributeMetadataName = "EffectSystem.Domain.EffectEnvironmentAttribute";
 
     /// <summary>要求能力の基底インターフェースを特定するメタデータ名</summary>
-    private const string RequirementsMetadataName =
-        "EffectSystem.Domain.IEffectRequirements";
+    private const string RequirementsMetadataName = "EffectSystem.Domain.IEffectRequirements";
 
     /// <summary>部分型宣言の欠落を報告する診断規則</summary>
     private static readonly DiagnosticDescriptor PartialRule = new(
         id: "EFFSYS005",
         title: "効果環境が partial で宣言されていない",
-        messageFormat:
-            "[EffectEnvironment] を付ける型と、その型を含むすべての型は partial で宣言する。" +
-            "型 {0} は partial ではない。",
+        messageFormat: "[EffectEnvironment] を付ける型と、その型を含むすべての型は partial で宣言する。"
+            + "型 {0} は partial ではない。",
         category: "Effect",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        helpLinkUri: "https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/partial-type");
+        helpLinkUri: "https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/partial-type"
+    );
 
     /// <summary>要求能力の欠落を報告する診断規則</summary>
     private static readonly DiagnosticDescriptor RequirementRule = new(
@@ -39,7 +37,8 @@ internal static class EffectEnvironmentDescriptionBuilder
         category: "Effect",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        helpLinkUri: "https://learn.microsoft.com/dotnet/csharp/fundamentals/types/interfaces");
+        helpLinkUri: "https://learn.microsoft.com/dotnet/csharp/fundamentals/types/interfaces"
+    );
 
     /// <summary>非互換な要求能力プロパティを報告する診断規則</summary>
     private static readonly DiagnosticDescriptor PropertyCollisionRule = new(
@@ -49,7 +48,8 @@ internal static class EffectEnvironmentDescriptionBuilder
         category: "Effect",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        helpLinkUri: "https://learn.microsoft.com/dotnet/csharp/language-reference/compiler-messages/cs0229");
+        helpLinkUri: "https://learn.microsoft.com/dotnet/csharp/language-reference/compiler-messages/cs0229"
+    );
 
     /// <summary>属性対象を診断可能な効果環境記述へ変換する処理</summary>
     /// <param name="context">属性対象の構文とシンボルを保持する文脈</param>
@@ -57,28 +57,31 @@ internal static class EffectEnvironmentDescriptionBuilder
     /// <returns>生成対象外なら null、それ以外は効果環境の記述</returns>
     internal static EnvironmentDescription? Describe(
         GeneratorAttributeSyntaxContext context,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        if (context.TargetNode is not TypeDeclarationSyntax declaration ||
-            context.TargetSymbol is not INamedTypeSymbol type)
+        if (
+            context.TargetNode is not TypeDeclarationSyntax declaration
+            || context.TargetSymbol is not INamedTypeSymbol type
+        )
         {
             return null;
         }
 
         var location = declaration.Identifier.GetLocation();
-        var nonPartialDeclaration =
-            FirstNonPartialDeclaration(type, cancellationToken);
+        var nonPartialDeclaration = FirstNonPartialDeclaration(type, cancellationToken);
         if (nonPartialDeclaration is not null)
         {
             return EnvironmentDescription.Failed(
                 PartialRule,
                 nonPartialDeclaration.Identifier.GetLocation(),
-                nonPartialDeclaration.Identifier.ValueText);
+                nonPartialDeclaration.Identifier.ValueText
+            );
         }
 
-        var requirementsMarker =
-            context.SemanticModel.Compilation.GetTypeByMetadataName(
-                RequirementsMetadataName);
+        var requirementsMarker = context.SemanticModel.Compilation.GetTypeByMetadataName(
+            RequirementsMetadataName
+        );
         if (requirementsMarker is null)
             return null;
 
@@ -86,28 +89,30 @@ internal static class EffectEnvironmentDescriptionBuilder
             type,
             context.SemanticModel.Compilation,
             requirementsMarker,
-            cancellationToken);
+            cancellationToken
+        );
         if (requirementInterfaces.Count == 0)
-            return EnvironmentDescription.Failed(
-                RequirementRule,
-                location,
-                type.Name);
+            return EnvironmentDescription.Failed(RequirementRule, location, type.Name);
 
         var propertyFailure = CollectProperties(
             requirementInterfaces,
             location,
-            out var properties);
+            out var properties
+        );
         if (propertyFailure is not null)
             return propertyFailure;
 
-        return EnvironmentDescription.Succeeded(new EnvironmentModel(
-            type.ContainingNamespace.IsGlobalNamespace
-                ? null
-                : type.ContainingNamespace.ToDisplayString(),
-            ContainingTypes(type),
-            TypeDeclarationHeaderRestorer.Describe(type),
-            properties,
-            EffectEnvironmentNames.HintName(type)));
+        return EnvironmentDescription.Succeeded(
+            new EnvironmentModel(
+                type.ContainingNamespace.IsGlobalNamespace
+                    ? null
+                    : type.ContainingNamespace.ToDisplayString(),
+                ContainingTypes(type),
+                TypeDeclarationHeaderRestorer.Describe(type),
+                properties,
+                EffectEnvironmentNames.HintName(type)
+            )
+        );
     }
 
     /// <summary>要求インターフェースから生成プロパティを収集する処理</summary>
@@ -118,13 +123,15 @@ internal static class EffectEnvironmentDescriptionBuilder
     private static EnvironmentDescription? CollectProperties(
         IReadOnlyList<INamedTypeSymbol> requirementInterfaces,
         Location location,
-        out List<EnvironmentProperty> properties)
+        out List<EnvironmentProperty> properties
+    )
     {
         properties = [];
         var parameterNames = new HashSet<string>(StringComparer.Ordinal);
-        var propertiesByName =
-            new Dictionary<string, (IPropertySymbol Property, INamedTypeSymbol Requirement)>(
-                StringComparer.Ordinal);
+        var propertiesByName = new Dictionary<
+            string,
+            (IPropertySymbol Property, INamedTypeSymbol Requirement)
+        >(StringComparer.Ordinal);
         foreach (var requirement in requirementInterfaces)
         {
             foreach (var property in requirement.GetMembers().OfType<IPropertySymbol>())
@@ -132,13 +139,16 @@ internal static class EffectEnvironmentDescriptionBuilder
                 if (!propertiesByName.TryGetValue(property.Name, out var existing))
                 {
                     propertiesByName.Add(property.Name, (property, requirement));
-                    properties.Add(new EnvironmentProperty(
-                        property.Name,
-                        property.Type.ToDisplayString(
-                            EffectEnvironmentNames.TypeDisplayFormat),
-                        EffectEnvironmentNames.CreateParameterName(
+                    properties.Add(
+                        new EnvironmentProperty(
                             property.Name,
-                            parameterNames)));
+                            property.Type.ToDisplayString(EffectEnvironmentNames.TypeDisplayFormat),
+                            EffectEnvironmentNames.CreateParameterName(
+                                property.Name,
+                                parameterNames
+                            )
+                        )
+                    );
                     continue;
                 }
 
@@ -150,7 +160,8 @@ internal static class EffectEnvironmentDescriptionBuilder
                     location,
                     existing.Requirement.ToDisplayString(),
                     requirement.ToDisplayString(),
-                    property.Name);
+                    property.Name
+                );
             }
         }
 
@@ -160,13 +171,14 @@ internal static class EffectEnvironmentDescriptionBuilder
     /// <summary>生成対象を囲む型宣言列の構築</summary>
     /// <param name="type">生成対象の型</param>
     /// <returns>最も外側の型から対象型の親までを並べた宣言</returns>
-    private static List<TypeDeclarationModel> ContainingTypes(
-        INamedTypeSymbol type)
+    private static List<TypeDeclarationModel> ContainingTypes(INamedTypeSymbol type)
     {
         var containers = new List<TypeDeclarationModel>();
-        for (var container = type.ContainingType;
-             container is not null;
-             container = container.ContainingType)
+        for (
+            var container = type.ContainingType;
+            container is not null;
+            container = container.ContainingType
+        )
         {
             containers.Add(TypeDeclarationHeaderRestorer.Describe(container));
         }
@@ -180,17 +192,18 @@ internal static class EffectEnvironmentDescriptionBuilder
     /// <returns>最初の非 partial 宣言、すべて partial なら null</returns>
     private static TypeDeclarationSyntax? FirstNonPartialDeclaration(
         INamedTypeSymbol type,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        for (var current = type;
-             current is not null;
-             current = current.ContainingType)
+        for (var current = type; current is not null; current = current.ContainingType)
         {
             foreach (var syntaxReference in current.DeclaringSyntaxReferences)
             {
-                if (syntaxReference.GetSyntax(cancellationToken) is
-                        TypeDeclarationSyntax declaration &&
-                    !declaration.Modifiers.Any(SyntaxKind.PartialKeyword))
+                if (
+                    syntaxReference.GetSyntax(cancellationToken)
+                        is TypeDeclarationSyntax declaration
+                    && !declaration.Modifiers.Any(SyntaxKind.PartialKeyword)
+                )
                 {
                     return declaration;
                 }
@@ -204,12 +217,10 @@ internal static class EffectEnvironmentDescriptionBuilder
     /// <param name="left">先に収集したプロパティ</param>
     /// <param name="right">後から見つかったプロパティ</param>
     /// <returns>型、参照種別、アクセサー有無、引数数が一致すれば true</returns>
-    private static bool SameSignature(
-        IPropertySymbol left,
-        IPropertySymbol right) =>
-        SymbolEqualityComparer.IncludeNullability.Equals(left.Type, right.Type) &&
-        left.RefKind == right.RefKind &&
-        (left.GetMethod is null) == (right.GetMethod is null) &&
-        (left.SetMethod is null) == (right.SetMethod is null) &&
-        left.Parameters.Length == right.Parameters.Length;
+    private static bool SameSignature(IPropertySymbol left, IPropertySymbol right) =>
+        SymbolEqualityComparer.IncludeNullability.Equals(left.Type, right.Type)
+        && left.RefKind == right.RefKind
+        && (left.GetMethod is null) == (right.GetMethod is null)
+        && (left.SetMethod is null) == (right.SetMethod is null)
+        && left.Parameters.Length == right.Parameters.Length;
 }

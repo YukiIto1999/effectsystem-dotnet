@@ -12,7 +12,8 @@ public sealed class Effsys010SettablePolicyTests
     [Test]
     public async Task Effsys010_rejects_direct_and_inherited_setters()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain;
 
             internal interface IDirectSetterPolicy
@@ -44,19 +45,16 @@ public sealed class Effsys010SettablePolicyTests
                 {
                 }
             }
-            """);
+            """
+        );
 
         var sources = new List<string>();
-        foreach (var diagnostic in diagnostics.Where(
-            candidate => candidate.Id == "EFFSYS010"))
+        foreach (var diagnostic in diagnostics.Where(candidate => candidate.Id == "EFFSYS010"))
         {
-            sources.Add(await DiagnosticSourceAsync(
-                diagnostic,
-                CancellationToken.None));
+            sources.Add(await DiagnosticSourceAsync(diagnostic, CancellationToken.None));
         }
 
         sources.Sort(StringComparer.Ordinal);
-        await Assert.That(string.Join(",", sources)).IsEqualTo(
-            "directSetter,inheritedSetter");
+        await Assert.That(string.Join(",", sources)).IsEqualTo("directSetter,inheritedSetter");
     }
 }

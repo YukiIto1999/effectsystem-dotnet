@@ -16,7 +16,8 @@ public sealed class Effsys003FlowTests
     [Test]
     public async Task Effsys003_tracks_all_reaching_requirement_definitions_across_branches()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -66,18 +67,22 @@ public sealed class Effsys003FlowTests
                     return Effects.Clock<TRequirements>().Bind<int>(_ => hidden);
                 }
             }
-            """);
+            """
+        );
 
         await AssertCounts(diagnostics, ("EFFSYS003", 1), ("EFFSYS009", 10));
         var inclusion = diagnostics.Single(diagnostic => diagnostic.Id == "EFFSYS003");
-        await Assert.That(inclusion.Location.GetLineSpan().StartLinePosition.Line + 1).IsEqualTo(28);
+        await Assert
+            .That(inclusion.Location.GetLineSpan().StartLinePosition.Line + 1)
+            .IsEqualTo(28);
     }
 
     /// <summary>return 済み分岐の要求型定義除外</summary>
     [Test]
     public async Task Effsys003_excludes_definitions_on_terminated_branches()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -110,7 +115,8 @@ public sealed class Effsys003FlowTests
                     return Effects.Clock<TRequirements>().Bind<int>(_ => hidden);
                 }
             }
-            """);
+            """
+        );
 
         await AssertCounts(diagnostics, ("EFFSYS009", 3));
     }

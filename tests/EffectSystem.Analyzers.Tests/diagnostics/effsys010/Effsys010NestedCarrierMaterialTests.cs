@@ -12,7 +12,8 @@ public sealed class Effsys010NestedCarrierMaterialTests
     [Test]
     public async Task Effsys010_finds_capabilities_nested_in_carrier_types()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using System.Collections.Generic;
             using System.Linq;
 
@@ -51,21 +52,19 @@ public sealed class Effsys010NestedCarrierMaterialTests
                 {
                 }
             }
-            """);
+            """
+        );
 
         var sources = new List<string>();
-        foreach (var diagnostic in diagnostics.Where(
-            candidate => candidate.Id == "EFFSYS010"))
+        foreach (var diagnostic in diagnostics.Where(candidate => candidate.Id == "EFFSYS010"))
         {
-            sources.Add(await DiagnosticSourceAsync(
-                diagnostic,
-                CancellationToken.None));
+            sources.Add(await DiagnosticSourceAsync(diagnostic, CancellationToken.None));
         }
 
         sources.Sort(StringComparer.Ordinal);
-        await Assert.That(string.Join(",", sources)).IsEqualTo(
-            "arrayCarrier,constraintCarrier,containingCarrier,genericCarrier");
-        await Assert.That(diagnostics.Count(
-            diagnostic => diagnostic.Id == "AD0001")).IsEqualTo(0);
+        await Assert
+            .That(string.Join(",", sources))
+            .IsEqualTo("arrayCarrier,constraintCarrier,containingCarrier,genericCarrier");
+        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "AD0001")).IsEqualTo(0);
     }
 }

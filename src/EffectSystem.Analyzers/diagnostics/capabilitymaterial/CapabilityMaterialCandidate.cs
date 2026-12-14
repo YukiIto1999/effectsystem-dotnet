@@ -15,4 +15,5 @@ internal sealed record CapabilityMaterialCandidate(
     Location Location,
     string DeclarationKind,
     IOperation? Initializer,
-    bool RequireCompatibleSource = true);
+    bool RequireCompatibleSource = true
+);

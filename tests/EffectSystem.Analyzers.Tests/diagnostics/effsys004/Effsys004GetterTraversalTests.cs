@@ -16,7 +16,8 @@ public sealed class Effsys004GetterTraversalTests
     [Test]
     public async Task Effsys004_recursively_scans_scalar_property_getter_bodies()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -41,21 +42,20 @@ public sealed class Effsys004GetterTraversalTests
 
                 private int First() => Value;
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS004");
-        var source = await DiagnosticSourceAsync(
-            diagnostics[0],
-            CancellationToken.None);
-        await Assert.That(source)
-            .IsEqualTo("_port");
+        var source = await DiagnosticSourceAsync(diagnostics[0], CancellationToken.None);
+        await Assert.That(source).IsEqualTo("_port");
     }
 
     /// <summary>delegate 経路から到達する scalar getter の捕捉追跡</summary>
     [Test]
     public async Task Effsys004_reaches_scalar_getters_from_lambda_local_function_and_delegate_local()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -99,13 +99,15 @@ public sealed class Effsys004GetterTraversalTests
                     return new EffectContext<NoRequirements, string>().Sync(read);
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS004", "EFFSYS004", "EFFSYS004");
         var capturedSyntax = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS004")
-            .Select(diagnostic => diagnostic.Location.SourceTree!.GetText()
-                .ToString(diagnostic.Location.SourceSpan))
+            .Select(diagnostic =>
+                diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
+            )
             .Order()
             .ToArray();
         await Assert.That(capturedSyntax[0]).IsEqualTo("_delegateLocalPort");
@@ -117,7 +119,8 @@ public sealed class Effsys004GetterTraversalTests
     [Test]
     public async Task Effsys004_reports_captured_interface_property_receivers_once()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -137,7 +140,8 @@ public sealed class Effsys004GetterTraversalTests
                 internal static Effect<NoRequirements, string, int> Read(IPortHolder holder) =>
                     new EffectContext<NoRequirements, string>().Sync(() => holder.Port.ReadValue());
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS004");
     }

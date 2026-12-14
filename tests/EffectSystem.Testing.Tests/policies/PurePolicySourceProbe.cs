@@ -11,23 +11,27 @@ internal sealed class PurePolicySourceProbe : IDisposable
     internal PurePolicySourceProbe(
         string assemblyName,
         string source,
-        string relativeSourcePath = "PolicySeams.cs")
+        string relativeSourcePath = "PolicySeams.cs"
+    )
     {
         repoRoot = Path.Combine(
             Path.GetTempPath(),
-            $"EffectSystem.Testing.PurePolicySourceProbe.{Guid.NewGuid():N}");
+            $"EffectSystem.Testing.PurePolicySourceProbe.{Guid.NewGuid():N}"
+        );
         var sourceRoot = Path.Combine(repoRoot, "probe");
         var sourcePath = Path.Combine(sourceRoot, relativeSourcePath);
         Directory.CreateDirectory(
-            Path.GetDirectoryName(sourcePath) ??
-            throw new InvalidOperationException("probe source directory がない"));
+            Path.GetDirectoryName(sourcePath)
+                ?? throw new InvalidOperationException("probe source directory がない")
+        );
         File.WriteAllText(sourcePath, source);
         Scan = new PureCoreSourceScan(
             repoRoot,
             assemblyName,
             [sourceRoot],
             ["bin", "obj"],
-            [typeof(Effect<,,>).Assembly.Location]);
+            [typeof(Effect<,,>).Assembly.Location]
+        );
     }
 
     /// <summary>probe に対応する source 走査指定</summary>

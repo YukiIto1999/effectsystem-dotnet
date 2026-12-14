@@ -21,18 +21,20 @@ internal sealed class AccessReturnExpressionWalker(
     IParameterSymbol requirements,
     bool suppressSourceAnchoredConversions,
     InterfaceContractClassifier classifier,
-    Action<IOperation, string> report) : OperationWalker
+    Action<IOperation, string> report
+) : OperationWalker
 {
     /// <summary>同じ構文位置に対する重複診断の抑止集合</summary>
     private readonly HashSet<int> _reportedPositions = [];
 
     /// <summary>返却値から展開済みの Effect local 集合</summary>
-    private readonly HashSet<ILocalSymbol> _returnedLocals =
-        new(SymbolEqualityComparer.Default);
+    private readonly HashSet<ILocalSymbol> _returnedLocals = new(SymbolEqualityComparer.Default);
 
     /// <summary>要求能力 parameter からの値由来を解決する追跡器</summary>
-    private readonly RequirementsParameterProvenance _provenance =
-        new(controlFlowGraph, requirements);
+    private readonly RequirementsParameterProvenance _provenance = new(
+        controlFlowGraph,
+        requirements
+    );
 
     /// <summary>返却式の内部だけを検査するための走査状態</summary>
     private bool _insideReturnedValue;
@@ -60,19 +62,22 @@ internal sealed class AccessReturnExpressionWalker(
     /// <param name="operation">property reference operation</param>
     public override void VisitPropertyReference(IPropertyReferenceOperation operation)
     {
-        if (_insideReturnedValue &&
-            operation.Instance is not null &&
-            IsEffectRequirementsType(operation.Property.ContainingType) &&
-            _provenance.TryFindEscalation(
+        if (
+            _insideReturnedValue
+            && operation.Instance is not null
+            && IsEffectRequirementsType(operation.Property.ContainingType)
+            && _provenance.TryFindEscalation(
                 operation.Instance,
                 operation.Property.ContainingType,
                 out var escalation,
-                out var escalatedRequirements))
+                out var escalatedRequirements
+            )
+        )
         {
             ReportOnce(
                 escalation,
-                escalatedRequirements.ToDisplayString(
-                    SymbolDisplayFormat.MinimallyQualifiedFormat));
+                escalatedRequirements.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)
+            );
         }
 
         base.VisitPropertyReference(operation);
@@ -80,13 +85,14 @@ internal sealed class AccessReturnExpressionWalker(
 
     /// <summary>静的要求面にない dynamic member access の検査</summary>
     /// <param name="operation">dynamic member reference operation</param>
-    public override void VisitDynamicMemberReference(
-        IDynamicMemberReferenceOperation operation)
+    public override void VisitDynamicMemberReference(IDynamicMemberReferenceOperation operation)
     {
-        if (_insideReturnedValue &&
-            operation.Instance is { } instance &&
-            !StaticallyProvidesMember(requirements.Type, operation.MemberName) &&
-            _provenance.ReferencesRequirementsValue(instance))
+        if (
+            _insideReturnedValue
+            && operation.Instance is { } instance
+            && !StaticallyProvidesMember(requirements.Type, operation.MemberName)
+            && _provenance.ReferencesRequirementsValue(instance)
+        )
         {
             ReportOnce(operation, "dynamic." + operation.MemberName);
         }
@@ -98,14 +104,19 @@ internal sealed class AccessReturnExpressionWalker(
     /// <param name="operation">local reference operation</param>
     public override void VisitLocalReference(ILocalReferenceOperation operation)
     {
-        if (_insideReturnedValue &&
-            IsEffectType(operation.Local.Type) &&
-            _returnedLocals.Add(operation.Local))
+        if (
+            _insideReturnedValue
+            && IsEffectType(operation.Local.Type)
+            && _returnedLocals.Add(operation.Local)
+        )
         {
-            foreach (var value in ReachingLocalValues(
-                operation.Local,
-                controlFlowGraph,
-                operation.Syntax.SpanStart))
+            foreach (
+                var value in ReachingLocalValues(
+                    operation.Local,
+                    controlFlowGraph,
+                    operation.Syntax.SpanStart
+                )
+            )
             {
                 Visit(value);
             }
@@ -135,8 +146,7 @@ internal sealed class AccessReturnExpressionWalker(
     /// <param name="escalatedRequirements">診断に表示する昇格先</param>
     private void ReportOnce(IOperation operation, string escalatedRequirements)
     {
-        if (suppressSourceAnchoredConversions &&
-            IsSourceAnchoredEscalation(operation))
+        if (suppressSourceAnchoredConversions && IsSourceAnchoredEscalation(operation))
         {
             return;
         }
@@ -153,35 +163,35 @@ internal sealed class AccessReturnExpressionWalker(
         switch (operation)
         {
             case IConversionOperation conversion:
-                var conversionSource =
-                    CapabilityEscalationMatcher.CapabilitySource(
-                        conversion.Operand);
+                var conversionSource = CapabilityEscalationMatcher.CapabilitySource(
+                    conversion.Operand
+                );
                 return CapabilityEscalationMatcher.IsCapabilityEscalation(
                     conversionSource.Type,
                     conversion.Type,
                     conversionSource.RuntimeErased,
                     compilation: null,
-                    classifier: classifier);
+                    classifier: classifier
+                );
             case IIsPatternOperation isPattern:
-                var patternSource =
-                    CapabilityEscalationMatcher.CapabilitySource(
-                        isPattern.Value);
+                var patternSource = CapabilityEscalationMatcher.CapabilitySource(isPattern.Value);
                 return CapabilityEscalationMatcher.FindEscalatedPatternTarget(
                     patternSource.Type,
                     patternSource.RuntimeErased,
                     isPattern.Pattern,
                     compilation: null,
-                    classifier: classifier) is not null;
+                    classifier: classifier
+                )
+                    is not null;
             case IIsTypeOperation isType:
-                var typeSource =
-                    CapabilityEscalationMatcher.CapabilitySource(
-                        isType.ValueOperand);
+                var typeSource = CapabilityEscalationMatcher.CapabilitySource(isType.ValueOperand);
                 return CapabilityEscalationMatcher.IsCapabilityEscalation(
                     typeSource.Type,
                     isType.TypeOperand,
                     typeSource.RuntimeErased,
                     compilation: null,
-                    classifier: classifier);
+                    classifier: classifier
+                );
             default:
                 return false;
         }

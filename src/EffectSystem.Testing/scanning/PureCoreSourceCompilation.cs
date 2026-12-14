@@ -7,15 +7,15 @@ namespace EffectSystem.Testing.Scanning;
 internal sealed class PureCoreSourceCompilation
 {
     /// <summary>検査対象のソースコードに適用する C# 構文設定</summary>
-    private static readonly CSharpParseOptions ParseOptions =
-        new(LanguageVersion.Preview);
+    private static readonly CSharpParseOptions ParseOptions = new(LanguageVersion.Preview);
 
     /// <summary>純粋核 source の semantic compilation の構築</summary>
     /// <param name="compilation">走査対象の Roslyn compilation</param>
     /// <param name="trees">走査対象の構文木</param>
     private PureCoreSourceCompilation(
         CSharpCompilation compilation,
-        IReadOnlyList<SyntaxTree> trees)
+        IReadOnlyList<SyntaxTree> trees
+    )
     {
         Compilation = compilation;
         Trees = trees;
@@ -27,34 +27,36 @@ internal sealed class PureCoreSourceCompilation
     internal static PureCoreSourceCompilation Create(PureCoreSourceScan scan)
     {
         var trees = SourceFiles(scan)
-            .Select(path => CSharpSyntaxTree.ParseText(
-                File.ReadAllText(path),
-                ParseOptions,
-                path))
+            .Select(path => CSharpSyntaxTree.ParseText(File.ReadAllText(path), ParseOptions, path))
             .ToList();
         if (scan.GlobalUsings.Length > 0)
         {
-            trees.Insert(0, CSharpSyntaxTree.ParseText(
-                scan.GlobalUsings,
-                ParseOptions,
-                Path.Combine(RepoRoot(scan), "PureCoreSourceScan.GlobalUsings.g.cs")));
+            trees.Insert(
+                0,
+                CSharpSyntaxTree.ParseText(
+                    scan.GlobalUsings,
+                    ParseOptions,
+                    Path.Combine(RepoRoot(scan), "PureCoreSourceScan.GlobalUsings.g.cs")
+                )
+            );
         }
 
         var compilation = CSharpCompilation.Create(
             scan.AssemblyName,
             trees,
             References(scan),
-            new CSharpCompilationOptions(
-                OutputKind.DynamicallyLinkedLibrary,
-                allowUnsafe: true));
-        var errors = compilation.GetDiagnostics()
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true)
+        );
+        var errors = compilation
+            .GetDiagnostics()
             .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
             .ToArray();
         if (errors.Length > 0)
         {
             throw new InvalidOperationException(
-                "純粋核 source の semantic compilation に失敗した:\n  " +
-                string.Join("\n  ", errors.Select(error => error.ToString())));
+                "純粋核 source の semantic compilation に失敗した:\n  "
+                    + string.Join("\n  ", errors.Select(error => error.ToString()))
+            );
         }
 
         return new PureCoreSourceCompilation(compilation, trees);
@@ -70,8 +72,8 @@ internal sealed class PureCoreSourceCompilation
     /// <param name="scan">純粋核の source 走査指定</param>
     /// <returns>重複と除外 path を除いた絶対 path</returns>
     private static IEnumerable<string> SourceFiles(PureCoreSourceScan scan) =>
-        scan.SourceRoots
-            .Select(root => ResolvePath(scan, root))
+        scan
+            .SourceRoots.Select(root => ResolvePath(scan, root))
             .SelectMany(root => Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories))
             .Select(Path.GetFullPath)
             .Where(path => !IsExcluded(path, scan))
@@ -93,8 +95,9 @@ internal sealed class PureCoreSourceCompilation
     /// <returns>path の重複を除いた metadata reference</returns>
     private static IEnumerable<MetadataReference> References(PureCoreSourceScan scan)
     {
-        var platformPaths = ((string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? string.Empty)
-            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries);
+        var platformPaths = (
+            (string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? string.Empty
+        ).Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries);
         return platformPaths
             .Concat(scan.ReferenceAssemblyPaths.Select(path => ResolvePath(scan, path)))
             .Distinct(StringComparer.Ordinal)

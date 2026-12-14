@@ -17,7 +17,8 @@ public sealed class Effsys007Tests
     [Test]
     public async Task Conflicting_requirement_properties_report_effsys007_with_help_link()
     {
-        var result = RunGenerator("""
+        var result = RunGenerator(
+            """
             using EffectSystem.Domain;
 
             namespace Probe;
@@ -34,7 +35,8 @@ public sealed class Effsys007Tests
 
             [EffectEnvironment]
             internal sealed partial record Environment : IRequireText, IRequireNumber;
-            """);
+            """
+        );
 
         await AssertDiagnostic(result.GeneratorDiagnostics, "EFFSYS007");
     }

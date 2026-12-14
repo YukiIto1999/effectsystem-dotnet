@@ -16,7 +16,8 @@ public sealed class Effsys003LoopFlowTests
     [Test]
     public async Task Effsys003_preserves_the_zero_iteration_loop_path()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -45,7 +46,8 @@ public sealed class Effsys003LoopFlowTests
                     return Effects.Clock<TRequirements>().Bind<int>(_ => hidden);
                 }
             }
-            """);
+            """
+        );
 
         await AssertCounts(diagnostics, ("EFFSYS003", 1), ("EFFSYS009", 3));
     }
@@ -54,7 +56,8 @@ public sealed class Effsys003LoopFlowTests
     [Test]
     public async Task Effsys003_merges_switch_cases_as_alternative_paths()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -91,7 +94,8 @@ public sealed class Effsys003LoopFlowTests
                     return Effects.Clock<TRequirements>().Bind<int>(_ => hidden);
                 }
             }
-            """);
+            """
+        );
 
         await AssertCounts(diagnostics, ("EFFSYS003", 1), ("EFFSYS009", 4));
     }
@@ -100,7 +104,8 @@ public sealed class Effsys003LoopFlowTests
     [Test]
     public async Task Effsys003_applies_for_initializers_before_the_zero_iteration_path()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -131,7 +136,8 @@ public sealed class Effsys003LoopFlowTests
                     return Effects.Clock<TRequirements>().Bind<int>(_ => hidden);
                 }
             }
-            """);
+            """
+        );
 
         await AssertCounts(diagnostics, ("EFFSYS009", 3));
     }

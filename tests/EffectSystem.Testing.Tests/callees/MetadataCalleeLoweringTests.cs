@@ -13,15 +13,20 @@ public sealed class MetadataCalleeLoweringTests
     public async Task Unlisted_metadata_types_are_rejected_while_consumer_benign_types_are_allowed()
     {
         var ledger = MetadataCalleeLedger.CompilerScaffolding.Add(uniformTypes: ["System.Math"]);
-        var violations = MetadataCalleeProbe.Violations(MetadataCalleeProbeSources.UnlistedMetadata, ledger);
+        var violations = MetadataCalleeProbe.Violations(
+            MetadataCalleeProbeSources.UnlistedMetadata,
+            ledger
+        );
 
-        foreach (var type in new[]
-                 {
-                     "System.IO.Pipes.NamedPipeClientStream",
-                     "System.IO.MemoryMappedFiles.MemoryMappedFile",
-                     "System.Net.Dns",
-                     "System.IO.File",
-                 })
+        foreach (
+            var type in new[]
+            {
+                "System.IO.Pipes.NamedPipeClientStream",
+                "System.IO.MemoryMappedFiles.MemoryMappedFile",
+                "System.Net.Dns",
+                "System.IO.File",
+            }
+        )
             await Assert.That(MetadataCalleeProbe.ContainsType(violations, type)).IsTrue();
         await Assert.That(MetadataCalleeProbe.ContainsType(violations, "System.Math")).IsFalse();
         await Assert.That(MetadataCalleeProbe.ContainsType(violations, "System.Func`2")).IsFalse();
@@ -34,8 +39,14 @@ public sealed class MetadataCalleeLoweringTests
         var violations = MetadataCalleeProbe.Violations(MetadataCalleeProbeSources.StaticEvent);
 
         await Assert.That(MetadataCalleeProbe.ContainsType(violations, "System.Console")).IsTrue();
-        await Assert.That(MetadataCalleeProbe.ContainsType(violations, "System.Threading.Tasks.TaskScheduler")).IsTrue();
-        await Assert.That(MetadataCalleeProbe.ContainsType(violations, "Probe.Domain.LocalPublisher")).IsFalse();
+        await Assert
+            .That(
+                MetadataCalleeProbe.ContainsType(violations, "System.Threading.Tasks.TaskScheduler")
+            )
+            .IsTrue();
+        await Assert
+            .That(MetadataCalleeProbe.ContainsType(violations, "Probe.Domain.LocalPublisher"))
+            .IsFalse();
     }
 
     /// <summary>foreach lowering に残る入力型の既定拒否</summary>
@@ -44,12 +55,19 @@ public sealed class MetadataCalleeLoweringTests
     {
         var surfaced = MetadataCalleeProbe.Violations(
             MetadataCalleeProbeSources.Foreach,
-            new MetadataCalleeLedger());
+            new MetadataCalleeLedger()
+        );
         var violations = MetadataCalleeProbe.Violations(MetadataCalleeProbeSources.Foreach);
 
-        await Assert.That(MetadataCalleeProbe.ContainsType(surfaced, "System.Collections.IEnumerator")).IsTrue();
-        await Assert.That(MetadataCalleeProbe.ContainsType(violations, "System.Data.Common.DbDataReader")).IsTrue();
-        await Assert.That(MetadataCalleeProbe.ContainsType(violations, "System.Collections.IEnumerator")).IsFalse();
+        await Assert
+            .That(MetadataCalleeProbe.ContainsType(surfaced, "System.Collections.IEnumerator"))
+            .IsTrue();
+        await Assert
+            .That(MetadataCalleeProbe.ContainsType(violations, "System.Data.Common.DbDataReader"))
+            .IsTrue();
+        await Assert
+            .That(MetadataCalleeProbe.ContainsType(violations, "System.Collections.IEnumerator"))
+            .IsFalse();
     }
 
     /// <summary>using lowering の IDisposable に対する compiler floor 許可</summary>
@@ -58,11 +76,16 @@ public sealed class MetadataCalleeLoweringTests
     {
         var surfaced = MetadataCalleeProbe.Violations(
             MetadataCalleeProbeSources.Using,
-            new MetadataCalleeLedger());
+            new MetadataCalleeLedger()
+        );
         var violations = MetadataCalleeProbe.Violations(MetadataCalleeProbeSources.Using);
 
-        await Assert.That(MetadataCalleeProbe.ContainsType(surfaced, "System.IDisposable")).IsTrue();
-        await Assert.That(MetadataCalleeProbe.ContainsType(violations, "System.IDisposable")).IsFalse();
+        await Assert
+            .That(MetadataCalleeProbe.ContainsType(surfaced, "System.IDisposable"))
+            .IsTrue();
+        await Assert
+            .That(MetadataCalleeProbe.ContainsType(violations, "System.IDisposable"))
+            .IsFalse();
     }
 
     /// <summary>raw Task await lowering の関連型に対する既定拒否</summary>
@@ -71,10 +94,17 @@ public sealed class MetadataCalleeLoweringTests
     {
         var violations = MetadataCalleeProbe.Violations(MetadataCalleeProbeSources.Await);
 
-        await Assert.That(MetadataCalleeProbe.ContainsType(
-            violations,
-            "System.Runtime.CompilerServices.TaskAwaiter`1")).IsTrue();
-        await Assert.That(MetadataCalleeProbe.ContainsType(violations, "System.Threading.Tasks.Task`1")).IsTrue();
+        await Assert
+            .That(
+                MetadataCalleeProbe.ContainsType(
+                    violations,
+                    "System.Runtime.CompilerServices.TaskAwaiter`1"
+                )
+            )
+            .IsTrue();
+        await Assert
+            .That(MetadataCalleeProbe.ContainsType(violations, "System.Threading.Tasks.Task`1"))
+            .IsTrue();
     }
 
     /// <summary>位置分解 lowering の KeyValuePair に対する consumer 許可</summary>
@@ -83,16 +113,32 @@ public sealed class MetadataCalleeLoweringTests
     {
         var surfaced = MetadataCalleeProbe.Violations(
             MetadataCalleeProbeSources.Deconstruct,
-            new MetadataCalleeLedger());
-        var ledger = MetadataCalleeLedger.CompilerScaffolding.Add(namespaces: ["System.Collections.Generic"]);
-        var violations = MetadataCalleeProbe.Violations(MetadataCalleeProbeSources.Deconstruct, ledger);
+            new MetadataCalleeLedger()
+        );
+        var ledger = MetadataCalleeLedger.CompilerScaffolding.Add(
+            namespaces: ["System.Collections.Generic"]
+        );
+        var violations = MetadataCalleeProbe.Violations(
+            MetadataCalleeProbeSources.Deconstruct,
+            ledger
+        );
 
-        await Assert.That(MetadataCalleeProbe.ContainsType(
-            surfaced,
-            "System.Collections.Generic.KeyValuePair`2")).IsTrue();
-        await Assert.That(MetadataCalleeProbe.ContainsType(
-            violations,
-            "System.Collections.Generic.KeyValuePair`2")).IsFalse();
+        await Assert
+            .That(
+                MetadataCalleeProbe.ContainsType(
+                    surfaced,
+                    "System.Collections.Generic.KeyValuePair`2"
+                )
+            )
+            .IsTrue();
+        await Assert
+            .That(
+                MetadataCalleeProbe.ContainsType(
+                    violations,
+                    "System.Collections.Generic.KeyValuePair`2"
+                )
+            )
+            .IsFalse();
     }
 
     /// <summary>collection expression builder に対する compiler floor 許可</summary>
@@ -101,9 +147,15 @@ public sealed class MetadataCalleeLoweringTests
     {
         var surfaced = MetadataCalleeProbe.Violations(
             MetadataCalleeProbeSources.CollectionExpression,
-            new MetadataCalleeLedger());
-        var ledger = MetadataCalleeLedger.CompilerScaffolding.Add(namespaces: ["System.Collections.Immutable"]);
-        var violations = MetadataCalleeProbe.Violations(MetadataCalleeProbeSources.CollectionExpression, ledger);
+            new MetadataCalleeLedger()
+        );
+        var ledger = MetadataCalleeLedger.CompilerScaffolding.Add(
+            namespaces: ["System.Collections.Immutable"]
+        );
+        var violations = MetadataCalleeProbe.Violations(
+            MetadataCalleeProbeSources.CollectionExpression,
+            ledger
+        );
 
         const string builder = "System.Runtime.InteropServices.ImmutableCollectionsMarshal";
         await Assert.That(MetadataCalleeProbe.ContainsType(surfaced, builder)).IsTrue();
@@ -116,6 +168,8 @@ public sealed class MetadataCalleeLoweringTests
     {
         var violations = MetadataCalleeProbe.Violations(MetadataCalleeProbeSources.Lock);
 
-        await Assert.That(MetadataCalleeProbe.ContainsType(violations, "System.Threading.Monitor")).IsTrue();
+        await Assert
+            .That(MetadataCalleeProbe.ContainsType(violations, "System.Threading.Monitor"))
+            .IsTrue();
     }
 }

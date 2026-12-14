@@ -15,15 +15,17 @@ namespace EffectSystem.Analyzers.Diagnostics.CapturedRequirementBypass;
 /// <param name="classifier">compilation 固有の契約 classifier</param>
 internal sealed class RequirementBypassBodyClosure(
     DiagnosticDescriptor rule,
-    InterfaceContractClassifier classifier)
+    InterfaceContractClassifier classifier
+)
 {
     /// <summary>本体走査を要求されたメソッド集合</summary>
-    private readonly ConcurrentDictionary<IMethodSymbol, byte> _candidates =
-        new(SymbolEqualityComparer.Default);
+    private readonly ConcurrentDictionary<IMethodSymbol, byte> _candidates = new(
+        SymbolEqualityComparer.Default
+    );
 
     /// <summary>同一 compilation から収集したメソッド本体索引</summary>
-    internal ConcurrentDictionary<IMethodSymbol, RecordedMethodBody>
-        MethodBodies { get; } = new(SymbolEqualityComparer.Default);
+    internal ConcurrentDictionary<IMethodSymbol, RecordedMethodBody> MethodBodies { get; } =
+        new(SymbolEqualityComparer.Default);
 
     /// <summary>同一 compilation の interface 契約 classifier</summary>
     internal InterfaceContractClassifier Classifier => classifier;
@@ -31,9 +33,7 @@ internal sealed class RequirementBypassBodyClosure(
     /// <summary>operation block からのメソッド本体記録</summary>
     /// <param name="context">operation block の解析文脈</param>
     internal void RecordMethodBody(OperationBlockAnalysisContext context) =>
-        EffectSystem.Analyzers.Facts.MethodBodyIndex.RecordMethodBody(
-            context,
-            MethodBodies);
+        EffectSystem.Analyzers.Facts.MethodBodyIndex.RecordMethodBody(context, MethodBodies);
 
     /// <summary>閉包解析へ含めるメソッド本体の登録</summary>
     /// <param name="method">追跡するメソッド</param>
@@ -47,7 +47,8 @@ internal sealed class RequirementBypassBodyClosure(
     internal void AnalyzeLocalFunctionReference(
         IMethodReferenceOperation reference,
         IOperation root,
-        Action<IOperation, ISymbol> report)
+        Action<IOperation, ISymbol> report
+    )
     {
         var finder = new LocalFunctionFinder(reference.Method);
         finder.Visit(root);
@@ -58,8 +59,8 @@ internal sealed class RequirementBypassBodyClosure(
             localFunction,
             report,
             classifier,
-            visitMethodBody: VisitMethodBody)
-            .Visit(localFunction.Body);
+            visitMethodBody: VisitMethodBody
+        ).Visit(localFunction.Body);
     }
 
     /// <summary>通常メソッド参照に潜む捕捉依存の追跡</summary>
@@ -67,13 +68,10 @@ internal sealed class RequirementBypassBodyClosure(
     /// <param name="report">捕捉依存を報告する処理</param>
     internal void AnalyzeOrdinaryMethodReference(
         IMethodReferenceOperation reference,
-        Action<IOperation, ISymbol> report)
+        Action<IOperation, ISymbol> report
+    )
     {
-        new CapturedInterfaceWalker(
-            reference,
-            report,
-            classifier)
-            .Visit(reference.Instance);
+        new CapturedInterfaceWalker(reference, report, classifier).Visit(reference.Instance);
 
         if (reference.Method.MethodKind == MethodKind.Ordinary)
             VisitMethodBody(reference.Method);
@@ -83,29 +81,28 @@ internal sealed class RequirementBypassBodyClosure(
     /// <param name="context">compilation 終了時の解析文脈</param>
     internal void ReportDiagnostics(CompilationAnalysisContext context)
     {
-        var visited =
-            new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
+        var visited = new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
         foreach (var method in _candidates.Keys)
             Analyze(method);
 
         void Analyze(IMethodSymbol method)
         {
             var key = MethodBodyKey(method);
-            if (!visited.Add(key) ||
-                !MethodBodies.TryGetValue(key, out var methodBody))
+            if (!visited.Add(key) || !MethodBodies.TryGetValue(key, out var methodBody))
             {
                 return;
             }
 
             Action<IOperation, ISymbol> report = (operation, symbol) =>
-                context.ReportDiagnostic(Diagnostic.Create(
-                    rule,
-                    operation.Syntax.GetLocation(),
-                    symbol.Name));
-            var reported =
-                new HashSet<ISymbol>(SymbolEqualityComparer.Default);
-            foreach (var operation in methodBody.OperationBlocks.Select(
-                operationBlock => operationBlock.Operation))
+                context.ReportDiagnostic(
+                    Diagnostic.Create(rule, operation.Syntax.GetLocation(), symbol.Name)
+                );
+            var reported = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+            foreach (
+                var operation in methodBody.OperationBlocks.Select(operationBlock =>
+                    operationBlock.Operation
+                )
+            )
             {
                 new CapturedInterfaceWalker(
                     operation,
@@ -113,8 +110,8 @@ internal sealed class RequirementBypassBodyClosure(
                     classifier,
                     methodBody.Method,
                     reported,
-                    Analyze)
-                    .Visit(operation);
+                    Analyze
+                ).Visit(operation);
             }
         }
     }

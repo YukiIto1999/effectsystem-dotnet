@@ -3,8 +3,7 @@ namespace EffectSystem.Testing.Tests.Delegates;
 internal static partial class DelegateLedgerProbeSources
 {
     /// <summary>constructed generic が公開する delegate 面</summary>
-    internal const string ConstructedGenericUseSites =
-        """
+    internal const string ConstructedGenericUseSites = """
         using System;
         using EffectSystem.Domain;
 
@@ -50,8 +49,7 @@ internal static partial class DelegateLedgerProbeSources
         """;
 
     /// <summary>escaped nameof method 内の delegate 参照</summary>
-    internal const string EscapedNameOfUseSite =
-        """
+    internal const string EscapedNameOfUseSite = """
         using System;
 
         namespace Probe.Infrastructure
@@ -75,8 +73,7 @@ internal static partial class DelegateLedgerProbeSources
         """;
 
     /// <summary>非同期型と同名の通常値を返す method group</summary>
-    internal const string TaskNameImpostorUseSites =
-        """
+    internal const string TaskNameImpostorUseSites = """
         using System;
 
         namespace System.Threading.Tasks

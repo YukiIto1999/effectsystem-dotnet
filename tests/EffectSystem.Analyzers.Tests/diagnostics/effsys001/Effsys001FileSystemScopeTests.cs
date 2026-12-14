@@ -16,7 +16,8 @@ public sealed class Effsys001FileSystemScopeTests
     [Test]
     public async Task Effsys001_does_not_detect_custom_file_system_info_properties_with_allowlisted_names()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain;
 
             internal sealed class CustomFileSystemInfo : System.IO.FileSystemInfo
@@ -32,7 +33,8 @@ public sealed class Effsys001FileSystemScopeTests
                 internal static string? LinkTarget(CustomFileSystemInfo info) => info.LinkTarget;
                 internal static bool Exists(CustomFileSystemInfo info) => info.Exists;
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics);
     }
@@ -41,7 +43,8 @@ public sealed class Effsys001FileSystemScopeTests
     [Test]
     public async Task Effsys001_does_not_detect_file_system_state_properties_in_infrastructure()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Infrastructure;
 
             internal static class FileSystemState
@@ -57,7 +60,8 @@ public sealed class Effsys001FileSystemScopeTests
                 internal static System.DateTime DirectoryLastWriteTime(System.IO.DirectoryInfo directory) => directory.LastWriteTime;
                 internal static System.IO.FileAttributes DirectoryAttributes(System.IO.DirectoryInfo directory) => directory.Attributes;
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics);
     }

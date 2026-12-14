@@ -24,10 +24,14 @@ public sealed class Effsys012MessageTests
             {
                 private byte[] _payload = [];
             }
-            """);
+            """
+        );
 
         var diagnostic = diagnostics.Single(candidate => candidate.Id == "EFFSYS012");
-        await Assert.That(diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)).IsEqualTo(
-            "純粋核の durable storage _payload は再代入不可にし、static は不変型に限る。可変状態は infrastructure の adapter に置く。");
+        await Assert
+            .That(diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture))
+            .IsEqualTo(
+                "純粋核の durable storage _payload は再代入不可にし、static は不変型に限る。可変状態は infrastructure の adapter に置く。"
+            );
     }
 }

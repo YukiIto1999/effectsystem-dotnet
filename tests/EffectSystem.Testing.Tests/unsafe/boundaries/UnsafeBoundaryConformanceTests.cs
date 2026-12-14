@@ -15,17 +15,22 @@ public sealed class UnsafeTerminationConformanceTests
     {
         using var probe = new TerminationProbe(
             UnsafeTerminationProbeSources.EscapedNameOf,
-            "EscapedNameof.cs");
+            "EscapedNameof.cs"
+        );
 
-        var primitives = TerminationProbe.Primitives(
-                UnsafeTerminationConformance.Violations(probe.Scan))
+        var primitives = TerminationProbe
+            .Primitives(UnsafeTerminationConformance.Violations(probe.Scan))
             .Order(StringComparer.Ordinal)
             .ToArray();
 
-        await Assert.That(primitives.SequenceEqual([
-            "System.Runtime.InteropServices.DllImportAttribute use-site",
-            "System.Runtime.InteropServices.NativeLibrary",
-        ])).IsTrue();
+        await Assert
+            .That(
+                primitives.SequenceEqual([
+                    "System.Runtime.InteropServices.DllImportAttribute use-site",
+                    "System.Runtime.InteropServices.NativeLibrary",
+                ])
+            )
+            .IsTrue();
     }
 
     /// <summary>Infrastructure unsafe primitive の非発火</summary>
@@ -34,7 +39,8 @@ public sealed class UnsafeTerminationConformanceTests
     {
         using var probe = new TerminationProbe(
             UnsafeTerminationProbeSources.InfrastructureUnsafePrimitives,
-            "InfrastructureUnsafePrimitives.cs");
+            "InfrastructureUnsafePrimitives.cs"
+        );
 
         var violations = UnsafeTerminationConformance.Violations(probe.Scan);
 

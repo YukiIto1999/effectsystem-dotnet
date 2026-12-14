@@ -15,10 +15,12 @@ public sealed class UnsafeTerminationConformanceTests
     {
         using var probe = new TerminationProbe(
             UnsafeTerminationProbeSources.UnsafeContexts,
-            "UnsafeContexts.cs");
+            "UnsafeContexts.cs"
+        );
 
         var primitives = TerminationProbe.Primitives(
-            UnsafeTerminationConformance.Violations(probe.Scan));
+            UnsafeTerminationConformance.Violations(probe.Scan)
+        );
 
         await Assert.That(primitives.Count).IsEqualTo(2);
         await Assert.That(primitives.All(primitive => primitive == "unsafe")).IsTrue();
@@ -30,22 +32,27 @@ public sealed class UnsafeTerminationConformanceTests
     {
         using var probe = new TerminationProbe(
             UnsafeTerminationProbeSources.UnsafeAsDllImportFunctionPointers,
-            "UnsafePrimitives.cs");
+            "UnsafePrimitives.cs"
+        );
 
-        var primitives = TerminationProbe.Primitives(
-                UnsafeTerminationConformance.Violations(probe.Scan))
+        var primitives = TerminationProbe
+            .Primitives(UnsafeTerminationConformance.Violations(probe.Scan))
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)
             .ToArray();
 
-        await Assert.That(primitives.SequenceEqual([
-            "System.Runtime.CompilerServices.Unsafe",
-            "System.Runtime.InteropServices.DllImportAttribute",
-            "calli",
-            "delegate*",
-            "extern",
-            "unsafe",
-        ])).IsTrue();
+        await Assert
+            .That(
+                primitives.SequenceEqual([
+                    "System.Runtime.CompilerServices.Unsafe",
+                    "System.Runtime.InteropServices.DllImportAttribute",
+                    "calli",
+                    "delegate*",
+                    "extern",
+                    "unsafe",
+                ])
+            )
+            .IsTrue();
     }
 
     /// <summary>native 低水準終端の全発火</summary>
@@ -54,26 +61,31 @@ public sealed class UnsafeTerminationConformanceTests
     {
         using var probe = new TerminationProbe(
             UnsafeTerminationProbeSources.TypedReferenceLibraryImportCalliMarshal,
-            "NativePrimitives.cs");
+            "NativePrimitives.cs"
+        );
 
-        var primitives = TerminationProbe.Primitives(
-                UnsafeTerminationConformance.Violations(probe.Scan))
+        var primitives = TerminationProbe
+            .Primitives(UnsafeTerminationConformance.Violations(probe.Scan))
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)
             .ToArray();
 
-        await Assert.That(primitives.SequenceEqual([
-            "System.ArgIterator",
-            "System.Reflection.Emit.ILGenerator.EmitCalli",
-            "System.Reflection.Emit.OpCodes.Calli",
-            "System.Runtime.InteropServices.CallingConvention",
-            "System.Runtime.InteropServices.LibraryImportAttribute",
-            "System.Runtime.InteropServices.Marshal",
-            "System.RuntimeArgumentHandle",
-            "System.TypedReference",
-            "__arglist",
-            "__makeref",
-            "__refvalue",
-        ])).IsTrue();
+        await Assert
+            .That(
+                primitives.SequenceEqual([
+                    "System.ArgIterator",
+                    "System.Reflection.Emit.ILGenerator.EmitCalli",
+                    "System.Reflection.Emit.OpCodes.Calli",
+                    "System.Runtime.InteropServices.CallingConvention",
+                    "System.Runtime.InteropServices.LibraryImportAttribute",
+                    "System.Runtime.InteropServices.Marshal",
+                    "System.RuntimeArgumentHandle",
+                    "System.TypedReference",
+                    "__arglist",
+                    "__makeref",
+                    "__refvalue",
+                ])
+            )
+            .IsTrue();
     }
 }

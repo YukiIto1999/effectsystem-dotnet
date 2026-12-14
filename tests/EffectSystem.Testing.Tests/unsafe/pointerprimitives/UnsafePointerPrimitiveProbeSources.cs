@@ -4,8 +4,7 @@ namespace EffectSystem.Testing.Tests.Unsafe.PointerPrimitives;
 internal static class UnsafeTerminationProbeSources
 {
     /// <summary>raw data pointer の発火 source</summary>
-    internal const string RawDataPointers =
-        """
+    internal const string RawDataPointers = """
         using unsafe IntPointer = int*;
 
         namespace Probe.Application;
@@ -31,8 +30,7 @@ internal static class UnsafeTerminationProbeSources
         """;
 
     /// <summary>raw pointer stackalloc の発火 source</summary>
-    internal const string RawPointerStackalloc =
-        """
+    internal const string RawPointerStackalloc = """
         namespace Probe.Application;
 
         internal static unsafe class RawStackalloc
@@ -47,8 +45,7 @@ internal static class UnsafeTerminationProbeSources
         """;
 
     /// <summary>Span stackalloc の非発火 source</summary>
-    internal const string SpanStackalloc =
-        """
+    internal const string SpanStackalloc = """
         using System;
 
         namespace Probe.Application;
@@ -65,8 +62,7 @@ internal static class UnsafeTerminationProbeSources
         """;
 
     /// <summary>function pointer alias の発火 source</summary>
-    internal const string FunctionPointerAlias =
-        """
+    internal const string FunctionPointerAlias = """
         using unsafe Callback = delegate* unmanaged<int, int>;
 
         namespace Probe.Application;

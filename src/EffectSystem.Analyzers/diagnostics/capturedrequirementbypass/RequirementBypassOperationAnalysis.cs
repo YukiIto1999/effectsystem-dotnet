@@ -15,11 +15,11 @@ namespace EffectSystem.Analyzers.Diagnostics.CapturedRequirementBypass;
 internal sealed class RequirementBypassOperationAnalysis(
     DiagnosticDescriptor rule,
     RequirementBypassBodyClosure bodyClosure,
-    DelegateBypassWorklist worklist)
+    DelegateBypassWorklist worklist
+)
 {
     /// <summary>呼出し引数に渡された delegate 値の解析器</summary>
-    private readonly DelegateArgumentAnalysis _delegateArguments =
-        new(rule, bodyClosure, worklist);
+    private readonly DelegateArgumentAnalysis _delegateArguments = new(rule, bodyClosure, worklist);
 
     /// <summary>Effect 構築コールバック内の捕捉依存検査</summary>
     /// <param name="context">anonymous function operation の解析文脈</param>
@@ -27,9 +27,11 @@ internal sealed class RequirementBypassOperationAnalysis(
     {
         var function = (IAnonymousFunctionOperation)context.Operation;
         var invocation = AssociatedInvocation(function);
-        if (invocation is null ||
-            !IsPureCore(NamespaceOf(context)) ||
-            !CreatesRequirementBypassCandidate(invocation))
+        if (
+            invocation is null
+            || !IsPureCore(NamespaceOf(context))
+            || !CreatesRequirementBypassCandidate(invocation)
+        )
         {
             return;
         }
@@ -37,12 +39,12 @@ internal sealed class RequirementBypassOperationAnalysis(
         var walker = new CapturedInterfaceWalker(
             function,
             (operation, symbol) =>
-                context.ReportDiagnostic(Diagnostic.Create(
-                    rule,
-                    operation.Syntax.GetLocation(),
-                    symbol.Name)),
+                context.ReportDiagnostic(
+                    Diagnostic.Create(rule, operation.Syntax.GetLocation(), symbol.Name)
+                ),
             bodyClosure.Classifier,
-            visitMethodBody: bodyClosure.VisitMethodBody);
+            visitMethodBody: bodyClosure.VisitMethodBody
+        );
         walker.Visit(function.Body);
     }
 
@@ -51,8 +53,7 @@ internal sealed class RequirementBypassOperationAnalysis(
     internal void AnalyzeInvocation(OperationAnalysisContext context)
     {
         var invocation = (IInvocationOperation)context.Operation;
-        if (!IsPureCore(NamespaceOf(context)) ||
-            !CreatesRequirementBypassCandidate(invocation))
+        if (!IsPureCore(NamespaceOf(context)) || !CreatesRequirementBypassCandidate(invocation))
         {
             return;
         }
@@ -66,29 +67,26 @@ internal sealed class RequirementBypassOperationAnalysis(
     {
         var reference = (IMethodReferenceOperation)context.Operation;
         var invocation = AssociatedInvocation(reference);
-        if (!IsPureCore(NamespaceOf(context)) ||
-            invocation is null ||
-            !CreatesRequirementBypassCandidate(invocation) ||
-            IsInsideRequirementBypassLambda(reference))
+        if (
+            !IsPureCore(NamespaceOf(context))
+            || invocation is null
+            || !CreatesRequirementBypassCandidate(invocation)
+            || IsInsideRequirementBypassLambda(reference)
+        )
         {
             return;
         }
 
         Action<IOperation, ISymbol> report = (operation, symbol) =>
-            context.ReportDiagnostic(Diagnostic.Create(
-                rule,
-                operation.Syntax.GetLocation(),
-                symbol.Name));
+            context.ReportDiagnostic(
+                Diagnostic.Create(rule, operation.Syntax.GetLocation(), symbol.Name)
+            );
         if (reference.Method.MethodKind == MethodKind.LocalFunction)
         {
-            bodyClosure.AnalyzeLocalFunctionReference(
-                reference,
-                RootOf(reference),
-                report);
+            bodyClosure.AnalyzeLocalFunctionReference(reference, RootOf(reference), report);
             return;
         }
 
         bodyClosure.AnalyzeOrdinaryMethodReference(reference, report);
     }
-
 }

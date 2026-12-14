@@ -1,8 +1,8 @@
+using EffectSystem.Testing.Scanning;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
-using EffectSystem.Testing.Scanning;
 
 namespace EffectSystem.Testing.Reflection;
 
@@ -15,7 +15,8 @@ internal static class DynamicBindingTerminationRule
     /// <returns>dynamic operation 式と primitive 名</returns>
     internal static IEnumerable<(ExpressionSyntax Expression, string Primitive)> Operations(
         SyntaxNode root,
-        SemanticModel model)
+        SemanticModel model
+    )
     {
         foreach (var expression in root.DescendantNodes().OfType<ExpressionSyntax>())
         {
@@ -29,9 +30,8 @@ internal static class DynamicBindingTerminationRule
                 IDynamicIndexerAccessOperation => "CSharp.dynamic indexer access",
                 IDynamicObjectCreationOperation => "CSharp.dynamic object creation",
                 IBinaryOperation binary
-                    when IsDynamic(binary.LeftOperand.Type) ||
-                         IsDynamic(binary.RightOperand.Type) =>
-                    "CSharp.dynamic binary operation",
+                    when IsDynamic(binary.LeftOperand.Type)
+                        || IsDynamic(binary.RightOperand.Type) => "CSharp.dynamic binary operation",
                 IUnaryOperation unary when IsDynamic(unary.Operand.Type) =>
                     "CSharp.dynamic unary operation",
                 IConversionOperation conversion when IsDynamic(conversion.Operand.Type) =>
@@ -52,6 +52,5 @@ internal static class DynamicBindingTerminationRule
     /// <summary>dynamic 型の判定</summary>
     /// <param name="type">判定する operation 型</param>
     /// <returns>dynamic 型なら true</returns>
-    private static bool IsDynamic(ITypeSymbol? type) =>
-        type?.TypeKind == TypeKind.Dynamic;
+    private static bool IsDynamic(ITypeSymbol? type) => type?.TypeKind == TypeKind.Dynamic;
 }

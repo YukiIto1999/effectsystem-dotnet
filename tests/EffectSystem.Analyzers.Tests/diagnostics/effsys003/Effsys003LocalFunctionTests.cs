@@ -16,7 +16,8 @@ public sealed class Effsys003LocalFunctionTests
     [Test]
     public async Task Effsys003_analyzes_bind_local_function_method_group_bodies()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -64,7 +65,8 @@ public sealed class Effsys003LocalFunctionTests
                     return Effects.Clock<TRequirements>().Bind(SameRequirements);
                 }
             }
-            """);
+            """
+        );
 
         await AssertCounts(diagnostics, ("EFFSYS003", 2), ("EFFSYS009", 4));
     }
@@ -73,7 +75,8 @@ public sealed class Effsys003LocalFunctionTests
     [Test]
     public async Task Effsys003_records_local_function_method_groups_declared_inside_bind_and_select_many_lambdas()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -120,7 +123,8 @@ public sealed class Effsys003LocalFunctionTests
                         },
                         (_, value) => value);
             }
-            """);
+            """
+        );
 
         await AssertCounts(diagnostics, ("EFFSYS003", 2), ("EFFSYS009", 4));
     }

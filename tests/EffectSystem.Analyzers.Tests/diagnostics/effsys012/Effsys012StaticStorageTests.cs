@@ -16,7 +16,8 @@ public sealed class Effsys012StaticStorageTests
     [Test]
     public async Task Effsys012_reports_mutable_static_storage_once_at_declaration()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain;
 
             internal static class MutableState
@@ -32,16 +33,22 @@ public sealed class Effsys012StaticStorageTests
                 internal static void AddProperty() => PropertyValues.Add(1);
                 internal static int CountProperty() => PropertyValues.Count;
             }
-            """);
+            """
+        );
 
         var names = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS012")
-            .Select(diagnostic => diagnostic.Location.SourceTree!.GetText()
-                .ToString(diagnostic.Location.SourceSpan))
+            .Select(diagnostic =>
+                diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
+            )
             .Order()
             .ToArray();
-        await Assert.That(names).IsEquivalentTo(["Current", "PropertyValues", "Values", "_counter"]);
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS001")).IsEqualTo(0);
+        await Assert
+            .That(names)
+            .IsEquivalentTo(["Current", "PropertyValues", "Values", "_counter"]);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS001"))
+            .IsEqualTo(0);
     }
 
     /// <summary>再帰的に凍結された static collection の可変性境界</summary>
@@ -64,12 +71,14 @@ public sealed class Effsys012StaticStorageTests
                 private static readonly FrozenDictionary<string, List<int>> FrozenMapWithMutableValues =
                     new Dictionary<string, List<int>> { ["mutable"] = [] }.ToFrozenDictionary();
             }
-            """);
+            """
+        );
 
         var names = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS012")
-            .Select(diagnostic => diagnostic.Location.SourceTree!.GetText()
-                .ToString(diagnostic.Location.SourceSpan))
+            .Select(diagnostic =>
+                diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
+            )
             .Order()
             .ToArray();
         await Assert.That(names).IsEquivalentTo(["FrozenMapWithMutableValues", "MutableSet"]);

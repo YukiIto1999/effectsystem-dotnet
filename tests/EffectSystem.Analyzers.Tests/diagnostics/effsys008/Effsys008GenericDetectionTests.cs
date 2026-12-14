@@ -16,7 +16,8 @@ public sealed class Effsys008GenericDetectionTests
     [Test]
     public async Task Effsys008_detects_same_compilation_generic_default_instantiation_for_effect()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Infrastructure;
@@ -65,57 +66,57 @@ public sealed class Effsys008GenericDetectionTests
                     internal static T Value => default!;
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS008", "EFFSYS008", "EFFSYS008", "EFFSYS008");
     }
 
-    private const string GenericZeroInitializationProbeSource =
-        """
-            using EffectSystem.Domain;
+    private const string GenericZeroInitializationProbeSource = """
+        using EffectSystem.Domain;
 
-            namespace Probe.Infrastructure;
+        namespace Probe.Infrastructure;
 
-            internal static class GenericZeroInitialization
+        internal static class GenericZeroInitialization
+        {
+            internal static Effect<NoRequirements, string, int> FromDefault() =>
+                Default<Effect<NoRequirements, string, int>>();
+
+            internal static Effect<NoRequirements, string, int> FromNew() =>
+                New<Effect<NoRequirements, string, int>>();
+
+            internal static Effect<NoRequirements, string, int> FromLocal() =>
+                Local<Effect<NoRequirements, string, int>>();
+
+            internal static Effect<NoRequirements, string, int> FromArray() =>
+                Array<Effect<NoRequirements, string, int>>();
+
+            internal static Effect<NoRequirements, string, int> FromField() =>
+                Field<Effect<NoRequirements, string, int>>();
+
+            internal static Effect<NoRequirements, string, int> FromConcreteField() =>
+                new Storage<Effect<NoRequirements, string, int>>().Value;
+
+            private static T Default<T>() => default(T)!;
+
+            private static T New<T>() where T : new() => new T();
+
+            private static T Local<T>()
             {
-                internal static Effect<NoRequirements, string, int> FromDefault() =>
-                    Default<Effect<NoRequirements, string, int>>();
-
-                internal static Effect<NoRequirements, string, int> FromNew() =>
-                    New<Effect<NoRequirements, string, int>>();
-
-                internal static Effect<NoRequirements, string, int> FromLocal() =>
-                    Local<Effect<NoRequirements, string, int>>();
-
-                internal static Effect<NoRequirements, string, int> FromArray() =>
-                    Array<Effect<NoRequirements, string, int>>();
-
-                internal static Effect<NoRequirements, string, int> FromField() =>
-                    Field<Effect<NoRequirements, string, int>>();
-
-                internal static Effect<NoRequirements, string, int> FromConcreteField() =>
-                    new Storage<Effect<NoRequirements, string, int>>().Value;
-
-                private static T Default<T>() => default(T)!;
-
-                private static T New<T>() where T : new() => new T();
-
-                private static T Local<T>()
-                {
-                    T value = default!;
-                    return value;
-                }
-
-                private static T Array<T>() => (new T[1])[0];
-
-                private static T Field<T>() => new Storage<T>().Value;
-
-                private sealed class Storage<T>
-                {
-                    internal T Value;
-                }
+                T value = default!;
+                return value;
             }
-            """;
+
+            private static T Array<T>() => (new T[1])[0];
+
+            private static T Field<T>() => new Storage<T>().Value;
+
+            private sealed class Storage<T>
+            {
+                internal T Value;
+            }
+        }
+        """;
 
     /// <summary>同一 compilation の generic zero 初期化 Effect 診断</summary>
     [Test]
@@ -125,7 +126,13 @@ public sealed class Effsys008GenericDetectionTests
 
         await AssertIds(
             diagnostics,
-            "EFFSYS008", "EFFSYS008", "EFFSYS008", "EFFSYS008", "EFFSYS008", "EFFSYS008");
+            "EFFSYS008",
+            "EFFSYS008",
+            "EFFSYS008",
+            "EFFSYS008",
+            "EFFSYS008",
+            "EFFSYS008"
+        );
 
         var expectedSyntax = new[]
         {
@@ -138,11 +145,8 @@ public sealed class Effsys008GenericDetectionTests
         };
         for (var index = 0; index < expectedSyntax.Length; index++)
         {
-            var source = await DiagnosticSourceAsync(
-                diagnostics[index],
-                CancellationToken.None);
-            await Assert.That(source)
-                .IsEqualTo(expectedSyntax[index]);
+            var source = await DiagnosticSourceAsync(diagnostics[index], CancellationToken.None);
+            await Assert.That(source).IsEqualTo(expectedSyntax[index]);
         }
     }
 }

@@ -13,8 +13,7 @@ internal static class CapabilityEscalationMatcher
     /// <summary>runtime 型消去包装を除いた能力値の型解決</summary>
     /// <param name="operation">能力値を表す operation</param>
     /// <returns>静的な発生源型と型消去通過フラグ</returns>
-    internal static (ITypeSymbol? Type, bool RuntimeErased) CapabilitySource(
-        IOperation operation)
+    internal static (ITypeSymbol? Type, bool RuntimeErased) CapabilitySource(IOperation operation)
     {
         var runtimeErased = false;
         while (true)
@@ -25,9 +24,13 @@ internal static class CapabilityEscalationMatcher
                 continue;
             }
 
-            if (operation is IConversionOperation { Type: { } convertedType } conversion &&
-                (convertedType.SpecialType == SpecialType.System_Object ||
-                 convertedType.TypeKind == TypeKind.Dynamic))
+            if (
+                operation is IConversionOperation { Type: { } convertedType } conversion
+                && (
+                    convertedType.SpecialType == SpecialType.System_Object
+                    || convertedType.TypeKind == TypeKind.Dynamic
+                )
+            )
             {
                 runtimeErased = true;
                 operation = conversion.Operand;
@@ -52,13 +55,8 @@ internal static class CapabilityEscalationMatcher
         bool runtimeErased,
         IPatternOperation pattern,
         Compilation? compilation,
-        InterfaceContractClassifier classifier) =>
-        FindEscalatedPatternTargetCore(
-            source,
-            runtimeErased,
-            pattern,
-            compilation,
-            classifier);
+        InterfaceContractClassifier classifier
+    ) => FindEscalatedPatternTargetCore(source, runtimeErased, pattern, compilation, classifier);
 
     /// <summary>型変換が未宣言能力を復元するかの判定</summary>
     /// <param name="source">変換元の型</param>
@@ -72,27 +70,32 @@ internal static class CapabilityEscalationMatcher
         ITypeSymbol? target,
         bool runtimeErased,
         Compilation? compilation,
-        InterfaceContractClassifier classifier)
+        InterfaceContractClassifier classifier
+    )
     {
-        if (source is null ||
-            target is null ||
-            StaticallyIncludesRequirement(source, target) ||
-            (!runtimeErased &&
-             source.TypeKind != TypeKind.Dynamic &&
-             compilation?.HasImplicitConversion(source, target) == true))
+        if (
+            source is null
+            || target is null
+            || StaticallyIncludesRequirement(source, target)
+            || (
+                !runtimeErased
+                && source.TypeKind != TypeKind.Dynamic
+                && compilation?.HasImplicitConversion(source, target) == true
+            )
+        )
         {
             return false;
         }
 
         if (IsEffectRequirementsValueType(source) && IsEffectRequirementsType(target))
         {
-            return runtimeErased ||
-                source.ToDisplayString() == NoRequirementsMetadataName ||
-                source is not INamedTypeSymbol { TypeKind: TypeKind.Class, IsSealed: true };
+            return runtimeErased
+                || source.ToDisplayString() == NoRequirementsMetadataName
+                || source is not INamedTypeSymbol { TypeKind: TypeKind.Class, IsSealed: true };
         }
 
-        return IsCapabilityContract(target, classifier) &&
-            CanRecoverCapabilityContract(source, runtimeErased);
+        return IsCapabilityContract(target, classifier)
+            && CanRecoverCapabilityContract(source, runtimeErased);
     }
 
     /// <summary>入れ子 pattern から昇格先能力型を再帰検索する処理</summary>
@@ -107,27 +110,35 @@ internal static class CapabilityEscalationMatcher
         bool runtimeErased,
         IOperation operation,
         Compilation? compilation,
-        InterfaceContractClassifier classifier)
+        InterfaceContractClassifier classifier
+    )
     {
-        if (operation is IPatternOperation pattern &&
-            IsCapabilityEscalation(
+        if (
+            operation is IPatternOperation pattern
+            && IsCapabilityEscalation(
                 source,
                 pattern.NarrowedType,
                 runtimeErased,
                 compilation,
-                classifier))
+                classifier
+            )
+        )
         {
             return pattern.NarrowedType;
         }
 
         foreach (var child in operation.ChildOperations)
         {
-            if (FindEscalatedPatternTargetCore(
+            if (
+                FindEscalatedPatternTargetCore(
                     source,
                     runtimeErased,
                     child,
                     compilation,
-                    classifier) is { } target)
+                    classifier
+                ) is
+                { } target
+            )
             {
                 return target;
             }
@@ -140,12 +151,10 @@ internal static class CapabilityEscalationMatcher
     /// <param name="source">変換元の型</param>
     /// <param name="runtimeErased">runtime 型を経由していれば true</param>
     /// <returns>依存 interface を復元できる形なら true</returns>
-    private static bool CanRecoverCapabilityContract(
-        ITypeSymbol source,
-        bool runtimeErased) =>
-        runtimeErased ||
-        source.TypeKind == TypeKind.Dynamic ||
-        source is ITypeParameterSymbol ||
-        source is INamedTypeSymbol { TypeKind: TypeKind.Interface } ||
-        source is INamedTypeSymbol { TypeKind: TypeKind.Class, IsSealed: false };
+    private static bool CanRecoverCapabilityContract(ITypeSymbol source, bool runtimeErased) =>
+        runtimeErased
+        || source.TypeKind == TypeKind.Dynamic
+        || source is ITypeParameterSymbol
+        || source is INamedTypeSymbol { TypeKind: TypeKind.Interface }
+        || source is INamedTypeSymbol { TypeKind: TypeKind.Class, IsSealed: false };
 }

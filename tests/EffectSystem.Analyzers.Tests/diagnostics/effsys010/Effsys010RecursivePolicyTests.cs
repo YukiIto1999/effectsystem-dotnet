@@ -12,7 +12,8 @@ public sealed class Effsys010RecursivePolicyTests
     [Test]
     public async Task Effsys010_allows_recursive_value_delegate_policy()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain;
 
             internal delegate int RecursiveValue(RecursiveValue next);
@@ -29,9 +30,11 @@ public sealed class Effsys010RecursivePolicyTests
                     RecursiveValue next) =>
                     policy.Apply(next, 0);
             }
-            """);
+            """
+        );
 
-        await Assert.That(diagnostics.Count(diagnostic =>
-            diagnostic.Id is "EFFSYS010" or "AD0001")).IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id is "EFFSYS010" or "AD0001"))
+            .IsEqualTo(0);
     }
 }

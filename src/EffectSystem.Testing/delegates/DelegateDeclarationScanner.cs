@@ -1,6 +1,6 @@
+using EffectSystem.Testing.Scanning;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using EffectSystem.Testing.Scanning;
 
 namespace EffectSystem.Testing.Delegates;
 
@@ -13,7 +13,8 @@ internal static class DelegateDeclarationScanner
     /// <returns>宣言 anchor の重複を除いた安定列</returns>
     internal static IReadOnlyList<DelegateDeclaration> Scan(
         PureCoreSourceCompilation source,
-        PureCoreSourceScan scan)
+        PureCoreSourceScan scan
+    )
     {
         var declarations = new List<DelegateDeclaration>();
         foreach (var tree in source.Trees)
@@ -23,12 +24,9 @@ internal static class DelegateDeclarationScanner
             {
                 declarations.AddRange(
                     DeclaredSymbols(node, model)
-                        .Select(symbol => CreateDeclaration(
-                            symbol,
-                            node,
-                            tree,
-                            scan))
-                        .OfType<DelegateDeclaration>());
+                        .Select(symbol => CreateDeclaration(symbol, node, tree, scan))
+                        .OfType<DelegateDeclaration>()
+                );
             }
         }
 
@@ -48,35 +46,35 @@ internal static class DelegateDeclarationScanner
         ISymbol symbol,
         SyntaxNode node,
         SyntaxTree tree,
-        PureCoreSourceScan scan)
+        PureCoreSourceScan scan
+    )
     {
-        var namespaceName =
-            symbol.ContainingNamespace?.ToDisplayString() ?? string.Empty;
-        if (!PureCoreNamespacePolicy.Includes(
-                namespaceName,
-                scan.AdditionalPureNamespaces) ||
-            DelegateTypeFacts.SymbolType(symbol) is not { } symbolType)
+        var namespaceName = symbol.ContainingNamespace?.ToDisplayString() ?? string.Empty;
+        if (
+            !PureCoreNamespacePolicy.Includes(namespaceName, scan.AdditionalPureNamespaces)
+            || DelegateTypeFacts.SymbolType(symbol) is not { } symbolType
+        )
         {
             return null;
         }
 
-        var delegates =
-            DelegateTypeFacts.NonEffectDelegates(symbolType).ToArray();
+        var delegates = DelegateTypeFacts.NonEffectDelegates(symbolType).ToArray();
         if (delegates.Length == 0)
             return null;
 
         var key = DelegateLedgerKey.Create(symbol);
-        var relativePath = Path.GetRelativePath(scan.RepoRoot, tree.FilePath)
-            .Replace('\\', '/');
-        var location = symbol.Locations.FirstOrDefault(candidate =>
-            candidate.SourceTree == tree) ?? node.GetLocation();
+        var relativePath = Path.GetRelativePath(scan.RepoRoot, tree.FilePath).Replace('\\', '/');
+        var location =
+            symbol.Locations.FirstOrDefault(candidate => candidate.SourceTree == tree)
+            ?? node.GetLocation();
         var line = location.GetLineSpan().StartLinePosition.Line + 1;
         return new DelegateDeclaration(
             key,
-            $"{key} <- {relativePath}:{line} " +
-            $"[{string.Join(", ", delegates.Select(@delegate =>
+            $"{key} <- {relativePath}:{line} "
+                + $"[{string.Join(", ", delegates.Select(@delegate =>
                 @delegate.DelegateInvokeMethod!.ReturnType.ToDisplayString(
-                    SymbolDisplayFormat.MinimallyQualifiedFormat)))}]");
+                    SymbolDisplayFormat.MinimallyQualifiedFormat)))}]"
+        );
     }
 
     /// <summary>参照先宣言が同じ source 走査で検査済みかの判定</summary>
@@ -87,40 +85,44 @@ internal static class DelegateDeclarationScanner
     internal static bool Includes(
         ISymbol symbol,
         IReadOnlySet<SyntaxTree> declarationTrees,
-        IReadOnlySet<string> additionalPureNamespaces) =>
+        IReadOnlySet<string> additionalPureNamespaces
+    ) =>
         PureCoreNamespacePolicy.Includes(
             symbol.ContainingNamespace?.ToDisplayString() ?? string.Empty,
-            additionalPureNamespaces) &&
-        symbol.DeclaringSyntaxReferences.Any(reference =>
-            declarationTrees.Contains(reference.SyntaxTree) &&
-            IsDeclarationNode(reference.GetSyntax()));
+            additionalPureNamespaces
+        )
+        && symbol.DeclaringSyntaxReferences.Any(reference =>
+            declarationTrees.Contains(reference.SyntaxTree)
+            && IsDeclarationNode(reference.GetSyntax())
+        );
 
     /// <summary>delegate 宣言面を持つ構文 node の判定</summary>
     /// <param name="node">判定する構文 node</param>
     /// <returns>宣言 scanner の対象 node なら true</returns>
     internal static bool IsDeclarationNode(SyntaxNode node) =>
-        (node is VariableDeclaratorSyntax variable &&
-            variable.Parent?.Parent is not EventFieldDeclarationSyntax) ||
-        node is EventFieldDeclarationSyntax or
-            EventDeclarationSyntax or
-            LocalFunctionStatementSyntax or
-            MethodDeclarationSyntax or
-            DelegateDeclarationSyntax or
-            IndexerDeclarationSyntax or
-            OperatorDeclarationSyntax or
-            ConversionOperatorDeclarationSyntax or
-            ParameterSyntax or
-            PropertyDeclarationSyntax or
-            SingleVariableDesignationSyntax or
-            ForEachStatementSyntax;
+        (
+            node is VariableDeclaratorSyntax variable
+            && variable.Parent?.Parent is not EventFieldDeclarationSyntax
+        )
+        || node
+            is EventFieldDeclarationSyntax
+                or EventDeclarationSyntax
+                or LocalFunctionStatementSyntax
+                or MethodDeclarationSyntax
+                or DelegateDeclarationSyntax
+                or IndexerDeclarationSyntax
+                or OperatorDeclarationSyntax
+                or ConversionOperatorDeclarationSyntax
+                or ParameterSyntax
+                or PropertyDeclarationSyntax
+                or SingleVariableDesignationSyntax
+                or ForEachStatementSyntax;
 
     /// <summary>構文 node が宣言する全シンボルの列挙</summary>
     /// <param name="node">宣言 scanner の対象 node</param>
     /// <param name="model">node に対応する semantic model</param>
     /// <returns>event field の各変数を展開した宣言シンボル</returns>
-    internal static IEnumerable<ISymbol> DeclaredSymbols(
-        SyntaxNode node,
-        SemanticModel model)
+    internal static IEnumerable<ISymbol> DeclaredSymbols(SyntaxNode node, SemanticModel model)
     {
         if (node is EventFieldDeclarationSyntax eventField)
         {
@@ -141,20 +143,21 @@ internal static class DelegateDeclarationScanner
     /// <param name="node">宣言 scanner の対象 node</param>
     /// <param name="model">node に対応する semantic model</param>
     /// <returns>node に対応する宣言シンボルまたは null</returns>
-    private static ISymbol? DeclaredSymbol(SyntaxNode node, SemanticModel model) => node switch
-    {
-        VariableDeclaratorSyntax declaration => model.GetDeclaredSymbol(declaration),
-        EventDeclarationSyntax declaration => model.GetDeclaredSymbol(declaration),
-        LocalFunctionStatementSyntax declaration => model.GetDeclaredSymbol(declaration),
-        MethodDeclarationSyntax declaration => model.GetDeclaredSymbol(declaration),
-        DelegateDeclarationSyntax declaration => model.GetDeclaredSymbol(declaration),
-        IndexerDeclarationSyntax declaration => model.GetDeclaredSymbol(declaration),
-        OperatorDeclarationSyntax declaration => model.GetDeclaredSymbol(declaration),
-        ConversionOperatorDeclarationSyntax declaration => model.GetDeclaredSymbol(declaration),
-        ParameterSyntax declaration => model.GetDeclaredSymbol(declaration),
-        PropertyDeclarationSyntax declaration => model.GetDeclaredSymbol(declaration),
-        SingleVariableDesignationSyntax declaration => model.GetDeclaredSymbol(declaration),
-        ForEachStatementSyntax declaration => model.GetDeclaredSymbol(declaration),
-        _ => null,
-    };
+    private static ISymbol? DeclaredSymbol(SyntaxNode node, SemanticModel model) =>
+        node switch
+        {
+            VariableDeclaratorSyntax declaration => model.GetDeclaredSymbol(declaration),
+            EventDeclarationSyntax declaration => model.GetDeclaredSymbol(declaration),
+            LocalFunctionStatementSyntax declaration => model.GetDeclaredSymbol(declaration),
+            MethodDeclarationSyntax declaration => model.GetDeclaredSymbol(declaration),
+            DelegateDeclarationSyntax declaration => model.GetDeclaredSymbol(declaration),
+            IndexerDeclarationSyntax declaration => model.GetDeclaredSymbol(declaration),
+            OperatorDeclarationSyntax declaration => model.GetDeclaredSymbol(declaration),
+            ConversionOperatorDeclarationSyntax declaration => model.GetDeclaredSymbol(declaration),
+            ParameterSyntax declaration => model.GetDeclaredSymbol(declaration),
+            PropertyDeclarationSyntax declaration => model.GetDeclaredSymbol(declaration),
+            SingleVariableDesignationSyntax declaration => model.GetDeclaredSymbol(declaration),
+            ForEachStatementSyntax declaration => model.GetDeclaredSymbol(declaration),
+            _ => null,
+        };
 }

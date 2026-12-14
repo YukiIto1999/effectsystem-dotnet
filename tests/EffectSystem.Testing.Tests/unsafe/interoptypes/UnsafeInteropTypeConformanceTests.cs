@@ -15,22 +15,25 @@ public sealed class UnsafeTerminationConformanceTests
     {
         using var probe = new TerminationProbe(
             UnsafeTerminationProbeSources.PreviouslyUnlistedInteropApis,
-            "PreviouslyUnlistedNativeApis.cs");
+            "PreviouslyUnlistedNativeApis.cs"
+        );
 
-        var primitives = TerminationProbe.Primitives(
-                UnsafeTerminationConformance.Violations(probe.Scan))
+        var primitives = TerminationProbe
+            .Primitives(UnsafeTerminationConformance.Violations(probe.Scan))
             .Distinct(StringComparer.Ordinal)
             .ToArray();
 
-        foreach (var expected in new[]
-                 {
-                     "System.Runtime.CompilerServices.RuntimeHelpers",
-                     "System.Runtime.InteropServices.GCHandle",
-                     "System.Runtime.InteropServices.MemoryMarshal",
-                     "System.Runtime.InteropServices.SafeHandle",
-                     "System.Runtime.InteropServices.StructLayoutAttribute",
-                     "System.RuntimeArgumentHandle",
-                 })
+        foreach (
+            var expected in new[]
+            {
+                "System.Runtime.CompilerServices.RuntimeHelpers",
+                "System.Runtime.InteropServices.GCHandle",
+                "System.Runtime.InteropServices.MemoryMarshal",
+                "System.Runtime.InteropServices.SafeHandle",
+                "System.Runtime.InteropServices.StructLayoutAttribute",
+                "System.RuntimeArgumentHandle",
+            }
+        )
         {
             await Assert.That(primitives.Contains(expected, StringComparer.Ordinal)).IsTrue();
         }
@@ -42,12 +45,12 @@ public sealed class UnsafeTerminationConformanceTests
     {
         using var probe = new TerminationProbe(
             UnsafeTerminationProbeSources.InteropTypeUseSites,
-            "InteropTypeUseSites.cs");
+            "InteropTypeUseSites.cs"
+        );
 
-        var violations = TerminationProbe.Primitives(
-                UnsafeTerminationConformance.Violations(probe.Scan))
-            .Where(primitive =>
-                primitive == "System.Runtime.InteropServices.GCHandle")
+        var violations = TerminationProbe
+            .Primitives(UnsafeTerminationConformance.Violations(probe.Scan))
+            .Where(primitive => primitive == "System.Runtime.InteropServices.GCHandle")
             .ToArray();
 
         await Assert.That(violations.Length).IsEqualTo(2);
@@ -59,22 +62,33 @@ public sealed class UnsafeTerminationConformanceTests
     {
         using var probe = new TerminationProbe(
             UnsafeTerminationProbeSources.WrappedInteropTypeUseSites,
-            "WrappedInteropTypeUseSites.cs");
+            "WrappedInteropTypeUseSites.cs"
+        );
 
         var violations = TerminationProbe.Primitives(
-            UnsafeTerminationConformance.Violations(probe.Scan));
+            UnsafeTerminationConformance.Violations(probe.Scan)
+        );
         var interopViolations = violations
-            .Where(primitive =>
-                primitive == "System.Runtime.InteropServices.GCHandle")
+            .Where(primitive => primitive == "System.Runtime.InteropServices.GCHandle")
             .ToArray();
 
         await Assert.That(interopViolations.Length).IsEqualTo(4);
-        await Assert.That(violations.Contains(
-            "System.Runtime.InteropServices.SafeHandle",
-            StringComparer.Ordinal)).IsTrue();
-        await Assert.That(violations.Contains(
-            "System.Runtime.InteropServices.ICustomMarshaler",
-            StringComparer.Ordinal)).IsTrue();
+        await Assert
+            .That(
+                violations.Contains(
+                    "System.Runtime.InteropServices.SafeHandle",
+                    StringComparer.Ordinal
+                )
+            )
+            .IsTrue();
+        await Assert
+            .That(
+                violations.Contains(
+                    "System.Runtime.InteropServices.ICustomMarshaler",
+                    StringComparer.Ordinal
+                )
+            )
+            .IsTrue();
     }
 
     /// <summary>SafeHandle 派生型の use-site 発火</summary>
@@ -83,12 +97,12 @@ public sealed class UnsafeTerminationConformanceTests
     {
         using var probe = new TerminationProbe(
             UnsafeTerminationProbeSources.SafeHandleDerivedUseSite,
-            "SafeHandleDerivedUseSite.cs");
+            "SafeHandleDerivedUseSite.cs"
+        );
 
-        var violations = TerminationProbe.Primitives(
-                UnsafeTerminationConformance.Violations(probe.Scan))
-            .Where(primitive =>
-                primitive == "System.Runtime.InteropServices.SafeHandle")
+        var violations = TerminationProbe
+            .Primitives(UnsafeTerminationConformance.Violations(probe.Scan))
+            .Where(primitive => primitive == "System.Runtime.InteropServices.SafeHandle")
             .ToArray();
 
         await Assert.That(violations.Length).IsEqualTo(1);

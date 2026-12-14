@@ -10,7 +10,8 @@ namespace EffectSystem.Analyzers.Diagnostics.RequirementInclusion;
 /// <param name="classifier">compilation 固有の契約 classifier</param>
 internal sealed class CapabilityEscalationReporter(
     DiagnosticDescriptor rule,
-    InterfaceContractClassifier classifier)
+    InterfaceContractClassifier classifier
+)
 {
     /// <summary>未宣言能力への昇格が成立する位置への診断追加</summary>
     /// <param name="context">診断を追加する解析文脈</param>
@@ -23,23 +24,30 @@ internal sealed class CapabilityEscalationReporter(
         ITypeSymbol? source,
         ITypeSymbol? target,
         bool runtimeErased,
-        Location location)
+        Location location
+    )
     {
-        if (!IsPureCore(NamespaceOf(context)) ||
-            !CapabilityEscalationMatcher.IsCapabilityEscalation(
+        if (
+            !IsPureCore(NamespaceOf(context))
+            || !CapabilityEscalationMatcher.IsCapabilityEscalation(
                 source,
                 target,
                 runtimeErased,
                 context.Compilation,
-                classifier))
+                classifier
+            )
+        )
         {
             return;
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(
-            rule,
-            location,
-            source!.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
-            target!.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
+        context.ReportDiagnostic(
+            Diagnostic.Create(
+                rule,
+                location,
+                source!.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
+                target!.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)
+            )
+        );
     }
 }

@@ -4,8 +4,7 @@ namespace EffectSystem.Testing.Tests.Policies;
 internal static class PurePolicyProbeSources
 {
     /// <summary>継承、generic、abstract、nested を含む contract assembly</summary>
-    internal const string Contracts =
-        """
+    internal const string Contracts = """
         using System.Runtime.CompilerServices;
 
         [assembly: InternalsVisibleTo("Probe.Policy.Implementations")]
@@ -75,8 +74,7 @@ internal static class PurePolicyProbeSources
         """;
 
     /// <summary>同じ完全型名を別 assembly identity で宣言する contract</summary>
-    internal const string SecondContracts =
-        """
+    internal const string SecondContracts = """
         namespace Probe.Domain;
 
         internal interface IBasePolicy
@@ -86,8 +84,7 @@ internal static class PurePolicyProbeSources
         """;
 
     /// <summary>friend assembly が所有する generic implementer</summary>
-    internal const string Implementations =
-        """
+    internal const string Implementations = """
         namespace Probe.Application;
 
         internal sealed class GenericPolicy<T> : Probe.Domain.AbstractPolicy<T>
@@ -97,8 +94,7 @@ internal static class PurePolicyProbeSources
         """;
 
     /// <summary>solution 閉包外 metadata assembly を friend に加える contract</summary>
-    internal const string ContractsWithMetadataFriend =
-        """
+    internal const string ContractsWithMetadataFriend = """
         using System.Runtime.CompilerServices;
 
         [assembly: InternalsVisibleTo("Probe.Policy.Implementations")]
@@ -169,8 +165,7 @@ internal static class PurePolicyProbeSources
         """;
 
     /// <summary>solution project に属さない metadata implementer</summary>
-    internal const string MetadataImplementation =
-        """
+    internal const string MetadataImplementation = """
         namespace Probe.Application;
 
         internal sealed class MetadataPolicy<T> : Probe.Domain.AbstractPolicy<T>

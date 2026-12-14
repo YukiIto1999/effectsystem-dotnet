@@ -54,21 +54,27 @@ internal static class ReflectionPolicyFrameworkCatalog
         typeof(ValueTask<>),
     ];
 
-    internal static bool IsDataCarrier(Type type) =>
-        DataCarriers.Contains(Definition(type));
+    internal static bool IsDataCarrier(Type type) => DataCarriers.Contains(Definition(type));
 
-    internal static bool IsPurePolicy(Type type) =>
-        PurePolicies.Contains(Definition(type));
+    internal static bool IsPurePolicy(Type type) => PurePolicies.Contains(Definition(type));
 
     internal static bool IsAsynchronousValue(Type type) =>
         AsynchronousValues.Contains(Definition(type));
 
     internal static bool HasReservedPurePolicyName(Type type) =>
-        type.Name is "IComparer" or "IComparer`1" or
-            "IEqualityComparer" or "IEqualityComparer`1" or
-            "IComparable" or "IComparable`1" or "IConvertible" or
-            "IEquatable`1" or "IFormattable" or "IFormatProvider" or
-            "ISpanFormattable" or "IUtf8SpanFormattable";
+        type.Name
+            is "IComparer"
+                or "IComparer`1"
+                or "IEqualityComparer"
+                or "IEqualityComparer`1"
+                or "IComparable"
+                or "IComparable`1"
+                or "IConvertible"
+                or "IEquatable`1"
+                or "IFormattable"
+                or "IFormatProvider"
+                or "ISpanFormattable"
+                or "IUtf8SpanFormattable";
 
     private static Type Definition(Type type) =>
         type.IsGenericType ? type.GetGenericTypeDefinition() : type;

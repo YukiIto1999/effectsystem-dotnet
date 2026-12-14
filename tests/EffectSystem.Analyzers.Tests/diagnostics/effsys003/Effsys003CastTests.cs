@@ -16,7 +16,8 @@ public sealed class Effsys003CastTests
     [Test]
     public async Task Effsys003_prohibits_dependency_interface_recovery_from_runtime_types()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -45,103 +46,103 @@ public sealed class Effsys003CastTests
                     _ = (IDataStore)baseValue;
                 }
             }
-            """);
+            """
+        );
 
         await AssertCounts(diagnostics, ("EFFSYS003", 7));
     }
 
-    private const string DataInterfaceAndBoundaryRecoveryProbeSource =
-        """
-            using EffectSystem.Domain;
+    private const string DataInterfaceAndBoundaryRecoveryProbeSource = """
+        using EffectSystem.Domain;
 
-            namespace Probe
+        namespace Probe
+        {
+            internal interface IDataStore
             {
-                internal interface IDataStore
-                {
-                    Effect<NoRequirements, string, int> Execute();
-                }
-
-                internal interface IPort<out TValue>
-                {
-                    TValue Read();
-                }
-
-                internal class DataStore : IDataStore
-                {
-                    public Effect<NoRequirements, string, int> Execute() =>
-                        new Effect<NoRequirements, string, int>(true);
-                }
-
-                internal class DataStoreDecorator : IDataStore
-                {
-                    public Effect<NoRequirements, string, int> Execute() =>
-                        new Effect<NoRequirements, string, int>(true);
-                }
+                Effect<NoRequirements, string, int> Execute();
             }
 
-            namespace Probe.Application
+            internal interface IPort<out TValue>
             {
-                internal static class AllowedConversions
-                {
-                    internal static void FromImplementation(DataStore implementation)
-                    {
-                        IDataStore implicitUpcast = implementation;
-                        _ = (IDataStore)implementation;
-                        _ = implicitUpcast;
-                    }
-
-                    internal static void FromDecorator(DataStoreDecorator decorator) =>
-                        _ = (IDataStore)decorator;
-
-                    internal static void FromDerivedValue(IDataStore derived)
-                    {
-                        _ = (IDataStore)derived;
-                        _ = derived is IDataStore;
-                    }
-
-                    internal static void FromCovariantPort(IPort<string> source)
-                    {
-                        IPort<object> implicitUpcast = source;
-                        _ = (IPort<object>)source;
-                        _ = source is IPort<object>;
-                        _ = implicitUpcast;
-                    }
-
-                    internal static void DataInterfaces(object hidden)
-                    {
-                        _ = (System.Collections.Generic.IReadOnlyList<int>)hidden;
-                        _ = hidden as System.Collections.Generic.IReadOnlyCollection<int>;
-                        _ = hidden is System.Collections.Generic.IEnumerable<int>;
-                    }
-                }
+                TValue Read();
             }
 
-            namespace Probe.Infrastructure
+            internal class DataStore : IDataStore
             {
-                internal static class Adapter
-                {
-                    internal static void Recover(object hidden)
-                    {
-                        _ = (IDataStore)hidden;
-                        _ = hidden as IDataStore;
-                        _ = hidden is IDataStore;
-                    }
-                }
+                public Effect<NoRequirements, string, int> Execute() =>
+                    new Effect<NoRequirements, string, int>(true);
             }
 
-            namespace Probe.Composition
+            internal class DataStoreDecorator : IDataStore
             {
-                internal static class Boundary
+                public Effect<NoRequirements, string, int> Execute() =>
+                    new Effect<NoRequirements, string, int>(true);
+            }
+        }
+
+        namespace Probe.Application
+        {
+            internal static class AllowedConversions
+            {
+                internal static void FromImplementation(DataStore implementation)
                 {
-                    internal static void Recover(object hidden)
-                    {
-                        _ = (IDataStore)hidden;
-                        _ = hidden as IDataStore;
-                        _ = hidden is IDataStore;
-                    }
+                    IDataStore implicitUpcast = implementation;
+                    _ = (IDataStore)implementation;
+                    _ = implicitUpcast;
+                }
+
+                internal static void FromDecorator(DataStoreDecorator decorator) =>
+                    _ = (IDataStore)decorator;
+
+                internal static void FromDerivedValue(IDataStore derived)
+                {
+                    _ = (IDataStore)derived;
+                    _ = derived is IDataStore;
+                }
+
+                internal static void FromCovariantPort(IPort<string> source)
+                {
+                    IPort<object> implicitUpcast = source;
+                    _ = (IPort<object>)source;
+                    _ = source is IPort<object>;
+                    _ = implicitUpcast;
+                }
+
+                internal static void DataInterfaces(object hidden)
+                {
+                    _ = (System.Collections.Generic.IReadOnlyList<int>)hidden;
+                    _ = hidden as System.Collections.Generic.IReadOnlyCollection<int>;
+                    _ = hidden is System.Collections.Generic.IEnumerable<int>;
                 }
             }
-            """;
+        }
+
+        namespace Probe.Infrastructure
+        {
+            internal static class Adapter
+            {
+                internal static void Recover(object hidden)
+                {
+                    _ = (IDataStore)hidden;
+                    _ = hidden as IDataStore;
+                    _ = hidden is IDataStore;
+                }
+            }
+        }
+
+        namespace Probe.Composition
+        {
+            internal static class Boundary
+            {
+                internal static void Recover(object hidden)
+                {
+                    _ = (IDataStore)hidden;
+                    _ = hidden as IDataStore;
+                    _ = hidden is IDataStore;
+                }
+            }
+        }
+        """;
 
     /// <summary>静的に実装済みの data interface 変換に対する EFFSYS003 非発火</summary>
     [Test]

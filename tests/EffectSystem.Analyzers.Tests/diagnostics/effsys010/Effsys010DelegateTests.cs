@@ -16,7 +16,8 @@ public sealed class Effsys010DelegateTests
     [Test]
     public async Task Effsys010_prohibits_effect_shaped_delegate_declarations_in_pure_layers()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using System;
             using System.Threading.Tasks;
             using EffectSystem.Domain;
@@ -49,23 +50,36 @@ public sealed class Effsys010DelegateTests
                     _ = local;
                 }
             }
-            """);
+            """
+        );
 
         var names = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS010")
-            .Select(diagnostic => diagnostic.Location.SourceTree!.GetText()
-                .ToString(diagnostic.Location.SourceSpan))
+            .Select(diagnostic =>
+                diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
+            )
             .Order()
             .ToArray();
-        await Assert.That(names).IsEquivalentTo(
-            ["RecordFailure", "RecordSuccess", "Stored", "_field", "callback", "local", "taskCallback", "valueTaskCallback"]);
+        await Assert
+            .That(names)
+            .IsEquivalentTo([
+                "RecordFailure",
+                "RecordSuccess",
+                "Stored",
+                "_field",
+                "callback",
+                "local",
+                "taskCallback",
+                "valueTaskCallback",
+            ]);
     }
 
     /// <summary>非 effect-shaped delegate 宣言に対する EFFSYS010 非発火</summary>
     [Test]
     public async Task Effsys010_allows_effect_returning_and_value_returning_delegates()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using System;
             using System.Threading.Tasks;
             using EffectSystem.Domain;
@@ -79,16 +93,20 @@ public sealed class Effsys010DelegateTests
                 Func<int, int> Value,
                 Func<int, Task<int>> AsyncValue,
                 Func<int, ValueTask<int>> ValueTaskValue);
-            """);
+            """
+        );
 
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS010")).IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS010"))
+            .IsEqualTo(0);
     }
 
     /// <summary>carrier 型に内包された effect-shaped delegate の構造診断</summary>
     [Test]
     public async Task Effsys010_finds_effect_shaped_delegates_nested_in_carrier_types()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using System;
             using System.Collections.Immutable;
             using System.Threading.Tasks;
@@ -103,12 +121,14 @@ public sealed class Effsys010DelegateTests
                 ImmutableArray<Func<int, Task>> Tasks,
                 ImmutableArray<Func<int, int>> Values,
                 ImmutableArray<Func<int, Effect<NoRequirements, string, int>>> Effects);
-            """);
+            """
+        );
 
         var names = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS010")
-            .Select(diagnostic => diagnostic.Location.SourceTree!.GetText()
-                .ToString(diagnostic.Location.SourceSpan))
+            .Select(diagnostic =>
+                diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
+            )
             .Order()
             .ToArray();
         await Assert.That(names).IsEquivalentTo(["ActionArray", "Actions", "ActionTuple", "Tasks"]);

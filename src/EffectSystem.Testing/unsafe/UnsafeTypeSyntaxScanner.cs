@@ -19,26 +19,26 @@ internal static class UnsafeTypeSyntaxScanner
         SyntaxTree tree,
         SemanticModel model,
         PureCoreSourceScan scan,
-        UnsafeTerminationSymbols symbols)
+        UnsafeTerminationSymbols symbols
+    )
     {
         foreach (var type in root.DescendantNodes().OfType<TypeSyntax>())
         {
-            if (!PureCoreSyntaxPolicy.Includes(model, type, scan) ||
-                PureCoreExpressionReferences.IsWithinNameOf(type, model))
+            if (
+                !PureCoreSyntaxPolicy.Includes(model, type, scan)
+                || PureCoreExpressionReferences.IsWithinNameOf(type, model)
+            )
             {
                 continue;
             }
 
             var primitive = UnsafeTypePrimitiveClassifier.Primitive(
                 model.GetTypeInfo(type).Type,
-                symbols);
+                symbols
+            );
             if (primitive is not null)
             {
-                yield return PureCoreSourceViolation.At(
-                    scan,
-                    tree,
-                    type,
-                    primitive);
+                yield return PureCoreSourceViolation.At(scan, tree, type, primitive);
             }
         }
     }

@@ -4,8 +4,7 @@ namespace EffectSystem.Testing.Tests.Reflection.Receivers;
 internal static class ReflectionTerminationProbeSources
 {
     /// <summary>Type 派生 receiver の発火 source</summary>
-    internal const string DerivedReceiver =
-        """
+    internal const string DerivedReceiver = """
         using System;
         using System.ComponentModel;
         using System.Reflection;
@@ -32,8 +31,7 @@ internal static class ReflectionTerminationProbeSources
         """;
 
     /// <summary>IReflect 直接実装 receiver の発火 source</summary>
-    internal const string InterfaceReceiver =
-        """
+    internal const string InterfaceReceiver = """
         using System;
         using System.Globalization;
         using System.Reflection;
@@ -118,8 +116,7 @@ internal static class ReflectionTerminationProbeSources
         """;
 
     /// <summary>Type 制約 receiver の発火 source</summary>
-    internal const string ConstrainedReceiver =
-        """
+    internal const string ConstrainedReceiver = """
         using System;
         using System.Globalization;
         using System.Reflection;

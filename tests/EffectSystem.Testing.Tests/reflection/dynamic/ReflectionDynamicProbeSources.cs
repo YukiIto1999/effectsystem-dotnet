@@ -4,8 +4,7 @@ namespace EffectSystem.Testing.Tests.Reflection.Dynamic;
 internal static class ReflectionTerminationProbeSources
 {
     /// <summary>dynamic invocation の発火 source</summary>
-    internal const string DynamicInvocation =
-        """
+    internal const string DynamicInvocation = """
         namespace Probe.Application;
 
         internal static class DynamicProbe
@@ -15,8 +14,7 @@ internal static class ReflectionTerminationProbeSources
         """;
 
     /// <summary>dynamic runtime binding の全 operation source</summary>
-    internal const string DynamicOperations =
-        """
+    internal const string DynamicOperations = """
         namespace Probe.Application;
 
         internal static class DynamicOperationProbe

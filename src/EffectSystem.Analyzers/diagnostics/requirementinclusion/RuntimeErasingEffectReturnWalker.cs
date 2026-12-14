@@ -6,9 +6,9 @@ using Microsoft.CodeAnalysis.FlowAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 using static EffectSystem.Analyzers.Facts.EffectDelegateFacts;
 using static EffectSystem.Analyzers.Facts.EffectTypeFacts;
+using static EffectSystem.Analyzers.Facts.LocalValueFlow.LocalValueFlowFacts;
 using static EffectSystem.Analyzers.Facts.MethodBodyIndex;
 using static EffectSystem.Analyzers.Facts.OperationTraversalFacts;
-using static EffectSystem.Analyzers.Facts.LocalValueFlow.LocalValueFlowFacts;
 using static EffectSystem.Analyzers.Facts.RequirementType.RequirementTypeFacts;
 
 namespace EffectSystem.Analyzers.Diagnostics.RequirementInclusion;
@@ -22,7 +22,8 @@ internal sealed class RuntimeErasingEffectReturnWalker(
     ControlFlowGraph controlFlowGraph,
     ITypeSymbol outerRequirements,
     Action<IOperation, ITypeSymbol> report,
-    Action<IMethodSymbol>? visitMethodBody = null) : OperationWalker
+    Action<IMethodSymbol>? visitMethodBody = null
+) : OperationWalker
 {
     /// <summary>同じ conversion 位置に対する重複診断の抑止集合</summary>
     private readonly HashSet<int> _reportedPositions = [];
@@ -36,7 +37,8 @@ internal sealed class RuntimeErasingEffectReturnWalker(
 
         AnalyzeReturnedValue(
             operation.ReturnedValue,
-            new HashSet<ILocalSymbol>(SymbolEqualityComparer.Default));
+            new HashSet<ILocalSymbol>(SymbolEqualityComparer.Default)
+        );
         base.VisitReturn(operation);
     }
 
@@ -75,9 +77,7 @@ internal sealed class RuntimeErasingEffectReturnWalker(
     /// <summary>返却値の由来をたどる再帰解析</summary>
     /// <param name="operation">解析する返却値 operation</param>
     /// <param name="visited">循環を防ぐ訪問済み local 集合</param>
-    private void AnalyzeReturnedValue(
-        IOperation operation,
-        HashSet<ILocalSymbol> visited)
+    private void AnalyzeReturnedValue(IOperation operation, HashSet<ILocalSymbol> visited)
     {
         operation = UnwrapParentheses(operation);
 
@@ -87,28 +87,25 @@ internal sealed class RuntimeErasingEffectReturnWalker(
             if (!nextVisited.Add(local.Local))
                 return;
 
-            foreach (var value in ReachingLocalValues(
-                local.Local,
-                controlFlowGraph,
-                local.Syntax.SpanStart))
+            foreach (
+                var value in ReachingLocalValues(
+                    local.Local,
+                    controlFlowGraph,
+                    local.Syntax.SpanStart
+                )
+            )
             {
-                AnalyzeReturnedValue(
-                    value,
-                    CopyVisitedSymbols(nextVisited));
+                AnalyzeReturnedValue(value, CopyVisitedSymbols(nextVisited));
             }
             return;
         }
 
         if (operation is IConditionalOperation conditional)
         {
-            AnalyzeReturnedValue(
-                conditional.WhenTrue,
-                CopyVisitedSymbols(visited));
+            AnalyzeReturnedValue(conditional.WhenTrue, CopyVisitedSymbols(visited));
             if (conditional.WhenFalse is { } whenFalse)
             {
-                AnalyzeReturnedValue(
-                    whenFalse,
-                    CopyVisitedSymbols(visited));
+                AnalyzeReturnedValue(whenFalse, CopyVisitedSymbols(visited));
             }
             return;
         }
@@ -116,17 +113,16 @@ internal sealed class RuntimeErasingEffectReturnWalker(
         if (operation is not IConversionOperation conversion)
             return;
 
-        if (TryGetEffectRequirements(
-                conversion.Type,
-                out var convertedRequirements) &&
-            SymbolEqualityComparer.Default.Equals(
-                convertedRequirements,
-                outerRequirements) &&
-            TryGetRuntimeErasedUnincludedRequirements(
+        if (
+            TryGetEffectRequirements(conversion.Type, out var convertedRequirements)
+            && SymbolEqualityComparer.Default.Equals(convertedRequirements, outerRequirements)
+            && TryGetRuntimeErasedUnincludedRequirements(
                 conversion.Operand,
                 CopyVisitedSymbols(visited),
                 crossedRuntimeType: false,
-                out var innerRequirements))
+                out var innerRequirements
+            )
+        )
         {
             if (_reportedPositions.Add(conversion.Syntax.SpanStart))
                 report(conversion, innerRequirements);
@@ -146,30 +142,30 @@ internal sealed class RuntimeErasingEffectReturnWalker(
         IOperation operation,
         HashSet<ILocalSymbol> visited,
         bool crossedRuntimeType,
-        out ITypeSymbol requirements)
+        out ITypeSymbol requirements
+    )
     {
         operation = UnwrapParentheses(operation);
 
         if (operation is IConversionOperation conversion)
         {
-            var crossesRuntimeType = crossedRuntimeType ||
-                IsObjectOrDynamic(conversion.Type) ||
-                conversion.Syntax is CastExpressionSyntax
-                {
-                    Type: IdentifierNameSyntax
+            var crossesRuntimeType =
+                crossedRuntimeType
+                || IsObjectOrDynamic(conversion.Type)
+                || conversion.Syntax
+                    is CastExpressionSyntax
                     {
-                        Identifier.ValueText: "dynamic",
-                    },
-                };
+                        Type: IdentifierNameSyntax { Identifier.ValueText: "dynamic" },
+                    };
             return TryGetRuntimeErasedUnincludedRequirements(
                 conversion.Operand,
                 visited,
                 crossesRuntimeType,
-                out requirements);
+                out requirements
+            );
         }
 
-        if (operation is ILocalReferenceOperation local &&
-            IsObjectOrDynamic(local.Local.Type))
+        if (operation is ILocalReferenceOperation local && IsObjectOrDynamic(local.Local.Type))
         {
             var nextVisited = CopyVisitedSymbols(visited);
             if (!nextVisited.Add(local.Local))
@@ -178,25 +174,33 @@ internal sealed class RuntimeErasingEffectReturnWalker(
                 return false;
             }
 
-            foreach (var value in ReachingLocalValues(
-                local.Local,
-                controlFlowGraph,
-                local.Syntax.SpanStart))
+            foreach (
+                var value in ReachingLocalValues(
+                    local.Local,
+                    controlFlowGraph,
+                    local.Syntax.SpanStart
+                )
+            )
             {
-                if (TryGetRuntimeErasedUnincludedRequirements(
-                    value,
-                    CopyVisitedSymbols(nextVisited),
-                    crossedRuntimeType: true,
-                    out requirements))
+                if (
+                    TryGetRuntimeErasedUnincludedRequirements(
+                        value,
+                        CopyVisitedSymbols(nextVisited),
+                        crossedRuntimeType: true,
+                        out requirements
+                    )
+                )
                 {
                     return true;
                 }
             }
         }
 
-        if (crossedRuntimeType &&
-            TryGetEffectRequirements(operation.Type, out requirements) &&
-            HasUnincludedRequirements(requirements, outerRequirements))
+        if (
+            crossedRuntimeType
+            && TryGetEffectRequirements(operation.Type, out requirements)
+            && HasUnincludedRequirements(requirements, outerRequirements)
+        )
         {
             return true;
         }
@@ -209,6 +213,5 @@ internal sealed class RuntimeErasingEffectReturnWalker(
     /// <param name="type">判定する型</param>
     /// <returns>object または dynamic なら true</returns>
     private static bool IsObjectOrDynamic(ITypeSymbol? type) =>
-        type?.SpecialType == SpecialType.System_Object ||
-        type?.TypeKind == TypeKind.Dynamic;
+        type?.SpecialType == SpecialType.System_Object || type?.TypeKind == TypeKind.Dynamic;
 }

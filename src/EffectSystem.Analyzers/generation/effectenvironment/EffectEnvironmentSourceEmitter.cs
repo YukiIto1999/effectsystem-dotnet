@@ -13,14 +13,18 @@ internal static class EffectEnvironmentSourceEmitter
     /// <param name="description">生成可否を表す効果環境記述</param>
     internal static void Produce(
         SourceProductionContext context,
-        EnvironmentDescription description)
+        EnvironmentDescription description
+    )
     {
         if (description.Diagnostic is not null)
         {
-            context.ReportDiagnostic(Diagnostic.Create(
-                description.Diagnostic,
-                description.Location,
-                description.MessageArguments));
+            context.ReportDiagnostic(
+                Diagnostic.Create(
+                    description.Diagnostic,
+                    description.Location,
+                    description.MessageArguments
+                )
+            );
             return;
         }
 
@@ -30,7 +34,8 @@ internal static class EffectEnvironmentSourceEmitter
         var model = description.Model;
         context.AddSource(
             $"{model.HintName}.EffectEnvironment.g.cs",
-            SourceText.From(BuildSource(model), Encoding.UTF8));
+            SourceText.From(BuildSource(model), Encoding.UTF8)
+        );
     }
 
     /// <summary>効果環境モデルをコンパイル可能なソースへ組み立てる処理</summary>
@@ -58,9 +63,7 @@ internal static class EffectEnvironmentSourceEmitter
     /// <param name="builder">生成ソースの書き込み先</param>
     /// <param name="model">親となる型の宣言を含む生成対象のモデル</param>
     /// <returns>生成対象を書き込むインデントの深さ</returns>
-    private static int AppendContainerOpenings(
-        StringBuilder builder,
-        EnvironmentModel model)
+    private static int AppendContainerOpenings(StringBuilder builder, EnvironmentModel model)
     {
         var depth = 0;
         foreach (var container in model.Containers)
@@ -77,10 +80,7 @@ internal static class EffectEnvironmentSourceEmitter
     /// <param name="builder">生成ソースの書き込み先</param>
     /// <param name="model">生成対象の型情報を持つ効果環境モデル</param>
     /// <param name="depth">型宣言を書き込むインデントの深さ</param>
-    private static void AppendEnvironment(
-        StringBuilder builder,
-        EnvironmentModel model,
-        int depth)
+    private static void AppendEnvironment(StringBuilder builder, EnvironmentModel model, int depth)
     {
         AppendIndented(builder, depth, model.Environment.Header);
         AppendIndented(builder, depth, "{");
@@ -95,33 +95,30 @@ internal static class EffectEnvironmentSourceEmitter
     /// <param name="builder">生成ソースの書き込み先</param>
     /// <param name="model">生成対象の型情報を持つ効果環境モデル</param>
     /// <param name="depth">コンストラクターを書き込むインデントの深さ</param>
-    private static void AppendConstructor(
-        StringBuilder builder,
-        EnvironmentModel model,
-        int depth)
+    private static void AppendConstructor(StringBuilder builder, EnvironmentModel model, int depth)
     {
-        AppendIndented(
-            builder,
-            depth,
-            "/// <summary>要求能力の実装を受け取る環境の構築</summary>");
+        AppendIndented(builder, depth, "/// <summary>要求能力の実装を受け取る環境の構築</summary>");
         foreach (var property in model.Properties)
         {
             AppendIndented(
                 builder,
                 depth,
-                $"/// <param name=\"{property.ParameterName}\">環境が与える {property.Name} 能力</param>");
+                $"/// <param name=\"{property.ParameterName}\">環境が与える {property.Name} 能力</param>"
+            );
         }
         AppendIndented(
             builder,
             depth,
-            $"public {model.Environment.SimpleName}({string.Join(", ", model.Properties.Select(PropertyParameter))})");
+            $"public {model.Environment.SimpleName}({string.Join(", ", model.Properties.Select(PropertyParameter))})"
+        );
         AppendIndented(builder, depth, "{");
         foreach (var property in model.Properties)
         {
             AppendIndented(
                 builder,
                 depth + 1,
-                $"this.{EffectEnvironmentNames.EscapeIdentifier(property.Name)} = {EffectEnvironmentNames.EscapeIdentifier(property.ParameterName)};");
+                $"this.{EffectEnvironmentNames.EscapeIdentifier(property.Name)} = {EffectEnvironmentNames.EscapeIdentifier(property.ParameterName)};"
+            );
         }
         AppendIndented(builder, depth, "}");
     }
@@ -130,10 +127,7 @@ internal static class EffectEnvironmentSourceEmitter
     /// <param name="builder">生成ソースの書き込み先</param>
     /// <param name="model">生成プロパティ列を持つ効果環境モデル</param>
     /// <param name="depth">プロパティを書き込むインデントの深さ</param>
-    private static void AppendProperties(
-        StringBuilder builder,
-        EnvironmentModel model,
-        int depth)
+    private static void AppendProperties(StringBuilder builder, EnvironmentModel model, int depth)
     {
         foreach (var property in model.Properties)
         {
@@ -141,24 +135,21 @@ internal static class EffectEnvironmentSourceEmitter
             AppendIndented(
                 builder,
                 depth,
-                $"/// <summary>環境が与える {property.Name} 能力</summary>");
+                $"/// <summary>環境が与える {property.Name} 能力</summary>"
+            );
+            AppendIndented(builder, depth, $"/// <value>環境が与える {property.Name} 能力</value>");
             AppendIndented(
                 builder,
                 depth,
-                $"/// <value>環境が与える {property.Name} 能力</value>");
-            AppendIndented(
-                builder,
-                depth,
-                $"public {property.Type} {EffectEnvironmentNames.EscapeIdentifier(property.Name)} {{ get; }}");
+                $"public {property.Type} {EffectEnvironmentNames.EscapeIdentifier(property.Name)} {{ get; }}"
+            );
         }
     }
 
     /// <summary>入れ子型の終了部分を書き込む処理</summary>
     /// <param name="builder">生成ソースの書き込み先</param>
     /// <param name="depth">閉じる型宣言の深さ</param>
-    private static void AppendContainerClosings(
-        StringBuilder builder,
-        int depth)
+    private static void AppendContainerClosings(StringBuilder builder, int depth)
     {
         while (depth > 0)
         {
@@ -170,17 +161,13 @@ internal static class EffectEnvironmentSourceEmitter
     /// <summary>生成プロパティをコンストラクター引数宣言へ整形する処理</summary>
     /// <param name="property">引数へ変換する生成プロパティ</param>
     /// <returns>完全修飾型と識別子で構成した引数宣言</returns>
-    private static string PropertyParameter(
-        EnvironmentProperty property) =>
+    private static string PropertyParameter(EnvironmentProperty property) =>
         $"{property.Type} {EffectEnvironmentNames.EscapeIdentifier(property.ParameterName)}";
 
     /// <summary>指定した深さでソース行を書き込む処理</summary>
     /// <param name="builder">生成ソースの書き込み先</param>
     /// <param name="depth">四空白単位のインデントの深さ</param>
     /// <param name="value">書き込む一行の内容</param>
-    private static void AppendIndented(
-        StringBuilder builder,
-        int depth,
-        string value) =>
+    private static void AppendIndented(StringBuilder builder, int depth, string value) =>
         builder.Append(' ', depth * 4).AppendLine(value);
 }

@@ -16,65 +16,53 @@ internal static class MetadataInstructionWalker
         ref BlobReader il,
         string origin,
         MetadataCalleeScan scan,
-        List<MetadataCallee> callees)
+        List<MetadataCallee> callees
+    )
     {
         while (il.RemainingBytes > 0)
         {
-            if (!MetadataOperandDecoder.TryReadOpCode(
+            if (
+                !MetadataOperandDecoder.TryReadOpCode(
                     ref il,
                     out var opCode,
                     out var operandType,
-                    out var opcodeError))
+                    out var opcodeError
+                )
+            )
             {
-                callees.Add(MetadataCallee.Failure(
-                    origin,
-                    opcodeError ?? "opcode decode 不能"));
+                callees.Add(MetadataCallee.Failure(origin, opcodeError ?? "opcode decode 不能"));
                 return;
             }
 
             if (!MetadataMemberTokenOpcodePolicy.Handles(opCode))
             {
-                if (MetadataOperandDecoder.TrySkipOperand(
-                        ref il,
-                        operandType,
-                        out var operandError))
+                if (
+                    MetadataOperandDecoder.TrySkipOperand(ref il, operandType, out var operandError)
+                )
                 {
                     continue;
                 }
 
-                callees.Add(MetadataCallee.Failure(
-                    origin,
-                    operandError ?? "operand decode 不能"));
+                callees.Add(MetadataCallee.Failure(origin, operandError ?? "operand decode 不能"));
                 return;
             }
 
-            if (!MetadataOperandDecoder.TryReadToken(
-                    ref il,
-                    out var token,
-                    out var tokenError))
+            if (!MetadataOperandDecoder.TryReadToken(ref il, out var token, out var tokenError))
             {
-                callees.Add(MetadataCallee.Failure(
-                    origin,
-                    tokenError ?? "member token decode 不能"));
+                callees.Add(
+                    MetadataCallee.Failure(origin, tokenError ?? "member token decode 不能")
+                );
                 return;
             }
 
             if (MetadataMemberTokenOpcodePolicy.IsUnconditionalRed(opCode))
             {
                 // 関数ポインターは呼び出し先を静的な許可リストと照合できないため拒否する。
-                callees.Add(MetadataCallee.Failure(
-                    origin,
-                    $"{opCode} は台帳で許可不能"));
+                callees.Add(MetadataCallee.Failure(origin, $"{opCode} は台帳で許可不能"));
                 continue;
             }
 
-            MetadataMemberTokenResolver.Resolve(
-                reader,
-                token,
-                opCode,
-                origin,
-                scan,
-                callees);
+            MetadataMemberTokenResolver.Resolve(reader, token, opCode, origin, scan, callees);
         }
     }
 }

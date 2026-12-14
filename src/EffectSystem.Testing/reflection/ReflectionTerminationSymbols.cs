@@ -28,7 +28,8 @@ internal sealed record ReflectionTerminationSymbols
         INamedTypeSymbol typeDescriptor,
         INamedTypeSymbol type,
         INamedTypeSymbol delegateType,
-        INamedTypeSymbol reflect)
+        INamedTypeSymbol reflect
+    )
     {
         MethodBase = methodBase;
         MethodInvoker = methodInvoker;
@@ -91,7 +92,8 @@ internal sealed record ReflectionTerminationSymbols
             Required(compilation, "System.ComponentModel.TypeDescriptor"),
             Required(compilation, "System.Type"),
             Required(compilation, "System.Delegate"),
-            Required(compilation, "System.Reflection.IReflect"));
+            Required(compilation, "System.Reflection.IReflect")
+        );
 
     /// <summary>metadata name に対応する必須 BCL type の解決</summary>
     /// <param name="compilation">type を解決する compilation</param>

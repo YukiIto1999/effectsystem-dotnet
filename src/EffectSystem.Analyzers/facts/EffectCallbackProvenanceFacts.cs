@@ -9,8 +9,7 @@ namespace EffectSystem.Analyzers.Facts;
 internal static class EffectCallbackProvenanceFacts
 {
     /// <summary>Effect callback から供給される匿名関数引数の識別</summary>
-    internal static bool IsEffectDerivedCallbackParameter(
-        IAnonymousFunctionOperation function)
+    internal static bool IsEffectDerivedCallbackParameter(IAnonymousFunctionOperation function)
     {
         var invocation = AssociatedInvocation(function);
         if (invocation is null)
@@ -18,17 +17,17 @@ internal static class EffectCallbackProvenanceFacts
         if (IsEffectAccessInvocation(invocation))
             return true;
 
-        return invocation.TargetMethod.Name is "Bind" or "SelectMany" &&
-            IsEffectType(invocation.Instance?.Type) &&
-            !IsNoRequirementsEffect(invocation.Instance?.Type);
+        return invocation.TargetMethod.Name is "Bind" or "SelectMany"
+            && IsEffectType(invocation.Instance?.Type)
+            && !IsNoRequirementsEffect(invocation.Instance?.Type);
     }
 
     /// <summary>匿名関数が所有する引数シンボルの照合</summary>
     internal static bool ContainsParameter(
         IAnonymousFunctionOperation function,
-        IParameterSymbol parameter) =>
+        IParameterSymbol parameter
+    ) =>
         function.Symbol.Parameters.Any(candidate =>
-            SymbolEqualityComparer.Default.Equals(
-                candidate,
-                parameter));
+            SymbolEqualityComparer.Default.Equals(candidate, parameter)
+        );
 }

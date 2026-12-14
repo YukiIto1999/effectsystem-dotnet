@@ -16,19 +16,24 @@ public sealed class PurePolicyConstructedTypeConstraintConformanceTests
     {
         using var probe = new PurePolicySourceProbe(
             Assembly,
-            PurePolicyConstructedContainingProbeSources.ConstrainedMemberSurface);
+            PurePolicyConstructedContainingProbeSources.ConstrainedMemberSurface
+        );
         var ledger = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            [$"{Assembly}::Parameter::Probe.Application.Consumer::Use`0(" +
-             "value:global::Probe.Domain.IPolicy)::policy"] =
-                "member 型の original constraint に能力型を隠す方針",
+            [
+                $"{Assembly}::Parameter::Probe.Application.Consumer::Use`0("
+                    + "value:global::Probe.Domain.IPolicy)::policy"
+            ] = "member 型の original constraint に能力型を隠す方針",
         };
 
-        var violations = PurePolicyConformance.DeclarationViolations(
-            probe.Scan,
-            ledger);
+        var violations = PurePolicyConformance.DeclarationViolations(probe.Scan, ledger);
 
-        await Assert.That(violations.Count(violation =>
-            violation.Contains("未使用台帳", StringComparison.Ordinal))).IsEqualTo(1);
+        await Assert
+            .That(
+                violations.Count(violation =>
+                    violation.Contains("未使用台帳", StringComparison.Ordinal)
+                )
+            )
+            .IsEqualTo(1);
     }
 }

@@ -10,11 +10,7 @@ internal sealed record PureCoreSourceViolation
     /// <param name="line">1 から始まる source 行番号</param>
     /// <param name="spanStart">source 内の開始位置</param>
     /// <param name="primitive">検出した API または primitive</param>
-    private PureCoreSourceViolation(
-        string relativePath,
-        int line,
-        int spanStart,
-        string primitive)
+    private PureCoreSourceViolation(string relativePath, int line, int spanStart, string primitive)
     {
         RelativePath = relativePath;
         Line = line;
@@ -47,8 +43,8 @@ internal sealed record PureCoreSourceViolation
         PureCoreSourceScan scan,
         SyntaxTree tree,
         SyntaxNode node,
-        string primitive) =>
-        At(scan, tree, node.GetLocation(), primitive);
+        string primitive
+    ) => At(scan, tree, node.GetLocation(), primitive);
 
     /// <summary>構文 token を anchor とする違反の生成</summary>
     /// <param name="scan">純粋核の source 走査指定</param>
@@ -60,8 +56,8 @@ internal sealed record PureCoreSourceViolation
         PureCoreSourceScan scan,
         SyntaxTree tree,
         SyntaxToken token,
-        string primitive) =>
-        At(scan, tree, token.GetLocation(), primitive);
+        string primitive
+    ) => At(scan, tree, token.GetLocation(), primitive);
 
     /// <summary>source location を anchor とする違反の生成</summary>
     /// <param name="scan">純粋核の source 走査指定</param>
@@ -73,25 +69,29 @@ internal sealed record PureCoreSourceViolation
         PureCoreSourceScan scan,
         SyntaxTree tree,
         Location location,
-        string primitive)
+        string primitive
+    )
     {
         var relativePath = Path.GetRelativePath(
                 Path.GetFullPath(scan.RepoRoot),
-                Path.GetFullPath(tree.FilePath))
+                Path.GetFullPath(tree.FilePath)
+            )
             .Replace('\\', '/');
         var line = location.GetLineSpan().StartLinePosition.Line + 1;
         return new PureCoreSourceViolation(
             relativePath,
             line,
             location.SourceSpan.Start,
-            primitive);
+            primitive
+        );
     }
 
     /// <summary>違反表示の重複除去済み安定列</summary>
     /// <param name="violations">安定化する終端規則違反</param>
     /// <returns>表示 identity で重複を除いた序数順の表示</returns>
     internal static IReadOnlyList<string> StableDisplays(
-        IEnumerable<PureCoreSourceViolation> violations) =>
+        IEnumerable<PureCoreSourceViolation> violations
+    ) =>
         violations
             .Select(violation => violation.Display)
             .Distinct(StringComparer.Ordinal)

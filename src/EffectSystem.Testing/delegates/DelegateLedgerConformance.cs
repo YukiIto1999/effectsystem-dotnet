@@ -23,7 +23,8 @@ public static class DelegateLedgerConformance
     /// <returns>許可リストにない宣言と、ソース内で使われていない許可キー。重複を除いた序数順</returns>
     public static IReadOnlyList<string> DeclarationViolations(
         PureCoreSourceScan scan,
-        IEnumerable<string> allowedDeclarationKeys)
+        IEnumerable<string> allowedDeclarationKeys
+    )
     {
         ArgumentNullException.ThrowIfNull(scan);
         ArgumentNullException.ThrowIfNull(allowedDeclarationKeys);
@@ -35,9 +36,11 @@ public static class DelegateLedgerConformance
             .Where(declaration => !allowed.Contains(declaration.Key))
             .Select(declaration => $"{DeclarationMessage}台帳外: {declaration.Display}")
             .ToList();
-        violations.AddRange(allowed
-            .Except(declarations.Select(declaration => declaration.Key), StringComparer.Ordinal)
-            .Select(key => $"{DeclarationMessage}未使用台帳: {key}"));
+        violations.AddRange(
+            allowed
+                .Except(declarations.Select(declaration => declaration.Key), StringComparer.Ordinal)
+                .Select(key => $"{DeclarationMessage}未使用台帳: {key}")
+        );
         return Stable(violations);
     }
 
@@ -52,13 +55,15 @@ public static class DelegateLedgerConformance
     /// <returns>許可リストにない参照と、ソース内で使われていない許可キー。重複を除いた序数順</returns>
     public static IReadOnlyList<string> UseSiteViolations(
         PureCoreSourceScan scan,
-        IReadOnlyDictionary<string, string> allowedUseSiteJustifications)
+        IReadOnlyDictionary<string, string> allowedUseSiteJustifications
+    )
     {
         ArgumentNullException.ThrowIfNull(scan);
         ArgumentNullException.ThrowIfNull(allowedUseSiteJustifications);
 
         var source = PureCoreSourceCompilation.Create(scan);
-        var useSites = DelegateUseSiteScanner.Scan(source, scan)
+        var useSites = DelegateUseSiteScanner
+            .Scan(source, scan)
             .DistinctBy(useSite => useSite.Key)
             .ToArray();
         var allowed = allowedUseSiteJustifications.Keys.ToHashSet(StringComparer.Ordinal);
@@ -66,9 +71,11 @@ public static class DelegateLedgerConformance
             .Where(useSite => !allowed.Contains(useSite.Key))
             .Select(useSite => $"{UseSiteMessage}台帳外: {useSite.Display}")
             .ToList();
-        violations.AddRange(allowed
-            .Except(useSites.Select(useSite => useSite.Key), StringComparer.Ordinal)
-            .Select(key => $"{UseSiteMessage}未使用台帳: {key}"));
+        violations.AddRange(
+            allowed
+                .Except(useSites.Select(useSite => useSite.Key), StringComparer.Ordinal)
+                .Select(key => $"{UseSiteMessage}未使用台帳: {key}")
+        );
         return Stable(violations);
     }
 
@@ -76,8 +83,5 @@ public static class DelegateLedgerConformance
     /// <param name="violations">安定化する違反文字列</param>
     /// <returns>重複を除いた序数順の違反文字列</returns>
     private static string[] Stable(IEnumerable<string> violations) =>
-        violations
-            .Distinct(StringComparer.Ordinal)
-            .Order(StringComparer.Ordinal)
-            .ToArray();
+        violations.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
 }

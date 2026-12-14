@@ -12,11 +12,79 @@ namespace EffectSystem.Analyzers.Tests.Diagnostics.Effsys001;
 /// <summary>ファイルシステム状態参照の原始効果診断</summary>
 public sealed class Effsys001FileSystemStateTests
 {
+    /// <summary>FileSystemInfo の宣言 member、file 資源と文字 stream の構築への EFFSYS001 発火</summary>
+    [Test]
+    public async Task Effsys001_detects_file_system_info_members_and_file_resource_constructions()
+    {
+        var diagnostics = await RunAnalyzer(
+            """
+            namespace Probe.Domain;
+
+            internal static class FileResources
+            {
+                internal static void InfoMembers(System.IO.FileSystemInfo info)
+                {
+                    info.Refresh();
+                    info.CreateAsSymbolicLink("target");
+                    _ = info.ResolveLinkTarget(false);
+                }
+
+                internal static void Constructions()
+                {
+                    _ = new System.IO.FileStream("data.bin", System.IO.FileMode.Open);
+                    _ = new System.IO.FileSystemWatcher();
+                    _ = new System.IO.StreamReader("data.txt");
+                    _ = new System.IO.StreamWriter("data.txt");
+                }
+            }
+            """
+        );
+
+        await AssertIds(diagnostics, Enumerable.Repeat("EFFSYS001", 3 + 4).ToArray());
+    }
+
+    /// <summary>掲げた file 操作の名前でも別の型の member への EFFSYS001 非発火</summary>
+    [Test]
+    public async Task Effsys001_requires_the_listed_file_type_for_listed_operation_names()
+    {
+        var diagnostics = await RunAnalyzer(
+            """
+            namespace Probe.Domain;
+
+            internal sealed class Lookalike
+            {
+                internal void Exists() { }
+                internal void Delete() { }
+                internal void CopyTo() { }
+                internal void CreateSubdirectory() { }
+                internal void Refresh() { }
+                internal void WriteLine() { }
+            }
+
+            internal static class LookalikeMembers
+            {
+                internal static void Use(Lookalike lookalike)
+                {
+                    lookalike.Exists();
+                    lookalike.Delete();
+                    lookalike.CopyTo();
+                    lookalike.CreateSubdirectory();
+                    lookalike.Refresh();
+                    lookalike.WriteLine();
+                }
+            }
+            """
+        );
+
+        await AssertIds(diagnostics);
+    }
+
     /// <summary>純粋核の file system 操作に対する EFFSYS001 発火</summary>
     [Test]
     public async Task Effsys001_detects_file_system_info_primitive_effects_in_pure_layers()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain;
 
             internal static class PrimitiveEffects
@@ -30,18 +98,26 @@ public sealed class Effsys001FileSystemStateTests
                 internal static System.IO.DirectoryInfo CreateDirectory(string path) =>
                     new System.IO.DirectoryInfo(path).CreateSubdirectory("child");
             }
-            """);
+            """
+        );
 
         await AssertIds(
             diagnostics,
-            "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001");
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001"
+        );
     }
 
     /// <summary>純粋核の file system 状態 property に対する EFFSYS001 発火</summary>
     [Test]
     public async Task Effsys001_detects_file_system_state_properties_in_pure_layers()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain
             {
                 internal static class FileState
@@ -65,19 +141,30 @@ public sealed class Effsys001FileSystemStateTests
                     internal static System.IO.FileAttributes Attributes(System.IO.DirectoryInfo directory) => directory.Attributes;
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(
             diagnostics,
-            "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001",
-            "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001");
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001"
+        );
     }
 
     /// <summary>path 導出 property に対する EFFSYS001 非発火</summary>
     [Test]
     public async Task Effsys001_does_not_detect_path_derived_file_system_info_properties_in_pure_layers()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain
             {
                 internal static class FilePath
@@ -98,7 +185,8 @@ public sealed class Effsys001FileSystemStateTests
                     internal static string Extension(System.IO.DirectoryInfo directory) => directory.Extension;
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics);
     }

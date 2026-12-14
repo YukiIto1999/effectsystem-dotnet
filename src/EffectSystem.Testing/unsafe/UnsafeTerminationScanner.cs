@@ -11,7 +11,8 @@ internal static class UnsafeTerminationScanner
     /// <returns>source 位置を保持する unsafe 違反</returns>
     internal static IReadOnlyList<PureCoreSourceViolation> Scan(
         PureCoreSourceCompilation source,
-        PureCoreSourceScan scan)
+        PureCoreSourceScan scan
+    )
     {
         var symbols = UnsafeTerminationSymbols.Resolve(source.Compilation);
         var violations = new List<PureCoreSourceViolation>();
@@ -21,44 +22,17 @@ internal static class UnsafeTerminationScanner
             var model = source.Compilation.GetSemanticModel(tree);
             var root = tree.GetRoot();
 
-            violations.AddRange(UnsafeSymbolReferenceScanner.Scan(
-                root,
-                tree,
-                model,
-                scan,
-                symbols));
-            violations.AddRange(UnsafeExpressionScanner.Scan(
-                root,
-                tree,
-                model,
-                scan,
-                symbols));
-            violations.AddRange(UnsafeFunctionPointerScanner.ScanInvocations(
-                root,
-                tree,
-                model,
-                scan));
-            violations.AddRange(UnsafeNativeDeclarationScanner.Scan(
-                root,
-                tree,
-                model,
-                scan));
-            violations.AddRange(UnsafeTypeSyntaxScanner.Scan(
-                root,
-                tree,
-                model,
-                scan,
-                symbols));
-            violations.AddRange(UnsafeFunctionPointerScanner.ScanTypes(
-                root,
-                tree,
-                model,
-                scan));
-            violations.AddRange(UnsafeKeywordScanner.Scan(
-                root,
-                tree,
-                model,
-                scan));
+            violations.AddRange(
+                UnsafeSymbolReferenceScanner.Scan(root, tree, model, scan, symbols)
+            );
+            violations.AddRange(UnsafeExpressionScanner.Scan(root, tree, model, scan, symbols));
+            violations.AddRange(
+                UnsafeFunctionPointerScanner.ScanInvocations(root, tree, model, scan)
+            );
+            violations.AddRange(UnsafeNativeDeclarationScanner.Scan(root, tree, model, scan));
+            violations.AddRange(UnsafeTypeSyntaxScanner.Scan(root, tree, model, scan, symbols));
+            violations.AddRange(UnsafeFunctionPointerScanner.ScanTypes(root, tree, model, scan));
+            violations.AddRange(UnsafeKeywordScanner.Scan(root, tree, model, scan));
         }
 
         return violations;

@@ -20,7 +20,8 @@ internal static class OsResourceAcquisitionClassifier
             "System.IO.TextWriter",
             "System.Net.Sockets.Socket",
             "System.Threading.WaitHandle",
-            "System.Runtime.InteropServices.SafeHandle");
+            "System.Runtime.InteropServices.SafeHandle"
+        );
 
     // System.IO.MemoryStream は OS リソースを一切取得しない純粋なインメモリバッファであり、
     // Stream から派生するというだけで取得系構造規則が誤検出してはならない
@@ -33,7 +34,11 @@ internal static class OsResourceAcquisitionClassifier
     /// <returns>OS resource を取得しうるなら true</returns>
     internal static bool DerivesFromAcquisitionBaseType(ITypeSymbol? type)
     {
-        for (var current = type as INamedTypeSymbol; current is not null; current = current.BaseType)
+        for (
+            var current = type as INamedTypeSymbol;
+            current is not null;
+            current = current.BaseType
+        )
         {
             var name = current.ToDisplayString();
             if (name == BenignInMemoryStreamMetadataName)
