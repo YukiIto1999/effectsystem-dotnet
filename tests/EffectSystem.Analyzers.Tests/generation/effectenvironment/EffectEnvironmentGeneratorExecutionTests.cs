@@ -58,61 +58,62 @@ public sealed class EffectEnvironmentGeneratorExecutionTests
         await Assert.That(Execute(result.Compilation, "Probe.Root", "Run")).IsEqualTo(42);
     }
 
+    /// <summary>base list と property の宣言順が食い違う要求を持つ環境の probe</summary>
+    private const string ParameterOrderSource = """
+        using EffectSystem.Domain;
+
+        namespace Probe;
+
+        internal interface IThird
+        {
+            int Value { get; }
+        }
+
+        internal interface IFirst
+        {
+            int Value { get; }
+        }
+
+        internal interface ISecond
+        {
+            int Value { get; }
+        }
+
+        internal interface IRequirePair : IEffectRequirements
+        {
+            IFirst First { get; }
+            ISecond Second { get; }
+        }
+
+        internal interface IRequireThird : IEffectRequirements
+        {
+            IThird Third { get; }
+        }
+
+        public partial class Root
+        {
+            [EffectEnvironment]
+            private sealed partial record Environment : IRequireThird, IRequirePair;
+
+            public static int Run()
+            {
+                var environment = new Environment(new Third(3), new First(1), new Second(2));
+                var computation = new Effect<Environment, int>(requirements =>
+                    requirements.Third.Value * 100 + requirements.First.Value * 10 + requirements.Second.Value);
+                return new EffectRuntime<Environment>(environment).Run(computation, System.Threading.CancellationToken.None);
+            }
+
+            private sealed record Third(int Value) : IThird;
+            private sealed record First(int Value) : IFirst;
+            private sealed record Second(int Value) : ISecond;
+        }
+        """;
+
     /// <summary>base list 優先で確定する生成 constructor の parameter 順</summary>
     [Test]
     public async Task Generated_constructor_follows_base_list_then_property_declaration_order()
     {
-        var result = RunGenerator(
-            """
-            using EffectSystem.Domain;
-
-            namespace Probe;
-
-            internal interface IThird
-            {
-                int Value { get; }
-            }
-
-            internal interface IFirst
-            {
-                int Value { get; }
-            }
-
-            internal interface ISecond
-            {
-                int Value { get; }
-            }
-
-            internal interface IRequirePair : IEffectRequirements
-            {
-                IFirst First { get; }
-                ISecond Second { get; }
-            }
-
-            internal interface IRequireThird : IEffectRequirements
-            {
-                IThird Third { get; }
-            }
-
-            public partial class Root
-            {
-                [EffectEnvironment]
-                private sealed partial record Environment : IRequireThird, IRequirePair;
-
-                public static int Run()
-                {
-                    var environment = new Environment(new Third(3), new First(1), new Second(2));
-                    var computation = new Effect<Environment, int>(requirements =>
-                        requirements.Third.Value * 100 + requirements.First.Value * 10 + requirements.Second.Value);
-                    return new EffectRuntime<Environment>(environment).Run(computation, System.Threading.CancellationToken.None);
-                }
-
-                private sealed record Third(int Value) : IThird;
-                private sealed record First(int Value) : IFirst;
-                private sealed record Second(int Value) : ISecond;
-            }
-            """
-        );
+        var result = RunGenerator(ParameterOrderSource);
 
         var generated = GeneratedEnvironmentSource(result);
         await Assert.That(result.GeneratorDiagnostics).IsEmpty();

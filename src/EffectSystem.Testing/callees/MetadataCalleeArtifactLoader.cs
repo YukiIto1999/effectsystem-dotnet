@@ -25,35 +25,60 @@ internal static class MetadataCalleeArtifactLoader
         }
 
         foreach (var artifactPath in scan.ArtifactPaths)
-        {
-            FileStream? stream = null;
-            PEReader? peReader = null;
-            try
-            {
-                stream = File.OpenRead(artifactPath);
-                peReader = new PEReader(
-                    stream,
-                    PEStreamOptions.PrefetchEntireImage | PEStreamOptions.LeaveOpen
-                );
-                var reader = peReader.GetMetadataReader();
-                var assembly = reader.GetString(reader.GetAssemblyDefinition().Name);
-                artifacts.Add((artifactPath, stream, peReader, assembly));
-            }
-            catch (Exception exception)
-            {
-                peReader?.Dispose();
-                stream?.Dispose();
-                violations.Add(
-                    MetadataCallee
-                        .Failure(
-                            $"{artifactPath}::<artifact>",
-                            $"artifact 読み取り不能 ({exception.GetType().Name})"
-                        )
-                        .Display
-                );
-            }
-        }
+            OpenArtifact(artifactPath, artifacts, violations);
 
+        AddAssemblyMismatches(scan, artifacts, violations);
+        return violations;
+    }
+
+    /// <summary>1 つの artifact の open</summary>
+    /// <param name="artifactPath">artifact の path</param>
+    /// <param name="artifacts">open 済み artifact の追加先</param>
+    /// <param name="violations">読み取れない artifact の違反の追加先</param>
+    private static void OpenArtifact(
+        string artifactPath,
+        List<(string Path, FileStream Stream, PEReader Reader, string Assembly)> artifacts,
+        List<string> violations
+    )
+    {
+        FileStream? stream = null;
+        PEReader? peReader = null;
+        try
+        {
+            stream = File.OpenRead(artifactPath);
+            peReader = new PEReader(
+                stream,
+                PEStreamOptions.PrefetchEntireImage | PEStreamOptions.LeaveOpen
+            );
+            var reader = peReader.GetMetadataReader();
+            var assembly = reader.GetString(reader.GetAssemblyDefinition().Name);
+            artifacts.Add((artifactPath, stream, peReader, assembly));
+        }
+        catch (Exception exception)
+        {
+            peReader?.Dispose();
+            stream?.Dispose();
+            violations.Add(
+                MetadataCallee
+                    .Failure(
+                        $"{artifactPath}::<artifact>",
+                        $"artifact 読み取り不能 ({exception.GetType().Name})"
+                    )
+                    .Display
+            );
+        }
+    }
+
+    /// <summary>scan set と artifact の assembly の食い違いの検査</summary>
+    /// <param name="scan">artifact 走査指定</param>
+    /// <param name="artifacts">open 済み artifact</param>
+    /// <param name="violations">食い違いの違反の追加先</param>
+    private static void AddAssemblyMismatches(
+        MetadataCalleeScan scan,
+        List<(string Path, FileStream Stream, PEReader Reader, string Assembly)> artifacts,
+        List<string> violations
+    )
+    {
         var artifactAssemblies = artifacts
             .Select(artifact => artifact.Assembly)
             .ToHashSet(StringComparer.Ordinal);
@@ -85,7 +110,5 @@ internal static class MetadataCalleeArtifactLoader
                     .Display
             );
         }
-
-        return violations;
     }
 }

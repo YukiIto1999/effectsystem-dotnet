@@ -65,6 +65,55 @@ public sealed class Effsys001StaticEventTests
         await AssertIds(diagnostics);
     }
 
+    /// <summary>Effect 定義 namespace で static event を購読する probe</summary>
+    private const string EffectDefinitionSubscriptionSource = """
+        using System;
+
+        namespace EffectSystem.Domain;
+
+        internal static class Subscriptions
+        {
+            internal static void Subscribe(ConsoleCancelEventHandler handler) =>
+                Console.CancelKeyPress += handler;
+        }
+        """;
+
+    /// <summary>Infrastructure と Composition の namespace で static event を購読する probe</summary>
+    private const string AdapterSubscriptionSource = """
+        using System;
+
+        namespace Probe.Infrastructure.Domain
+        {
+            internal static class Adapter
+            {
+                internal static void Subscribe(ConsoleCancelEventHandler handler) =>
+                    Console.CancelKeyPress += handler;
+            }
+        }
+
+        namespace Probe.Composition.Application
+        {
+            internal static class Wiring
+            {
+                internal static void Subscribe(ConsoleCancelEventHandler handler) =>
+                    Console.CancelKeyPress += handler;
+            }
+        }
+        """;
+
+    /// <summary>利用側の純粋核で static event を購読する probe</summary>
+    private const string PureConsumerSubscriptionSource = """
+        using System;
+
+        namespace Probe.Application;
+
+        internal static class Subscriptions
+        {
+            internal static void Subscribe(ConsoleCancelEventHandler handler) =>
+                Console.CancelKeyPress += handler;
+        }
+        """;
+
     /// <summary>静的 event 購読に適用される原始効果 layer 境界</summary>
     [Test]
     public async Task Effsys001_static_event_subscription_uses_primitive_effect_scope()
@@ -72,61 +121,17 @@ public sealed class Effsys001StaticEventTests
         // static event 購読は primitive-effect(可変グローバル変異)ゆえ IsMutableStaticProperty と同一 scope
         // = IsPureCore のみで判定する。delegate material 規則(EFFSYS010/011/013)の Effect 定義 namespace・
         // test project 除外は適用しない。非発火は Infrastructure/Composition segment を含む純粋核外だけ。
-        const string effectDefinitionSource = """
-            using System;
-
-            namespace EffectSystem.Domain;
-
-            internal static class Subscriptions
-            {
-                internal static void Subscribe(ConsoleCancelEventHandler handler) =>
-                    Console.CancelKeyPress += handler;
-            }
-            """;
-        const string adapterSource = """
-            using System;
-
-            namespace Probe.Infrastructure.Domain
-            {
-                internal static class Adapter
-                {
-                    internal static void Subscribe(ConsoleCancelEventHandler handler) =>
-                        Console.CancelKeyPress += handler;
-                }
-            }
-
-            namespace Probe.Composition.Application
-            {
-                internal static class Wiring
-                {
-                    internal static void Subscribe(ConsoleCancelEventHandler handler) =>
-                        Console.CancelKeyPress += handler;
-                }
-            }
-            """;
-        const string pureConsumerSource = """
-            using System;
-
-            namespace Probe.Application;
-
-            internal static class Subscriptions
-            {
-                internal static void Subscribe(ConsoleCancelEventHandler handler) =>
-                    Console.CancelKeyPress += handler;
-            }
-            """;
-
         var effectDefinitionDiagnostics = await RunAnalyzerWithEffectSystemReference(
             "EffectSystem",
-            effectDefinitionSource
+            EffectDefinitionSubscriptionSource
         );
         var adapterDiagnostics = await RunAnalyzerWithEffectSystemReference(
             "Probe.Consumer",
-            adapterSource
+            AdapterSubscriptionSource
         );
         var pureConsumerDiagnostics = await RunAnalyzerWithEffectSystemReference(
             "Probe.Consumer",
-            pureConsumerSource
+            PureConsumerSubscriptionSource
         );
 
         // Effect 定義 namespace は .Domain=純粋核ゆえ primitive-effect 規則は発火する(IsMutableStaticProperty と同一)。
