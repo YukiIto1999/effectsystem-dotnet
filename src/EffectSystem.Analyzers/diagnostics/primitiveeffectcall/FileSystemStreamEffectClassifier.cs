@@ -6,17 +6,21 @@ using static EffectSystem.Analyzers.Facts.EffectTypeFacts;
 namespace EffectSystem.Analyzers.Diagnostics.PrimitiveEffectCall;
 
 /// <summary>ファイルやストリームへ入出力するメソッドとプロパティの判定</summary>
+/// <remarks>
+/// Stream、TextReader、TextWriter、SafeHandle を返すメソッド(File.Open、FileInfo.OpenText など)は、戻り値の型で
+/// <see cref="OsResourceAcquisitionClassifier"/> が判定するので、ここに挙げない。FileSystemInfo だけが宣言する
+/// メソッド(CreateAsSymbolicLink、ResolveLinkTarget)は FileSystemInfo の集合で判定する
+/// </remarks>
 internal static class FileSystemStreamEffectClassifier
 {
     /// <summary>ファイルシステムを操作する File メソッド名集合</summary>
     private static readonly ImmutableHashSet<string> FileMethods = ImmutableHashSet.Create(
         StringComparer.Ordinal, "AppendAllLines", "AppendAllLinesAsync", "AppendAllText",
-        "AppendAllTextAsync", "Copy", "Create", "CreateSymbolicLink", "Decrypt", "Delete",
-        "Encrypt", "Exists", "GetAttributes", "GetCreationTime", "GetCreationTimeUtc",
-        "GetLastAccessTime", "GetLastAccessTimeUtc", "GetLastWriteTime", "GetLastWriteTimeUtc",
-        "GetUnixFileMode", "Move", "Open", "OpenHandle", "OpenRead", "OpenText", "OpenWrite",
-        "ReadAllBytes", "ReadAllBytesAsync", "ReadAllLines", "ReadAllLinesAsync", "ReadAllText",
-        "ReadAllTextAsync", "ReadLines", "Replace", "ResolveLinkTarget", "SetAttributes",
+        "AppendAllTextAsync", "Copy", "CreateSymbolicLink", "Decrypt", "Delete", "Encrypt",
+        "Exists", "GetAttributes", "GetCreationTime", "GetCreationTimeUtc", "GetLastAccessTime",
+        "GetLastAccessTimeUtc", "GetLastWriteTime", "GetLastWriteTimeUtc", "GetUnixFileMode",
+        "Move", "ReadAllBytes", "ReadAllBytesAsync", "ReadAllLines", "ReadAllLinesAsync",
+        "ReadAllText", "ReadAllTextAsync", "ReadLines", "Replace", "ResolveLinkTarget", "SetAttributes",
         "SetCreationTime", "SetCreationTimeUtc", "SetLastAccessTime", "SetLastAccessTimeUtc",
         "SetLastWriteTime", "SetLastWriteTimeUtc", "SetUnixFileMode", "WriteAllBytes",
         "WriteAllBytesAsync", "WriteAllLines", "WriteAllLinesAsync", "WriteAllText",
@@ -34,15 +38,13 @@ internal static class FileSystemStreamEffectClassifier
 
     /// <summary>ファイル情報から入出力へ到達するメソッド名集合</summary>
     private static readonly ImmutableHashSet<string> FileInfoMethods = ImmutableHashSet.Create(
-        StringComparer.Ordinal, "AppendText", "CopyTo", "Create", "CreateAsSymbolicLink",
-        "CreateText", "Decrypt", "Delete", "Encrypt", "MoveTo", "Open", "OpenRead", "OpenText",
-        "OpenWrite", "Replace", "ResolveLinkTarget");
+        StringComparer.Ordinal, "CopyTo", "Decrypt", "Delete", "Encrypt", "MoveTo", "Replace");
 
     /// <summary>ディレクトリ情報から入出力へ到達するメソッド名集合</summary>
     private static readonly ImmutableHashSet<string> DirectoryInfoMethods = ImmutableHashSet.Create(
-        StringComparer.Ordinal, "Create", "CreateAsSymbolicLink", "CreateSubdirectory", "Delete",
-        "EnumerateDirectories", "EnumerateFiles", "EnumerateFileSystemInfos", "GetDirectories",
-        "GetFiles", "GetFileSystemInfos", "MoveTo", "ResolveLinkTarget");
+        StringComparer.Ordinal, "Create", "CreateSubdirectory", "Delete", "EnumerateDirectories",
+        "EnumerateFiles", "EnumerateFileSystemInfos", "GetDirectories", "GetFiles",
+        "GetFileSystemInfos", "MoveTo");
 
     /// <summary>ファイルシステム要素を変更する共通メソッド名集合</summary>
     private static readonly ImmutableHashSet<string> FileSystemInfoMethods = ImmutableHashSet.Create(
