@@ -11,16 +11,18 @@ internal static class MetadataCalleeAllowance
     internal static bool IsAllowed(
         MetadataCallee callee,
         MetadataCalleeScan scan,
-        MetadataCalleeLedger ledger)
+        MetadataCalleeLedger ledger
+    )
     {
         var type = callee.DeclaringType;
         if (scan.ScanSetAssemblies.Contains(type.Assembly))
             return false;
 
-        return ledger.Namespaces.Contains(type.Namespace) ||
-               ledger.UniformTypes.Contains(type.Canonical) ||
-               (ledger.MixedTypes.Contains(type.Canonical) &&
-                ledger.MixedTypeMembers.Contains(
-                    $"{type.Canonical}::{callee.Member}"));
+        return ledger.Namespaces.Contains(type.Namespace)
+            || ledger.UniformTypes.Contains(type.Canonical)
+            || (
+                ledger.MixedTypes.Contains(type.Canonical)
+                && ledger.MixedTypeMembers.Contains($"{type.Canonical}::{callee.Member}")
+            );
     }
 }

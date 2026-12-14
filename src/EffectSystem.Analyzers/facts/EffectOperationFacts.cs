@@ -13,50 +13,51 @@ using static EffectSystem.Analyzers.Facts.CapabilityMaterialFacts;
 using static EffectSystem.Analyzers.Facts.EffectDelegateFacts;
 using static EffectSystem.Analyzers.Facts.EffectOperationFacts;
 using static EffectSystem.Analyzers.Facts.EffectTypeFacts;
-using static EffectSystem.Analyzers.Facts.MethodBodyIndex;
 using static EffectSystem.Analyzers.Facts.LocalValueFlow.LocalValueFlowFacts;
+using static EffectSystem.Analyzers.Facts.MethodBodyIndex;
 using static EffectSystem.Analyzers.Facts.RequirementType.RequirementTypeFacts;
 using static EffectSystem.Analyzers.Facts.StorageMutability.StorageMutabilityFacts;
 
 namespace EffectSystem.Analyzers.Facts;
+
 /// <summary>Effect 合成操作の構造判定</summary>
 internal static class EffectOperationFacts
 {
-
     /// <summary>要求能力を隠せる Effect 生成呼出しの識別</summary>
     /// <param name="invocation">検査する呼出し</param>
     /// <returns>要求能力迂回の起点になり得るなら true</returns>
     internal static bool CreatesRequirementBypassCandidate(IInvocationOperation invocation) =>
-        IsNoRequirementsEffect(invocation.Type) ||
-        IsEffectAccessInvocation(invocation);
+        IsNoRequirementsEffect(invocation.Type) || IsEffectAccessInvocation(invocation);
 
     /// <summary>要求能力値を callback に渡す Access 呼出しの識別</summary>
     /// <param name="invocation">検査する呼出し</param>
     /// <returns>EffectContext の Access 呼出しなら true</returns>
     internal static bool IsEffectAccessInvocation(IInvocationOperation invocation) =>
-        !invocation.TargetMethod.IsStatic &&
-        invocation.TargetMethod.Name == "Access" &&
-        IsEffectContextType(invocation.TargetMethod.ContainingType);
+        !invocation.TargetMethod.IsStatic
+        && invocation.TargetMethod.Name == "Access"
+        && IsEffectContextType(invocation.TargetMethod.ContainingType);
 
     /// <summary>要求型を伝播する Effect 合成呼出しの識別</summary>
     /// <param name="invocation">検査する呼出し</param>
     /// <returns>Effect の合成関数呼出しなら true</returns>
     internal static bool IsEffectCompositionInvocation(IInvocationOperation invocation) =>
-        (invocation.TargetMethod.Name == "Bind" || invocation.TargetMethod.Name == "SelectMany") &&
-        IsEffectType(invocation.Instance?.Type);
+        (invocation.TargetMethod.Name == "Bind" || invocation.TargetMethod.Name == "SelectMany")
+        && IsEffectType(invocation.Instance?.Type);
 
     /// <summary>Effect 合成の bind 引数位置の識別</summary>
     /// <param name="callback">引数位置を調べる callback operation</param>
     /// <param name="invocation">callback を受け取る呼出し</param>
     /// <returns>bind callback の引数位置なら true</returns>
-    internal static bool IsEffectBindCallback(
-        IOperation callback,
-        IInvocationOperation invocation)
+    internal static bool IsEffectBindCallback(IOperation callback, IInvocationOperation invocation)
     {
         if (!IsEffectCompositionInvocation(invocation))
             return false;
 
-        for (IOperation? operation = callback.Parent; operation is not null && !ReferenceEquals(operation, invocation); operation = operation.Parent)
+        for (
+            IOperation? operation = callback.Parent;
+            operation is not null && !ReferenceEquals(operation, invocation);
+            operation = operation.Parent
+        )
         {
             if (operation is IArgumentOperation argument)
                 return argument.Parameter?.Name == "bind";
@@ -71,10 +72,12 @@ internal static class EffectOperationFacts
     internal static IInvocationOperation? AssociatedInvocation(IOperation child)
     {
         IOperation? operation = child.Parent;
-        while (operation is IDelegateCreationOperation ||
-               operation is IConversionOperation ||
-               operation is IArgumentOperation ||
-               operation is IParenthesizedOperation)
+        while (
+            operation is IDelegateCreationOperation
+            || operation is IConversionOperation
+            || operation is IArgumentOperation
+            || operation is IParenthesizedOperation
+        )
         {
             operation = operation.Parent;
         }
@@ -89,9 +92,11 @@ internal static class EffectOperationFacts
     {
         for (var current = operation.Parent; current is not null; current = current.Parent)
         {
-            if (current is IAnonymousFunctionOperation function &&
-                AssociatedInvocation(function) is { } invocation &&
-                CreatesRequirementBypassCandidate(invocation))
+            if (
+                current is IAnonymousFunctionOperation function
+                && AssociatedInvocation(function) is { } invocation
+                && CreatesRequirementBypassCandidate(invocation)
+            )
             {
                 return true;
             }
@@ -110,5 +115,4 @@ internal static class EffectOperationFacts
 
         return operation;
     }
-
 }

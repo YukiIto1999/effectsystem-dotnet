@@ -14,44 +14,71 @@ public sealed class PurePolicyProviderConformanceTests
     [Test]
     public async Task Declaration_violations_inventory_concrete_comparer_providers()
     {
-        using var probe = new PurePolicySourceProbe(
-            Assembly,
-            PurePolicyProviderProbeSources.Seams);
+        using var probe = new PurePolicySourceProbe(Assembly, PurePolicyProviderProbeSources.Seams);
 
         var violations = PurePolicyConformance.DeclarationViolations(
             probe.Scan,
-            new Dictionary<string, string>(StringComparer.Ordinal));
+            new Dictionary<string, string>(StringComparer.Ordinal)
+        );
 
-        await Assert.That(violations.Count(violation =>
-            violation.Contains("台帳外", StringComparison.Ordinal))).IsEqualTo(2);
-        await Assert.That(violations.Any(violation =>
-            violation.Contains("::current", StringComparison.Ordinal))).IsTrue();
-        await Assert.That(violations.Any(violation =>
-            violation.Contains(
-                "Probe.Domain::OrdinalComparer",
-                StringComparison.Ordinal))).IsTrue();
+        await Assert
+            .That(
+                violations.Count(violation =>
+                    violation.Contains("台帳外", StringComparison.Ordinal)
+                )
+            )
+            .IsEqualTo(2);
+        await Assert
+            .That(
+                violations.Any(violation =>
+                    violation.Contains("::current", StringComparison.Ordinal)
+                )
+            )
+            .IsTrue();
+        await Assert
+            .That(
+                violations.Any(violation =>
+                    violation.Contains("Probe.Domain::OrdinalComparer", StringComparison.Ordinal)
+                )
+            )
+            .IsTrue();
     }
 
     /// <summary>BCL factory と純粋核外 constructor を利用面台帳へ載せること</summary>
     [Test]
     public async Task Use_site_violations_inventory_concrete_comparer_providers()
     {
-        using var probe = new PurePolicySourceProbe(
-            Assembly,
-            PurePolicyProviderProbeSources.Seams);
+        using var probe = new PurePolicySourceProbe(Assembly, PurePolicyProviderProbeSources.Seams);
 
         var violations = PurePolicyConformance.UseSiteViolations(
             probe.Scan,
-            new Dictionary<string, string>(StringComparer.Ordinal));
+            new Dictionary<string, string>(StringComparer.Ordinal)
+        );
 
-        await Assert.That(violations.Count(violation =>
-            violation.Contains("台帳外", StringComparison.Ordinal))).IsEqualTo(2);
-        await Assert.That(violations.Any(violation =>
-            violation.Contains("::Default", StringComparison.Ordinal))).IsTrue();
-        await Assert.That(violations.Any(violation =>
-            violation.Contains(
-                "Probe.Infrastructure::CurrentCultureComparer",
-                StringComparison.Ordinal))).IsTrue();
+        await Assert
+            .That(
+                violations.Count(violation =>
+                    violation.Contains("台帳外", StringComparison.Ordinal)
+                )
+            )
+            .IsEqualTo(2);
+        await Assert
+            .That(
+                violations.Any(violation =>
+                    violation.Contains("::Default", StringComparison.Ordinal)
+                )
+            )
+            .IsTrue();
+        await Assert
+            .That(
+                violations.Any(violation =>
+                    violation.Contains(
+                        "Probe.Infrastructure::CurrentCultureComparer",
+                        StringComparison.Ordinal
+                    )
+                )
+            )
+            .IsTrue();
     }
 
     /// <summary>comparable 値を comparer provider として数えないこと</summary>
@@ -60,14 +87,20 @@ public sealed class PurePolicyProviderConformanceTests
     {
         using var probe = new PurePolicySourceProbe(
             Assembly,
-            PurePolicyProviderProbeSources.ValuesOnly);
+            PurePolicyProviderProbeSources.ValuesOnly
+        );
 
-        var violations = PurePolicyConformance.DeclarationViolations(
+        var violations = PurePolicyConformance
+            .DeclarationViolations(
                 probe.Scan,
-                new Dictionary<string, string>(StringComparer.Ordinal))
-            .Concat(PurePolicyConformance.UseSiteViolations(
-                probe.Scan,
-                new Dictionary<string, string>(StringComparer.Ordinal)));
+                new Dictionary<string, string>(StringComparer.Ordinal)
+            )
+            .Concat(
+                PurePolicyConformance.UseSiteViolations(
+                    probe.Scan,
+                    new Dictionary<string, string>(StringComparer.Ordinal)
+                )
+            );
 
         await Assert.That(violations).IsEmpty();
     }
@@ -76,16 +109,19 @@ public sealed class PurePolicyProviderConformanceTests
     [Test]
     public async Task Source_violations_reject_framework_comparer_spoofing()
     {
-        using var probe = new PurePolicySourceProbe(
-            Assembly,
-            PurePolicyProviderProbeSources.Spoof);
+        using var probe = new PurePolicySourceProbe(Assembly, PurePolicyProviderProbeSources.Spoof);
 
-        var violations = PurePolicyConformance.DeclarationViolations(
+        var violations = PurePolicyConformance
+            .DeclarationViolations(
                 probe.Scan,
-                new Dictionary<string, string>(StringComparer.Ordinal))
-            .Concat(PurePolicyConformance.UseSiteViolations(
-                probe.Scan,
-                new Dictionary<string, string>(StringComparer.Ordinal)));
+                new Dictionary<string, string>(StringComparer.Ordinal)
+            )
+            .Concat(
+                PurePolicyConformance.UseSiteViolations(
+                    probe.Scan,
+                    new Dictionary<string, string>(StringComparer.Ordinal)
+                )
+            );
 
         await Assert.That(violations).IsEmpty();
     }

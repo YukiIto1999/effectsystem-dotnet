@@ -4,8 +4,7 @@ namespace EffectSystem.Testing.Tests.Unsafe.CorePrimitives;
 internal static class UnsafeTerminationProbeSources
 {
     /// <summary>unsafe context の発火 source</summary>
-    internal const string UnsafeContexts =
-        """
+    internal const string UnsafeContexts = """
         namespace Probe.Application;
 
         internal static unsafe class UnsafeModifierProbe
@@ -26,8 +25,7 @@ internal static class UnsafeTerminationProbeSources
         """;
 
     /// <summary>unsafe 基本終端の発火 source</summary>
-    internal const string UnsafeAsDllImportFunctionPointers =
-        """
+    internal const string UnsafeAsDllImportFunctionPointers = """
         using System;
         using System.Runtime.CompilerServices;
         using System.Runtime.InteropServices;
@@ -50,8 +48,7 @@ internal static class UnsafeTerminationProbeSources
         """;
 
     /// <summary>native 低水準終端の発火 source</summary>
-    internal const string TypedReferenceLibraryImportCalliMarshal =
-        """
+    internal const string TypedReferenceLibraryImportCalliMarshal = """
         using System;
         using System.Reflection.Emit;
         using System.Runtime.InteropServices;

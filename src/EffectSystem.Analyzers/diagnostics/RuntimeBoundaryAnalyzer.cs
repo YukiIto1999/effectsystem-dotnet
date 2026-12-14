@@ -22,7 +22,8 @@ public sealed class RuntimeBoundaryAnalyzer : DiagnosticAnalyzer
         messageFormat: "EffectRuntime.Run と Effect.Run は composition の境界に限る。domain と application と infrastructure では実行しない。",
         category: "Effect",
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>このアナライザーが報告する EFFSYS002 の診断情報の取得</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
@@ -43,16 +44,23 @@ public sealed class RuntimeBoundaryAnalyzer : DiagnosticAnalyzer
     {
         var invocation = (IInvocationOperation)context.Operation;
         var method = invocation.TargetMethod;
-        if (method.Name != "Run" ||
-            (!method.ContainingType.OriginalDefinition.ToDisplayString()
-                 .StartsWith(EffectRuntimeMetadataPrefix, StringComparison.Ordinal) &&
-             !EffectTypeFacts.IsDirectEffectRun(method)))
+        if (
+            method.Name != "Run"
+            || (
+                !method
+                    .ContainingType.OriginalDefinition.ToDisplayString()
+                    .StartsWith(EffectRuntimeMetadataPrefix, StringComparison.Ordinal)
+                && !EffectTypeFacts.IsDirectEffectRun(method)
+            )
+        )
         {
             return;
         }
 
-        if (AnalyzerScope.IsLibsLayer(AnalyzerScope.NamespaceOf(context)) &&
-            !AnalyzerScope.IsEffectSystemDefinitionSymbol(context.ContainingSymbol))
+        if (
+            AnalyzerScope.IsLibsLayer(AnalyzerScope.NamespaceOf(context))
+            && !AnalyzerScope.IsEffectSystemDefinitionSymbol(context.ContainingSymbol)
+        )
         {
             context.ReportDiagnostic(Diagnostic.Create(Rule, invocation.Syntax.GetLocation()));
         }

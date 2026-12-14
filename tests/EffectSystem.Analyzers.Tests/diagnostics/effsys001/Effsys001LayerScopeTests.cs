@@ -16,7 +16,8 @@ public sealed class Effsys001LayerScopeTests
     [Test]
     public async Task Effsys001_does_not_detect_pure_apis_or_primitive_effects_in_adapters()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain
             {
                 internal static class PureValues
@@ -57,7 +58,8 @@ public sealed class Effsys001LayerScopeTests
                         socket.Send(buffer);
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics);
     }

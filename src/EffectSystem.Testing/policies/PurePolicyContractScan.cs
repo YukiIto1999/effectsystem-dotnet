@@ -7,4 +7,5 @@ namespace EffectSystem.Testing.Policies;
 internal sealed record PurePolicyContractScan(
     IReadOnlyList<PurePolicyContract> Contracts,
     IReadOnlySet<string> KnownTypeKeys,
-    IReadOnlyList<string> Violations);
+    IReadOnlyList<string> Violations
+);

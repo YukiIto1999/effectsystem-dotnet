@@ -16,7 +16,8 @@ public sealed class Effsys004InstanceMethodTests
     [Test]
     public async Task Effsys004_scans_instance_method_bodies_for_captured_ports()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -51,21 +52,20 @@ public sealed class Effsys004InstanceMethodTests
 
                 private int Pure() => 42;
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS004");
-        var source = await DiagnosticSourceAsync(
-            diagnostics[0],
-            CancellationToken.None);
-        await Assert.That(source)
-            .IsEqualTo("_port");
+        var source = await DiagnosticSourceAsync(diagnostics[0], CancellationToken.None);
+        await Assert.That(source).IsEqualTo("_port");
     }
 
     /// <summary>delegate local 経由の instance method 捕捉追跡</summary>
     [Test]
     public async Task Effsys004_scans_instance_method_bodies_reached_through_delegate_locals()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -89,7 +89,8 @@ public sealed class Effsys004InstanceMethodTests
 
                 private int Read() => _port.ReadValue();
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS004");
     }

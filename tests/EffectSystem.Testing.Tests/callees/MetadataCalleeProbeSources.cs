@@ -3,8 +3,7 @@ namespace EffectSystem.Testing.Tests.Callees;
 /// <summary>C# lowering の metadata surface を固定する probe source</summary>
 internal static class MetadataCalleeProbeSources
 {
-    internal const string UnlistedMetadata =
-        """
+    internal const string UnlistedMetadata = """
         using System;
 
         namespace Probe.Application;
@@ -26,8 +25,7 @@ internal static class MetadataCalleeProbeSources
         }
         """;
 
-    internal const string StaticEvent =
-        """
+    internal const string StaticEvent = """
         using System;
 
         namespace Probe.Application
@@ -60,8 +58,7 @@ internal static class MetadataCalleeProbeSources
         }
         """;
 
-    internal const string Foreach =
-        """
+    internal const string Foreach = """
         namespace Probe.Application;
 
         internal static class ForeachEnumerableProbe
@@ -76,8 +73,7 @@ internal static class MetadataCalleeProbeSources
         }
         """;
 
-    internal const string Using =
-        """
+    internal const string Using = """
         namespace Probe.Application;
 
         internal static class UsingDisposeProbe
@@ -89,8 +85,7 @@ internal static class MetadataCalleeProbeSources
         }
         """;
 
-    internal const string Await =
-        """
+    internal const string Await = """
         using System.Threading.Tasks;
 
         namespace Probe.Application;
@@ -101,8 +96,7 @@ internal static class MetadataCalleeProbeSources
         }
         """;
 
-    internal const string Deconstruct =
-        """
+    internal const string Deconstruct = """
         namespace Probe.Application;
 
         internal static class DeconstructionProbe
@@ -115,8 +109,7 @@ internal static class MetadataCalleeProbeSources
         }
         """;
 
-    internal const string CollectionExpression =
-        """
+    internal const string CollectionExpression = """
         namespace Probe.Application;
 
         internal static class CollectionExpressionProbe
@@ -125,8 +118,7 @@ internal static class MetadataCalleeProbeSources
         }
         """;
 
-    internal const string Lock =
-        """
+    internal const string Lock = """
         namespace Probe.Application;
 
         internal static class LockProbe
@@ -141,8 +133,7 @@ internal static class MetadataCalleeProbeSources
         }
         """;
 
-    internal const string MixedTypeMembers =
-        """
+    internal const string MixedTypeMembers = """
         using System;
 
         namespace Probe.Application;
@@ -157,8 +148,7 @@ internal static class MetadataCalleeProbeSources
         }
         """;
 
-    internal const string WalkedRegionSkip =
-        """
+    internal const string WalkedRegionSkip = """
         namespace Probe.Application
         {
             internal static class PureCaller
@@ -176,8 +166,7 @@ internal static class MetadataCalleeProbeSources
         }
         """;
 
-    internal const string AdditionalWalkedNamespace =
-        """
+    internal const string AdditionalWalkedNamespace = """
         namespace Probe.Application
         {
             internal static class PureCaller

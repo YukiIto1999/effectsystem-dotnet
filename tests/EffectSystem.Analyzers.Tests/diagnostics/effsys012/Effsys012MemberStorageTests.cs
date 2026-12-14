@@ -55,19 +55,18 @@ public sealed class Effsys012MemberStorageTests
 
             internal sealed record Snapshot(string Name);
             internal sealed record MutableSnapshot(HashSet<int> Values);
-            """);
+            """
+        );
 
         var names = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS012")
-            .Select(diagnostic => diagnostic.Location.SourceTree!.GetText()
-                .ToString(diagnostic.Location.SourceSpan))
+            .Select(diagnostic =>
+                diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
+            )
             .Order()
             .ToArray();
-        await Assert.That(names).IsEquivalentTo([
-            "Changed",
-            "CustomChanged",
-            "Writable",
-            "WritableStatic",
-        ]);
+        await Assert
+            .That(names)
+            .IsEquivalentTo(["Changed", "CustomChanged", "Writable", "WritableStatic"]);
     }
 }

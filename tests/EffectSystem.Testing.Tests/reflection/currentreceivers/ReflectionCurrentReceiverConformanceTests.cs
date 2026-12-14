@@ -18,7 +18,8 @@ public sealed class ReflectionTerminationConformanceTests
         using var probe = new TerminationProbe(source, "CurrentReceiverFamily.cs");
 
         var violations = ReflectionTerminationConformance.Violations(probe.Scan);
-        var actualCounts = TerminationProbe.Primitives(violations)
+        var actualCounts = TerminationProbe
+            .Primitives(violations)
             .GroupBy(api => api, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
 

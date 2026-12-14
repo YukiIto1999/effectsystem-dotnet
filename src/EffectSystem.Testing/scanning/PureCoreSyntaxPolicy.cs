@@ -15,15 +15,16 @@ internal static class PureCoreSyntaxPolicy
         SemanticModel model,
         SyntaxToken token,
         SyntaxNode root,
-        PureCoreSourceScan scan)
+        PureCoreSourceScan scan
+    )
     {
         var parent = token.Parent ?? root;
         var declaredSymbol = model.GetDeclaredSymbol(parent);
         return declaredSymbol is not null
             ? PureCoreNamespacePolicy.Includes(
-                declaredSymbol.ContainingNamespace?.ToDisplayString() ??
-                    string.Empty,
-                scan.AdditionalPureNamespaces)
+                declaredSymbol.ContainingNamespace?.ToDisplayString() ?? string.Empty,
+                scan.AdditionalPureNamespaces
+            )
             : Includes(model, parent, scan);
     }
 
@@ -32,12 +33,10 @@ internal static class PureCoreSyntaxPolicy
     /// <param name="node">判定する構文 node</param>
     /// <param name="scan">追加 namespace を保持する走査指定</param>
     /// <returns>純粋核 namespace 内なら true</returns>
-    internal static bool Includes(
-        SemanticModel model,
-        SyntaxNode node,
-        PureCoreSourceScan scan) =>
+    internal static bool Includes(SemanticModel model, SyntaxNode node, PureCoreSourceScan scan) =>
         PureCoreNamespacePolicy.Includes(
-            model.GetEnclosingSymbol(node.SpanStart)?
-                .ContainingNamespace?.ToDisplayString() ?? string.Empty,
-            scan.AdditionalPureNamespaces);
+            model.GetEnclosingSymbol(node.SpanStart)?.ContainingNamespace?.ToDisplayString()
+                ?? string.Empty,
+            scan.AdditionalPureNamespaces
+        );
 }

@@ -48,22 +48,26 @@ public sealed class Effsys013InvocationTests
                     }
                 }
             }
-            """);
+            """
+        );
 
         var invocations = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS013")
-            .Select(diagnostic => diagnostic.Location.SourceTree!.GetText()
-                .ToString(diagnostic.Location.SourceSpan))
+            .Select(diagnostic =>
+                diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
+            )
             .Order()
             .ToArray();
-        await Assert.That(invocations).IsEquivalentTo([
-            "action()",
-            "command.Run()",
-            "task(1)",
-            "taskValue()",
-            "valueTask()",
-            "valueTaskValue()",
-        ]);
+        await Assert
+            .That(invocations)
+            .IsEquivalentTo([
+                "action()",
+                "command.Run()",
+                "task(1)",
+                "taskValue()",
+                "valueTask()",
+                "valueTaskValue()",
+            ]);
     }
 
     /// <summary>effect-shaped 以外の delegate 呼出しに対する EFFSYS013 非発火</summary>
@@ -88,8 +92,11 @@ public sealed class Effsys013InvocationTests
                     _ = effect(1);
                 }
             }
-            """);
+            """
+        );
 
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS013")).IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS013"))
+            .IsEqualTo(0);
     }
 }

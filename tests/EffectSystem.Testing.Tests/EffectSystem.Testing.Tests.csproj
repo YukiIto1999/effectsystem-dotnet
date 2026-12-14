@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>EffectSystem.Testing.Tests</AssemblyName>
@@ -21,5 +20,4 @@
     <!-- EffectSystem.Testing と同じ版 -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.9.0" />
   </ItemGroup>
-
 </Project>

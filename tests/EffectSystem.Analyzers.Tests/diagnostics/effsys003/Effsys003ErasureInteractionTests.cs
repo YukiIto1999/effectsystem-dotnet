@@ -16,7 +16,8 @@ public sealed class Effsys003ErasureInteractionTests
     [Test]
     public async Task Effsys003_ignores_unused_laundering_while_effsys009_prohibits_the_cast()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -50,7 +51,8 @@ public sealed class Effsys003ErasureInteractionTests
                         return Clock.Now<TRequirements>();
                     });
             }
-            """);
+            """
+        );
 
         await AssertCounts(diagnostics, ("EFFSYS009", 2));
     }
@@ -59,7 +61,8 @@ public sealed class Effsys003ErasureInteractionTests
     [Test]
     public async Task Effsys003_allows_type_safe_paths_while_effsys009_rejects_dynamic_effect_recovery()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -116,7 +119,8 @@ public sealed class Effsys003ErasureInteractionTests
                         new EffectContext<NoRequirements, string>().Sync<int>(
                             () => ((dynamic)requirements).ToString().Length));
             }
-            """);
+            """
+        );
 
         await AssertCounts(diagnostics, ("EFFSYS009", 1));
     }

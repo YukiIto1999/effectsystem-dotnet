@@ -18,7 +18,8 @@ public sealed class EffectTypeErasureAnalyzer : DiagnosticAnalyzer
         messageFormat: "早期警告: Effect を別の実行時型へ型消去せず、実行時型から Effect へ復元しない。要求能力を型 R に保持する。",
         category: "Effect.EarlyWarning",
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>このアナライザーが報告する EFFSYS009 の診断情報の取得</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
@@ -38,9 +39,11 @@ public sealed class EffectTypeErasureAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeConversion(OperationAnalysisContext context)
     {
         var conversion = (IConversionOperation)context.Operation;
-        if (!conversion.Conversion.Exists ||
-            (conversion.IsImplicit && !conversion.Conversion.IsImplicit) ||
-            !AnalyzerScope.IsPureCore(AnalyzerScope.NamespaceOf(context)))
+        if (
+            !conversion.Conversion.Exists
+            || (conversion.IsImplicit && !conversion.Conversion.IsImplicit)
+            || !AnalyzerScope.IsPureCore(AnalyzerScope.NamespaceOf(context))
+        )
         {
             return;
         }

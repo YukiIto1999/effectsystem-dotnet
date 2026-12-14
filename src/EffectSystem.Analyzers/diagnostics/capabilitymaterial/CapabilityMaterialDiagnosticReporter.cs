@@ -16,7 +16,8 @@ internal sealed class CapabilityMaterialDiagnosticReporter(
     DiagnosticDescriptor rule,
     ConcurrentQueue<CapabilityMaterialCandidate> candidates,
     EffectDerivedCallbackIndex callbacks,
-    InterfaceContractClassifier classifier)
+    InterfaceContractClassifier classifier
+)
 {
     /// <summary>許可されていない宣言の抽出と診断の報告</summary>
     /// <param name="context">compilation 終了時の解析文脈</param>
@@ -24,32 +25,38 @@ internal sealed class CapabilityMaterialDiagnosticReporter(
     {
         foreach (var candidate in candidates)
         {
-            if (IsCapabilityContract(candidate.Type, classifier) &&
-                candidate.Symbol is IParameterSymbol parameter &&
-                callbacks.IsEffectDerivedParameter(parameter))
+            if (
+                IsCapabilityContract(candidate.Type, classifier)
+                && candidate.Symbol is IParameterSymbol parameter
+                && callbacks.IsEffectDerivedParameter(parameter)
+            )
             {
                 continue;
             }
 
-            if (IsCapabilityContract(candidate.Type, classifier) &&
-                candidate.Symbol is ILocalSymbol &&
-                candidate.Initializer is { } initializer &&
-                callbacks.IsEffectDerivedValue(
+            if (
+                IsCapabilityContract(candidate.Type, classifier)
+                && candidate.Symbol is ILocalSymbol
+                && candidate.Initializer is { } initializer
+                && callbacks.IsEffectDerivedValue(
                     initializer,
                     candidate.Type,
                     candidate.RequireCompatibleSource,
-                    new HashSet<ILocalSymbol>(
-                        SymbolEqualityComparer.Default)))
+                    new HashSet<ILocalSymbol>(SymbolEqualityComparer.Default)
+                )
+            )
             {
                 continue;
             }
 
-            context.ReportDiagnostic(Diagnostic.Create(
-                rule,
-                candidate.Location,
-                candidate.Type.ToDisplayString(
-                    SymbolDisplayFormat.MinimallyQualifiedFormat),
-                candidate.DeclarationKind));
+            context.ReportDiagnostic(
+                Diagnostic.Create(
+                    rule,
+                    candidate.Location,
+                    candidate.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
+                    candidate.DeclarationKind
+                )
+            );
         }
     }
 }

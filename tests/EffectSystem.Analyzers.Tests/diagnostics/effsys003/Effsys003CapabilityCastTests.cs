@@ -16,7 +16,8 @@ public sealed class Effsys003CapabilityCastTests
     [Test]
     public async Task Effsys003_reports_unused_access_narrowing_at_each_capability_cast()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -71,74 +72,74 @@ public sealed class Effsys003CapabilityCastTests
                         return requirements.Clock.Now();
                     });
             }
-            """);
+            """
+        );
 
         await AssertCounts(diagnostics, ("EFFSYS003", 3), ("EFFSYS009", 2));
     }
 
-    private const string CapabilityCastAnchorProbeSource =
-        """
-            using EffectSystem.Domain;
+    private const string CapabilityCastAnchorProbeSource = """
+        using EffectSystem.Domain;
 
-            namespace Probe.Application;
+        namespace Probe.Application;
 
-            internal interface IRequireClock : IEffectRequirements
+        internal interface IRequireClock : IEffectRequirements
+        {
+            object Hidden => new object();
+        }
+
+        internal interface IRequireIdMint : IEffectRequirements;
+
+        internal interface IRequireBoth : IRequireClock, IRequireIdMint;
+
+        internal class ClockEnvironment : IRequireClock;
+
+        internal sealed class SealedClockEnvironment : IRequireClock;
+
+        internal static class CapabilityCasts
+        {
+            internal static void FromGeneric<TRequirements>(TRequirements requirements)
+                where TRequirements : class, IEffectRequirements
             {
-                object Hidden => new object();
+                _ = (IRequireIdMint)requirements;
+                _ = requirements as IRequireIdMint;
+                _ = requirements is IRequireIdMint;
+                _ = requirements is IRequireIdMint minted;
+                _ = requirements is not IRequireIdMint;
+                _ = (IRequireIdMint)(object)requirements;
             }
 
-            internal interface IRequireIdMint : IEffectRequirements;
+            internal static void FromNestedPattern(IRequireClock requirements) =>
+                _ = requirements is { Hidden: IRequireIdMint };
 
-            internal interface IRequireBoth : IRequireClock, IRequireIdMint;
-
-            internal class ClockEnvironment : IRequireClock;
-
-            internal sealed class SealedClockEnvironment : IRequireClock;
-
-            internal static class CapabilityCasts
+            internal static void FromNoRequirements(NoRequirements requirements)
             {
-                internal static void FromGeneric<TRequirements>(TRequirements requirements)
-                    where TRequirements : class, IEffectRequirements
-                {
-                    _ = (IRequireIdMint)requirements;
-                    _ = requirements as IRequireIdMint;
-                    _ = requirements is IRequireIdMint;
-                    _ = requirements is IRequireIdMint minted;
-                    _ = requirements is not IRequireIdMint;
-                    _ = (IRequireIdMint)(object)requirements;
-                }
-
-                internal static void FromNestedPattern(IRequireClock requirements) =>
-                    _ = requirements is { Hidden: IRequireIdMint };
-
-                internal static void FromNoRequirements(NoRequirements requirements)
-                {
-                    _ = (IRequireIdMint)(object)requirements;
-                    _ = (object)requirements as IRequireIdMint;
-                    _ = (object)requirements is IRequireIdMint;
-                }
-
-                internal static void ThroughSafeOuterCast<TRequirements>(TRequirements requirements)
-                    where TRequirements : IRequireClock =>
-                    _ = (IRequireIdMint)(IRequireBoth)requirements;
-
-                internal static void FromInterface(IRequireClock requirements) =>
-                    _ = (IRequireIdMint)requirements;
-
-                internal static void FromConcreteEnvironment(ClockEnvironment requirements) =>
-                    _ = (IRequireIdMint)requirements;
-
-                internal static void FromRuntimeErasedSealedEnvironment(SealedClockEnvironment requirements) =>
-                    _ = (IRequireIdMint)(object)requirements;
-
-                internal static void AlreadyDeclared<TRequirements>(TRequirements requirements)
-                    where TRequirements : IRequireClock
-                {
-                    _ = (IRequireClock)requirements;
-                    _ = requirements is IRequireClock;
-                }
+                _ = (IRequireIdMint)(object)requirements;
+                _ = (object)requirements as IRequireIdMint;
+                _ = (object)requirements is IRequireIdMint;
             }
-            """;
+
+            internal static void ThroughSafeOuterCast<TRequirements>(TRequirements requirements)
+                where TRequirements : IRequireClock =>
+                _ = (IRequireIdMint)(IRequireBoth)requirements;
+
+            internal static void FromInterface(IRequireClock requirements) =>
+                _ = (IRequireIdMint)requirements;
+
+            internal static void FromConcreteEnvironment(ClockEnvironment requirements) =>
+                _ = (IRequireIdMint)requirements;
+
+            internal static void FromRuntimeErasedSealedEnvironment(SealedClockEnvironment requirements) =>
+                _ = (IRequireIdMint)(object)requirements;
+
+            internal static void AlreadyDeclared<TRequirements>(TRequirements requirements)
+                where TRequirements : IRequireClock
+            {
+                _ = (IRequireClock)requirements;
+                _ = requirements is IRequireClock;
+            }
+        }
+        """;
 
     /// <summary>effect callback 外の能力 cast 式を指す診断位置</summary>
     [Test]
@@ -146,6 +147,8 @@ public sealed class Effsys003CapabilityCastTests
     {
         var diagnostics = await RunAnalyzer(CapabilityCastAnchorProbeSource);
 
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS003")).IsEqualTo(14);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS003"))
+            .IsEqualTo(14);
     }
 }

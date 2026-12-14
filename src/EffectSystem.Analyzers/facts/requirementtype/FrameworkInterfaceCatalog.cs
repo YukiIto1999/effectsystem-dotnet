@@ -10,13 +10,13 @@ namespace EffectSystem.Analyzers.Facts.RequirementType;
 internal sealed record FrameworkInterfaceCatalog(
     ImmutableHashSet<INamedTypeSymbol> DataCarriers,
     ImmutableHashSet<INamedTypeSymbol> PurePolicies,
-    ImmutableHashSet<INamedTypeSymbol> AsynchronousValues)
+    ImmutableHashSet<INamedTypeSymbol> AsynchronousValues
+)
 {
     /// <summary>コンパイルが参照する .NET のシンボルからの一覧の作成</summary>
     /// <param name="compilation">型を解決する compilation</param>
     /// <returns>解決できた型だけを含む一覧</returns>
-    internal static FrameworkInterfaceCatalog Create(
-        Compilation compilation) =>
+    internal static FrameworkInterfaceCatalog Create(Compilation compilation) =>
         new(
             Resolve(
                 compilation,
@@ -40,7 +40,8 @@ internal sealed record FrameworkInterfaceCatalog(
                 "System.Collections.Immutable.IImmutableStack`1",
                 "System.Linq.IGrouping`2",
                 "System.Linq.ILookup`2",
-                "System.Linq.IOrderedEnumerable`1"),
+                "System.Linq.IOrderedEnumerable`1"
+            ),
             Resolve(
                 compilation,
                 "System.Collections.IComparer",
@@ -54,32 +55,34 @@ internal sealed record FrameworkInterfaceCatalog(
                 "System.IFormattable",
                 "System.IFormatProvider",
                 "System.ISpanFormattable",
-                "System.IUtf8SpanFormattable"),
+                "System.IUtf8SpanFormattable"
+            ),
             Resolve(
                 compilation,
                 "System.Threading.Tasks.Task",
                 "System.Threading.Tasks.Task`1",
                 "System.Threading.Tasks.ValueTask",
-                "System.Threading.Tasks.ValueTask`1"));
+                "System.Threading.Tasks.ValueTask`1"
+            )
+        );
 
     /// <summary>正規 symbol 以外では能力側へ閉じる BCL 方針名の識別</summary>
     /// <param name="type">名前を照合する interface</param>
     /// <returns>BCL 純粋方針と同じ metadata 名なら true</returns>
-    internal static bool HasReservedPurePolicyName(
-        INamedTypeSymbol type) =>
-        type.MetadataName is
-            "IComparer" or
-            "IComparer`1" or
-            "IEqualityComparer" or
-            "IEqualityComparer`1" or
-            "IComparable" or
-            "IComparable`1" or
-            "IConvertible" or
-            "IEquatable`1" or
-            "IFormattable" or
-            "IFormatProvider" or
-            "ISpanFormattable" or
-            "IUtf8SpanFormattable";
+    internal static bool HasReservedPurePolicyName(INamedTypeSymbol type) =>
+        type.MetadataName
+            is "IComparer"
+                or "IComparer`1"
+                or "IEqualityComparer"
+                or "IEqualityComparer`1"
+                or "IComparable"
+                or "IComparable`1"
+                or "IConvertible"
+                or "IEquatable`1"
+                or "IFormattable"
+                or "IFormatProvider"
+                or "ISpanFormattable"
+                or "IUtf8SpanFormattable";
 
     /// <summary>metadata 名から一意に解決できた original definition の収集</summary>
     /// <param name="compilation">型を解決する compilation</param>
@@ -87,14 +90,18 @@ internal sealed record FrameworkInterfaceCatalog(
     /// <returns>正規 symbol の集合</returns>
     private static ImmutableHashSet<INamedTypeSymbol> Resolve(
         Compilation compilation,
-        params string[] metadataNames)
+        params string[] metadataNames
+    )
     {
         var symbols = ImmutableHashSet.CreateBuilder<INamedTypeSymbol>(
-            SymbolEqualityComparer.Default);
+            SymbolEqualityComparer.Default
+        );
         foreach (var metadataName in metadataNames)
         {
-            if (compilation.GetTypeByMetadataName(metadataName) is { } type &&
-                !IsOwnedByCompilation(compilation, type))
+            if (
+                compilation.GetTypeByMetadataName(metadataName) is { } type
+                && !IsOwnedByCompilation(compilation, type)
+            )
             {
                 symbols.Add(type.OriginalDefinition);
             }
@@ -104,13 +111,7 @@ internal sealed record FrameworkInterfaceCatalog(
     }
 
     /// <summary>symbol が現在の compilation または source module に属するかの判定</summary>
-    private static bool IsOwnedByCompilation(
-        Compilation compilation,
-        INamedTypeSymbol type) =>
-        SymbolEqualityComparer.Default.Equals(
-            type.ContainingAssembly,
-            compilation.Assembly) ||
-        SymbolEqualityComparer.Default.Equals(
-            type.ContainingModule,
-            compilation.SourceModule);
+    private static bool IsOwnedByCompilation(Compilation compilation, INamedTypeSymbol type) =>
+        SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly)
+        || SymbolEqualityComparer.Default.Equals(type.ContainingModule, compilation.SourceModule);
 }

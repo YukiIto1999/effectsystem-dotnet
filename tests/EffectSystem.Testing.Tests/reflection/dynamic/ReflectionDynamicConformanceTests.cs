@@ -15,10 +15,12 @@ public sealed class ReflectionTerminationConformanceTests
     {
         using var probe = new TerminationProbe(
             ReflectionTerminationProbeSources.DynamicInvocation,
-            "DynamicInvocation.cs");
+            "DynamicInvocation.cs"
+        );
 
         var apis = TerminationProbe.Primitives(
-            ReflectionTerminationConformance.Violations(probe.Scan));
+            ReflectionTerminationConformance.Violations(probe.Scan)
+        );
 
         await Assert.That(apis.Count).IsEqualTo(1);
         await Assert.That(apis[0]).IsEqualTo("CSharp.dynamic invocation");
@@ -30,22 +32,27 @@ public sealed class ReflectionTerminationConformanceTests
     {
         using var probe = new TerminationProbe(
             ReflectionTerminationProbeSources.DynamicOperations,
-            "DynamicOperations.cs");
+            "DynamicOperations.cs"
+        );
 
-        var apis = TerminationProbe.Primitives(
-                ReflectionTerminationConformance.Violations(probe.Scan))
+        var apis = TerminationProbe
+            .Primitives(ReflectionTerminationConformance.Violations(probe.Scan))
             .Order(StringComparer.Ordinal)
             .ToArray();
 
-        await Assert.That(apis.SequenceEqual([
-            "CSharp.dynamic binary operation",
-            "CSharp.dynamic compound assignment",
-            "CSharp.dynamic conversion",
-            "CSharp.dynamic increment or decrement",
-            "CSharp.dynamic indexer access",
-            "CSharp.dynamic member reference",
-            "CSharp.dynamic object creation",
-            "CSharp.dynamic unary operation",
-        ])).IsTrue();
+        await Assert
+            .That(
+                apis.SequenceEqual([
+                    "CSharp.dynamic binary operation",
+                    "CSharp.dynamic compound assignment",
+                    "CSharp.dynamic conversion",
+                    "CSharp.dynamic increment or decrement",
+                    "CSharp.dynamic indexer access",
+                    "CSharp.dynamic member reference",
+                    "CSharp.dynamic object creation",
+                    "CSharp.dynamic unary operation",
+                ])
+            )
+            .IsTrue();
     }
 }

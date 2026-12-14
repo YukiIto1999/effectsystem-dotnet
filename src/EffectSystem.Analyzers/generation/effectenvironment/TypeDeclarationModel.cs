@@ -11,11 +11,11 @@ internal sealed record TypeDeclarationModel(
     string Accessibility,
     string Modifiers,
     string Keyword,
-    string Name)
+    string Name
+)
 {
     /// <summary>生成ソースへ書き込む型宣言ヘッダー</summary>
-    internal string Header =>
-        $"{Accessibility} {Modifiers} {Keyword} {Name}";
+    internal string Header => $"{Accessibility} {Modifiers} {Keyword} {Name}";
 
     /// <summary>コンストラクター宣言に使う型の単純名</summary>
     internal string SimpleName

@@ -12,7 +12,8 @@ public sealed class Effsys004InterfaceContractClassifierTests
     [Test]
     public async Task Effsys004_reports_only_captured_capability_contracts()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Domain;
@@ -42,7 +43,8 @@ public sealed class Effsys004InterfaceContractClassifierTests
                         nestedCarrier.GetHashCode() +
                         port.Read());
             }
-            """);
+            """
+        );
 
         var diagnostics004 = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS004")
@@ -50,13 +52,10 @@ public sealed class Effsys004InterfaceContractClassifierTests
         var sources = new List<string>();
         foreach (var diagnostic in diagnostics004)
         {
-            sources.Add(await DiagnosticSourceAsync(
-                diagnostic,
-                CancellationToken.None));
+            sources.Add(await DiagnosticSourceAsync(diagnostic, CancellationToken.None));
         }
 
         sources.Sort(StringComparer.Ordinal);
-        await Assert.That(string.Join(",", sources)).IsEqualTo(
-            "nestedCarrier,port");
+        await Assert.That(string.Join(",", sources)).IsEqualTo("nestedCarrier,port");
     }
 }

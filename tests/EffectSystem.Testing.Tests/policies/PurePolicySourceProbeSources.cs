@@ -3,8 +3,7 @@ namespace EffectSystem.Testing.Tests.Policies;
 /// <summary>純粋方針の宣言面と use-site 面を持つ probe source</summary>
 internal static class PurePolicySourceProbeSources
 {
-    internal const string PolicySeams =
-        """
+    internal const string PolicySeams = """
         using System.Collections.Generic;
 
         namespace Probe.Domain
@@ -47,15 +46,13 @@ internal static class PurePolicySourceProbeSources
         }
         """;
 
-    internal const string Empty =
-        """
+    internal const string Empty = """
         namespace Probe.Application;
 
         internal static class Empty;
         """;
 
-    internal const string RecursivePolicy =
-        """
+    internal const string RecursivePolicy = """
         namespace Probe.Domain
         {
             internal interface IRecursivePolicy
@@ -74,8 +71,7 @@ internal static class PurePolicySourceProbeSources
         }
         """;
 
-    internal const string OverloadedPolicySurfaces =
-        """
+    internal const string OverloadedPolicySurfaces = """
         namespace Probe.Domain
         {
             internal interface IPolicy
@@ -128,8 +124,7 @@ internal static class PurePolicySourceProbeSources
         }
         """;
 
-    internal const string ConversionPolicySurfaces =
-        """
+    internal const string ConversionPolicySurfaces = """
         namespace Probe.Domain
         {
             internal interface IPolicy

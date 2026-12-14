@@ -15,31 +15,39 @@ public sealed class PurePolicyAssemblyIdentityConformanceTests
     {
         using var first = new PurePolicySourceProbe(
             "Probe.Policy.First",
-            PurePolicySourceProbeSources.PolicySeams);
+            PurePolicySourceProbeSources.PolicySeams
+        );
         using var second = new PurePolicySourceProbe(
             "Probe.Policy.Second",
-            PurePolicySourceProbeSources.PolicySeams);
+            PurePolicySourceProbeSources.PolicySeams
+        );
 
         var firstKeys = DeclarationKeys(first.Scan);
         var secondKeys = DeclarationKeys(second.Scan);
 
-        await Assert.That(firstKeys.All(key =>
-            key.StartsWith("Probe.Policy.First::", StringComparison.Ordinal)))
+        await Assert
+            .That(
+                firstKeys.All(key =>
+                    key.StartsWith("Probe.Policy.First::", StringComparison.Ordinal)
+                )
+            )
             .IsTrue();
-        await Assert.That(secondKeys.All(key =>
-            key.StartsWith("Probe.Policy.Second::", StringComparison.Ordinal)))
+        await Assert
+            .That(
+                secondKeys.All(key =>
+                    key.StartsWith("Probe.Policy.Second::", StringComparison.Ordinal)
+                )
+            )
             .IsTrue();
-        await Assert.That(firstKeys.Intersect(
-            secondKeys,
-            StringComparer.Ordinal)).IsEmpty();
-        await Assert.That(firstKeys.Select(WithoutAssembly)).IsEquivalentTo(
-            secondKeys.Select(WithoutAssembly));
+        await Assert.That(firstKeys.Intersect(secondKeys, StringComparer.Ordinal)).IsEmpty();
+        await Assert
+            .That(firstKeys.Select(WithoutAssembly))
+            .IsEquivalentTo(secondKeys.Select(WithoutAssembly));
     }
 
     private static string[] DeclarationKeys(PureCoreSourceScan scan) =>
-        PurePolicyDeclarationScanner.Scan(
-                PureCoreSourceCompilation.Create(scan),
-                scan)
+        PurePolicyDeclarationScanner
+            .Scan(PureCoreSourceCompilation.Create(scan), scan)
             .Select(fact => fact.Key)
             .ToArray();
 

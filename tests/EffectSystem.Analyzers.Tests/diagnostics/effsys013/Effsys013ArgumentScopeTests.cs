@@ -66,16 +66,31 @@ public sealed class Effsys013ArgumentScopeTests
             }
             """;
 
-        var definitionDiagnostics = await RunAnalyzerWithEffectSystemReference("EffectSystem", definitionSource);
+        var definitionDiagnostics = await RunAnalyzerWithEffectSystemReference(
+            "EffectSystem",
+            definitionSource
+        );
         var testDiagnostics = await RunAnalyzerWithEffectSystemReference("Probe.Tests", testSource);
-        var adapterDiagnostics = await RunAnalyzerWithEffectSystemReference("Probe.Consumer", adapterSource);
+        var adapterDiagnostics = await RunAnalyzerWithEffectSystemReference(
+            "Probe.Consumer",
+            adapterSource
+        );
         var spoofedDiagnostics = await RunAnalyzerWithEffectSystemReference(
             "Probe.Consumer",
-            spoofedDefinitionSource);
+            spoofedDefinitionSource
+        );
 
-        await Assert.That(definitionDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS013")).IsEqualTo(0);
-        await Assert.That(testDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS013")).IsEqualTo(0);
-        await Assert.That(adapterDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS013")).IsEqualTo(0);
-        await Assert.That(spoofedDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS013")).IsEqualTo(1);
+        await Assert
+            .That(definitionDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS013"))
+            .IsEqualTo(0);
+        await Assert
+            .That(testDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS013"))
+            .IsEqualTo(0);
+        await Assert
+            .That(adapterDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS013"))
+            .IsEqualTo(0);
+        await Assert
+            .That(spoofedDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS013"))
+            .IsEqualTo(1);
     }
 }

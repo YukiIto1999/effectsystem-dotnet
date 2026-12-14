@@ -12,8 +12,7 @@ internal sealed class DeclaredLocalCollector : OperationWalker
 
     /// <summary>variable declarator の走査</summary>
     /// <param name="operation">走査する variable declarator</param>
-    public override void VisitVariableDeclarator(
-        IVariableDeclaratorOperation operation)
+    public override void VisitVariableDeclarator(IVariableDeclaratorOperation operation)
     {
         Add(operation.Symbol);
         base.VisitVariableDeclarator(operation);
@@ -32,9 +31,7 @@ internal sealed class DeclaredLocalCollector : OperationWalker
     /// <param name="local">追加する local symbol</param>
     private void Add(ILocalSymbol local)
     {
-        if (!Locals.Any(
-                candidate =>
-                    SymbolEqualityComparer.Default.Equals(candidate, local)))
+        if (!Locals.Any(candidate => SymbolEqualityComparer.Default.Equals(candidate, local)))
         {
             Locals.Add(local);
         }

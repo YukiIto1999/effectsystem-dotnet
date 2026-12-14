@@ -8,8 +8,7 @@ namespace EffectSystem.Analyzers.Tests.Diagnostics.Effsys010;
 /// <summary>構築済み outer に属する入れ子方針 contract の分類診断</summary>
 public sealed class Effsys010NestedConstructedPolicyTests
 {
-    private const string ProbeSource =
-        """
+    private const string ProbeSource = """
         namespace Probe.Domain;
 
         internal interface IPort
@@ -67,24 +66,23 @@ public sealed class Effsys010NestedConstructedPolicyTests
         var diagnostics = await RunAnalyzer(ProbeSource);
 
         var sources = new List<string>();
-        foreach (var diagnostic in diagnostics.Where(
-            candidate => candidate.Id == "EFFSYS010"))
+        foreach (var diagnostic in diagnostics.Where(candidate => candidate.Id == "EFFSYS010"))
         {
-            sources.Add(await DiagnosticSourceAsync(
-                diagnostic,
-                CancellationToken.None));
+            sources.Add(await DiagnosticSourceAsync(diagnostic, CancellationToken.None));
         }
 
         sources.Sort(StringComparer.Ordinal);
-        await Assert.That(string.Join(",", sources)).IsEqualTo(
-            "containingCapability,nestedConstraint,substitutedMember");
+        await Assert
+            .That(string.Join(",", sources))
+            .IsEqualTo("containingCapability,nestedConstraint,substitutedMember");
     }
 
     /// <summary>member 型の constructed outer に隠れた能力の報告</summary>
     [Test]
     public async Task Effsys010_checks_constructed_containing_types_in_policy_members()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain;
 
             internal interface IPort
@@ -108,22 +106,24 @@ public sealed class Effsys010NestedConstructedPolicyTests
                 {
                 }
             }
-            """);
+            """
+        );
 
         var diagnostics010 = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS010")
             .ToArray();
         await Assert.That(diagnostics010.Length).IsEqualTo(1);
-        await Assert.That(await DiagnosticSourceAsync(
-            diagnostics010[0],
-            CancellationToken.None)).IsEqualTo("policy");
+        await Assert
+            .That(await DiagnosticSourceAsync(diagnostics010[0], CancellationToken.None))
+            .IsEqualTo("policy");
     }
 
     /// <summary>型を収容するだけの non-generic outer interface の許可</summary>
     [Test]
     public async Task Effsys010_allows_non_generic_containing_interfaces_in_policy_members()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain;
 
             internal interface IContainer
@@ -142,9 +142,11 @@ public sealed class Effsys010NestedConstructedPolicyTests
                 {
                 }
             }
-            """);
+            """
+        );
 
-        await Assert.That(diagnostics.Count(diagnostic =>
-            diagnostic.Id == "EFFSYS010")).IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS010"))
+            .IsEqualTo(0);
     }
 }

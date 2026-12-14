@@ -18,41 +18,41 @@ internal static class MetadataMethodBodyWalker
         MetadataReader reader,
         TypeDefinitionHandle typeHandle,
         MetadataCalleeScan scan,
-        List<MetadataCallee> callees)
+        List<MetadataCallee> callees
+    )
     {
         MetadataDeclaringType originType;
         TypeDefinition type;
         try
         {
-            originType =
-                MetadataTypeResolver.FromTypeDefinition(reader, typeHandle);
+            originType = MetadataTypeResolver.FromTypeDefinition(reader, typeHandle);
             type = reader.GetTypeDefinition(typeHandle);
         }
         catch (Exception exception)
         {
-            callees.Add(MetadataCallee.Failure(
-                $"!!type-0x{MetadataTokens.GetToken(typeHandle):X8}",
-                $"TypeDef 解決不能 ({exception.GetType().Name})"));
+            callees.Add(
+                MetadataCallee.Failure(
+                    $"!!type-0x{MetadataTokens.GetToken(typeHandle):X8}",
+                    $"TypeDef 解決不能 ({exception.GetType().Name})"
+                )
+            );
             return;
         }
 
         if (originType.Unresolved)
         {
-            callees.Add(MetadataCallee.Failure(
-                $"!!type-0x{MetadataTokens.GetToken(typeHandle):X8}",
-                "TypeDef 解決不能"));
+            callees.Add(
+                MetadataCallee.Failure(
+                    $"!!type-0x{MetadataTokens.GetToken(typeHandle):X8}",
+                    "TypeDef 解決不能"
+                )
+            );
             return;
         }
 
         foreach (var methodHandle in type.GetMethods())
         {
-            WalkMethod(
-                peReader,
-                reader,
-                methodHandle,
-                originType.Canonical,
-                scan,
-                callees);
+            WalkMethod(peReader, reader, methodHandle, originType.Canonical, scan, callees);
         }
     }
 
@@ -69,7 +69,8 @@ internal static class MetadataMethodBodyWalker
         MethodDefinitionHandle methodHandle,
         string originType,
         MetadataCalleeScan scan,
-        List<MetadataCallee> callees)
+        List<MetadataCallee> callees
+    )
     {
         MethodDefinition method;
         string origin;
@@ -80,9 +81,12 @@ internal static class MetadataMethodBodyWalker
         }
         catch (Exception exception)
         {
-            callees.Add(MetadataCallee.Failure(
-                $"{originType}::0x{MetadataTokens.GetToken(methodHandle):X8}",
-                $"MethodDef 解決不能 ({exception.GetType().Name})"));
+            callees.Add(
+                MetadataCallee.Failure(
+                    $"{originType}::0x{MetadataTokens.GetToken(methodHandle):X8}",
+                    $"MethodDef 解決不能 ({exception.GetType().Name})"
+                )
+            );
             return;
         }
 
@@ -91,22 +95,19 @@ internal static class MetadataMethodBodyWalker
 
         try
         {
-            var body =
-                peReader.GetMethodBody(method.RelativeVirtualAddress);
+            var body = peReader.GetMethodBody(method.RelativeVirtualAddress);
             var il = body.GetILReader();
-            MetadataInstructionWalker.Walk(
-                reader,
-                ref il,
-                origin,
-                scan,
-                callees);
+            MetadataInstructionWalker.Walk(reader, ref il, origin, scan, callees);
         }
         catch (Exception exception)
         {
             // 不正 RVA や壊れた method header は例外を公開せず default-deny する
-            callees.Add(MetadataCallee.Failure(
-                origin,
-                $"method body 読み取り不能 ({exception.GetType().Name})"));
+            callees.Add(
+                MetadataCallee.Failure(
+                    origin,
+                    $"method body 読み取り不能 ({exception.GetType().Name})"
+                )
+            );
         }
     }
 }

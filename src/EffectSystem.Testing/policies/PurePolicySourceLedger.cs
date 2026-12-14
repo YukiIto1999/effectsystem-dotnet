@@ -8,18 +8,14 @@ internal static class PurePolicySourceLedger
     internal static IReadOnlyList<string> Violations(
         IEnumerable<PurePolicySourceFact> facts,
         IReadOnlyDictionary<string, string> allowedJustifications,
-        string message)
+        string message
+    )
     {
         var uniqueFacts = facts
-            .DistinctBy(
-                fact => fact.Symbol,
-                SymbolEqualityComparer.Default)
+            .DistinctBy(fact => fact.Symbol, SymbolEqualityComparer.Default)
             .ToArray();
-        var factKeys = uniqueFacts
-            .Select(fact => fact.Key)
-            .ToHashSet(StringComparer.Ordinal);
-        var allowedKeys = allowedJustifications.Keys
-            .ToHashSet(StringComparer.Ordinal);
+        var factKeys = uniqueFacts.Select(fact => fact.Key).ToHashSet(StringComparer.Ordinal);
+        var allowedKeys = allowedJustifications.Keys.ToHashSet(StringComparer.Ordinal);
         var collisions = uniqueFacts
             .GroupBy(fact => fact.Key, StringComparer.Ordinal)
             .Where(group => group.Skip(1).Any())
@@ -28,12 +24,16 @@ internal static class PurePolicySourceLedger
             .Where(fact => !allowedKeys.Contains(fact.Key))
             .Select(fact => $"{message}台帳外: {fact.Display}")
             .Concat(collisions)
-            .Concat(allowedKeys
-                .Except(factKeys, StringComparer.Ordinal)
-                .Select(key => $"{message}未使用台帳: {key}"))
-            .Concat(allowedJustifications
-                .Where(entry => string.IsNullOrWhiteSpace(entry.Value))
-                .Select(entry => $"{message}根拠なし: {entry.Key}"))
+            .Concat(
+                allowedKeys
+                    .Except(factKeys, StringComparer.Ordinal)
+                    .Select(key => $"{message}未使用台帳: {key}")
+            )
+            .Concat(
+                allowedJustifications
+                    .Where(entry => string.IsNullOrWhiteSpace(entry.Value))
+                    .Select(entry => $"{message}根拠なし: {entry.Key}")
+            )
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)
             .ToArray();

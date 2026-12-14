@@ -1,7 +1,7 @@
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using EffectSystem.Testing.Delegates;
 using EffectSystem.Testing.Scanning;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace EffectSystem.Testing.Policies;
 
@@ -10,43 +10,41 @@ internal static class PurePolicyDeclarationScanner
 {
     internal static IReadOnlyList<PurePolicySourceFact> Scan(
         PureCoreSourceCompilation source,
-        PureCoreSourceScan scan)
+        PureCoreSourceScan scan
+    )
     {
         var policies = new SourcePurePolicyFacts(source.Compilation);
         var declarations = new List<PurePolicySourceFact>();
         foreach (var tree in source.Trees)
         {
             var model = source.Compilation.GetSemanticModel(tree);
-            foreach (var node in tree.GetRoot().DescendantNodes()
-                         .Where(DelegateDeclarationScanner.IsDeclarationNode))
+            foreach (
+                var node in tree.GetRoot()
+                    .DescendantNodes()
+                    .Where(DelegateDeclarationScanner.IsDeclarationNode)
+            )
             {
                 declarations.AddRange(
-                    DelegateDeclarationScanner.DeclaredSymbols(node, model)
-                        .Select(symbol => Create(
-                            symbol,
-                            tree,
-                            scan,
-                            policies))
-                        .OfType<PurePolicySourceFact>());
+                    DelegateDeclarationScanner
+                        .DeclaredSymbols(node, model)
+                        .Select(symbol => Create(symbol, tree, scan, policies))
+                        .OfType<PurePolicySourceFact>()
+                );
             }
 
             declarations.AddRange(
-                tree.GetRoot().DescendantNodes()
+                tree.GetRoot()
+                    .DescendantNodes()
                     .OfType<TypeDeclarationSyntax>()
                     .Select(node => model.GetDeclaredSymbol(node))
                     .OfType<INamedTypeSymbol>()
-                    .Select(symbol => Create(
-                        symbol,
-                        tree,
-                        scan,
-                        policies))
-                    .OfType<PurePolicySourceFact>());
+                    .Select(symbol => Create(symbol, tree, scan, policies))
+                    .OfType<PurePolicySourceFact>()
+            );
         }
 
         return declarations
-            .DistinctBy(
-                declaration => declaration.Symbol,
-                SymbolEqualityComparer.Default)
+            .DistinctBy(declaration => declaration.Symbol, SymbolEqualityComparer.Default)
             .OrderBy(declaration => declaration.Key, StringComparer.Ordinal)
             .ToArray();
     }
@@ -55,33 +53,31 @@ internal static class PurePolicyDeclarationScanner
         ISymbol symbol,
         SyntaxTree tree,
         PureCoreSourceScan scan,
-        SourcePurePolicyFacts policies)
+        SourcePurePolicyFacts policies
+    )
     {
-        var namespaceName =
-            symbol.ContainingNamespace?.ToDisplayString() ?? string.Empty;
-        var type = symbol is INamedTypeSymbol named &&
-            policies.IsPolicyProvider(named)
+        var namespaceName = symbol.ContainingNamespace?.ToDisplayString() ?? string.Empty;
+        var type =
+            symbol is INamedTypeSymbol named && policies.IsPolicyProvider(named)
                 ? named
                 : DelegateTypeFacts.SymbolType(symbol);
-        if (!PureCoreNamespacePolicy.Includes(
-                namespaceName,
-                scan.AdditionalPureNamespaces) ||
-            type is null ||
-            !policies.ContainsPurePolicy(type))
+        if (
+            !PureCoreNamespacePolicy.Includes(namespaceName, scan.AdditionalPureNamespaces)
+            || type is null
+            || !policies.ContainsPurePolicy(type)
+        )
         {
             return null;
         }
 
         var key = PurePolicyLedgerKey.Declaration(symbol);
-        var location = symbol.Locations.FirstOrDefault(candidate =>
-            candidate.SourceTree == tree);
-        var line = (location ?? symbol.Locations[0])
-            .GetLineSpan().StartLinePosition.Line + 1;
-        var path = Path.GetRelativePath(scan.RepoRoot, tree.FilePath)
-            .Replace('\\', '/');
+        var location = symbol.Locations.FirstOrDefault(candidate => candidate.SourceTree == tree);
+        var line = (location ?? symbol.Locations[0]).GetLineSpan().StartLinePosition.Line + 1;
+        var path = Path.GetRelativePath(scan.RepoRoot, tree.FilePath).Replace('\\', '/');
         return new PurePolicySourceFact(
             key,
             $"{key} <- {path}:{line} [{type.ToDisplayString()}]",
-            symbol);
+            symbol
+        );
     }
 }

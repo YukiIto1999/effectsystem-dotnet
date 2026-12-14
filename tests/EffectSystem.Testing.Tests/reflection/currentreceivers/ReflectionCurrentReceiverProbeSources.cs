@@ -1,6 +1,6 @@
+using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using System.Text;
 
 namespace EffectSystem.Testing.Tests.Reflection.CurrentReceivers;
 
@@ -9,13 +9,16 @@ internal static class ReflectionTerminationProbeSources
 {
     /// <summary>現行 BCL receiver family の全 public overload を束縛する source 生成</summary>
     /// <returns>生成 source と API 別の期待違反件数</returns>
-    internal static (string Source, IReadOnlyDictionary<string, int> ExpectedCounts)
-        CurrentReceiverFamilyMethodGroups()
+    internal static (
+        string Source,
+        IReadOnlyDictionary<string, int> ExpectedCounts
+    ) CurrentReceiverFamilyMethodGroups()
     {
         var compilation = CSharpCompilation.Create(
             "ReflectionTerminationSurface",
             references: References(),
-            options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+            options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
+        );
         var sourceState = new ProbeSourceState();
 
         foreach (var family in ReceiverFamilies(compilation))
@@ -24,43 +27,84 @@ internal static class ReflectionTerminationProbeSources
         return (BuildSource(sourceState), sourceState.ExpectedCounts);
     }
 
-    private static (INamedTypeSymbol Receiver, string Variable, Func<string, bool> IsFamily)[]
-        ReceiverFamilies(CSharpCompilation compilation) =>
+    private static (
+        INamedTypeSymbol Receiver,
+        string Variable,
+        Func<string, bool> IsFamily
+    )[] ReceiverFamilies(CSharpCompilation compilation) =>
         [
-            (Required(compilation, "System.Reflection.MethodBase"), "methodBase",
-                name => name.StartsWith("Invoke", StringComparison.Ordinal)),
-            (Required(compilation, "System.Reflection.MethodInvoker"), "methodInvoker",
-                name => name.StartsWith("Invoke", StringComparison.Ordinal)),
-            (Required(compilation, "System.Reflection.ConstructorInvoker"), "constructorInvoker",
-                name => name.StartsWith("Invoke", StringComparison.Ordinal)),
-            (Required(compilation, "System.Reflection.IReflect"), "reflect",
-                name => name.StartsWith("Invoke", StringComparison.Ordinal)),
-            (Required(compilation, "System.Reflection.PropertyInfo"), "property",
-                name => name.StartsWith("GetValue", StringComparison.Ordinal) ||
-                    name.StartsWith("SetValue", StringComparison.Ordinal)),
-            (Required(compilation, "System.Reflection.FieldInfo"), "field",
-                name => name.StartsWith("GetValue", StringComparison.Ordinal) ||
-                    name.StartsWith("SetValue", StringComparison.Ordinal)),
-            (Required(compilation, "System.Reflection.EventInfo"), "eventInfo",
-                name => name.StartsWith("AddEventHandler", StringComparison.Ordinal) ||
-                    name.StartsWith("RemoveEventHandler", StringComparison.Ordinal)),
-            (Required(compilation, "System.Activator"), "activator",
-                name => name.StartsWith("CreateInstance", StringComparison.Ordinal)),
-            (Required(compilation, "System.ComponentModel.TypeDescriptor"), "typeDescriptor",
-                name => name.StartsWith("CreateInstance", StringComparison.Ordinal)),
-            (Required(compilation, "System.Type"), "type",
-                name => name.StartsWith("InvokeMember", StringComparison.Ordinal)),
-            (Required(compilation, "System.Delegate"), "callback",
-                name => name.StartsWith("DynamicInvoke", StringComparison.Ordinal)),
+            (
+                Required(compilation, "System.Reflection.MethodBase"),
+                "methodBase",
+                name => name.StartsWith("Invoke", StringComparison.Ordinal)
+            ),
+            (
+                Required(compilation, "System.Reflection.MethodInvoker"),
+                "methodInvoker",
+                name => name.StartsWith("Invoke", StringComparison.Ordinal)
+            ),
+            (
+                Required(compilation, "System.Reflection.ConstructorInvoker"),
+                "constructorInvoker",
+                name => name.StartsWith("Invoke", StringComparison.Ordinal)
+            ),
+            (
+                Required(compilation, "System.Reflection.IReflect"),
+                "reflect",
+                name => name.StartsWith("Invoke", StringComparison.Ordinal)
+            ),
+            (
+                Required(compilation, "System.Reflection.PropertyInfo"),
+                "property",
+                name =>
+                    name.StartsWith("GetValue", StringComparison.Ordinal)
+                    || name.StartsWith("SetValue", StringComparison.Ordinal)
+            ),
+            (
+                Required(compilation, "System.Reflection.FieldInfo"),
+                "field",
+                name =>
+                    name.StartsWith("GetValue", StringComparison.Ordinal)
+                    || name.StartsWith("SetValue", StringComparison.Ordinal)
+            ),
+            (
+                Required(compilation, "System.Reflection.EventInfo"),
+                "eventInfo",
+                name =>
+                    name.StartsWith("AddEventHandler", StringComparison.Ordinal)
+                    || name.StartsWith("RemoveEventHandler", StringComparison.Ordinal)
+            ),
+            (
+                Required(compilation, "System.Activator"),
+                "activator",
+                name => name.StartsWith("CreateInstance", StringComparison.Ordinal)
+            ),
+            (
+                Required(compilation, "System.ComponentModel.TypeDescriptor"),
+                "typeDescriptor",
+                name => name.StartsWith("CreateInstance", StringComparison.Ordinal)
+            ),
+            (
+                Required(compilation, "System.Type"),
+                "type",
+                name => name.StartsWith("InvokeMember", StringComparison.Ordinal)
+            ),
+            (
+                Required(compilation, "System.Delegate"),
+                "callback",
+                name => name.StartsWith("DynamicInvoke", StringComparison.Ordinal)
+            ),
         ];
 
     private static void AppendFamily(
         (INamedTypeSymbol Receiver, string Variable, Func<string, bool> IsFamily) family,
         CSharpCompilation compilation,
-        ProbeSourceState sourceState)
+        ProbeSourceState sourceState
+    )
     {
         var (receiver, variable, isFamily) = family;
-        var api = $"{receiver.ToDisplayString()}.{receiver.Name switch
+        var api =
+            $"{receiver.ToDisplayString()}.{receiver.Name switch
         {
             "PropertyInfo" => "GetValue",
             "FieldInfo" => "GetValue",
@@ -71,7 +115,8 @@ internal static class ReflectionTerminationProbeSources
             _ => "Invoke",
         }}";
         sourceState.ExpectedCounts.TryAdd(api, 0);
-        var methods = receiver.GetMembers()
+        var methods = receiver
+            .GetMembers()
             .OfType<IMethodSymbol>()
             .Where(method => method.DeclaredAccessibility == Accessibility.Public)
             .Where(method => isFamily(method.Name))
@@ -80,12 +125,7 @@ internal static class ReflectionTerminationProbeSources
             sourceState.Parameters.Add($"{TypeName(receiver)} {variable}");
 
         foreach (var definition in methods)
-            AppendMethodBinding(
-                definition,
-                receiver,
-                variable,
-                compilation,
-                sourceState);
+            AppendMethodBinding(definition, receiver, variable, compilation, sourceState);
     }
 
     private static void AppendMethodBinding(
@@ -93,11 +133,13 @@ internal static class ReflectionTerminationProbeSources
         INamedTypeSymbol receiver,
         string variable,
         CSharpCompilation compilation,
-        ProbeSourceState sourceState)
+        ProbeSourceState sourceState
+    )
     {
         var method = ConstructedMethod(definition, compilation);
         var delegateName = $"SurfaceDelegate{sourceState.DelegateIndex++}";
-        sourceState.Declarations.Append("    private unsafe delegate ")
+        sourceState
+            .Declarations.Append("    private unsafe delegate ")
             .Append(ReturnType(method))
             .Append(' ')
             .Append(delegateName)
@@ -108,7 +150,8 @@ internal static class ReflectionTerminationProbeSources
         var typeArguments = method.IsGenericMethod
             ? $"<{string.Join(", ", method.TypeArguments.Select(TypeName))}>"
             : string.Empty;
-        sourceState.Bindings.Append("            _ = new ")
+        sourceState
+            .Bindings.Append("            _ = new ")
             .Append(delegateName)
             .Append('(')
             .Append(receiverExpression)
@@ -147,11 +190,17 @@ internal static class ReflectionTerminationProbeSources
     /// <returns>非 generic method または Int32 で具体化した method</returns>
     private static IMethodSymbol ConstructedMethod(
         IMethodSymbol method,
-        CSharpCompilation compilation) =>
+        CSharpCompilation compilation
+    ) =>
         method.IsGenericMethod
-            ? method.Construct(Enumerable.Repeat(
-                compilation.GetSpecialType(SpecialType.System_Int32),
-                method.TypeParameters.Length).ToArray())
+            ? method.Construct(
+                Enumerable
+                    .Repeat(
+                        compilation.GetSpecialType(SpecialType.System_Int32),
+                        method.TypeParameters.Length
+                    )
+                    .ToArray()
+            )
             : method;
 
     /// <summary>delegate parameter の C# 表現</summary>

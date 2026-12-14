@@ -9,20 +9,13 @@ internal static class UnsafeReferencePrimitiveClassifier
     /// <param name="symbol">分類する symbol</param>
     /// <param name="symbols">unsafe termination symbols</param>
     /// <returns>違反 primitive 名</returns>
-    internal static string? Primitive(
-        ISymbol? symbol,
-        UnsafeTerminationSymbols symbols) =>
+    internal static string? Primitive(ISymbol? symbol, UnsafeTerminationSymbols symbols) =>
         symbol switch
         {
-            IMethodSymbol method =>
-                UnsafeMethodPrimitiveClassifier.Primitive(method, symbols),
+            IMethodSymbol method => UnsafeMethodPrimitiveClassifier.Primitive(method, symbols),
             IFieldSymbol field
-                when SymbolEqualityComparer.Default.Equals(
-                         field.ContainingType,
-                         symbols.OpCodes) &&
-                     field.Name.StartsWith(
-                         "Calli",
-                         StringComparison.Ordinal) =>
+                when SymbolEqualityComparer.Default.Equals(field.ContainingType, symbols.OpCodes)
+                    && field.Name.StartsWith("Calli", StringComparison.Ordinal) =>
                 $"{field.ContainingType.ToDisplayString()}.{field.Name}",
             _ => UnsafeSymbolPrimitiveClassifier.Primitive(symbol, symbols),
         };

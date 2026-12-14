@@ -12,7 +12,8 @@ public sealed class Effsys010FrameworkInterfaceSpoofingTests
     [Test]
     public async Task Effsys010_rejects_source_owned_framework_comparer()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace System.Collections.Generic
             {
                 public interface IComparer<T>
@@ -31,7 +32,8 @@ public sealed class Effsys010FrameworkInterfaceSpoofingTests
                     }
                 }
             }
-            """);
+            """
+        );
 
         await AssertSingleDiagnosticSource(diagnostics, "sourceComparer");
     }
@@ -40,7 +42,8 @@ public sealed class Effsys010FrameworkInterfaceSpoofingTests
     [Test]
     public async Task Effsys010_rejects_source_owned_ordered_enumerable()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace System.Linq
             {
                 public interface IOrderedEnumerable<T>
@@ -59,7 +62,8 @@ public sealed class Effsys010FrameworkInterfaceSpoofingTests
                     }
                 }
             }
-            """);
+            """
+        );
 
         await AssertSingleDiagnosticSource(diagnostics, "sourceOrdered");
     }
@@ -67,14 +71,15 @@ public sealed class Effsys010FrameworkInterfaceSpoofingTests
     /// <summary>EFFSYS010 が指定した source だけを報告したかの確認</summary>
     private static async Task AssertSingleDiagnosticSource(
         IEnumerable<Microsoft.CodeAnalysis.Diagnostic> diagnostics,
-        string expectedSource)
+        string expectedSource
+    )
     {
         var diagnostics010 = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS010")
             .ToArray();
         await Assert.That(diagnostics010.Length).IsEqualTo(1);
-        await Assert.That(await DiagnosticSourceAsync(
-            diagnostics010[0],
-            CancellationToken.None)).IsEqualTo(expectedSource);
+        await Assert
+            .That(await DiagnosticSourceAsync(diagnostics010[0], CancellationToken.None))
+            .IsEqualTo(expectedSource);
     }
 }

@@ -16,7 +16,8 @@ public sealed class Effsys003BindTests
     [Test]
     public async Task Effsys003_detects_effect_requirement_laundering_in_bind_and_select_many()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -67,10 +68,15 @@ public sealed class Effsys003BindTests
                     Clock.Now<TRequirements>().Bind(_ =>
                         (Effect<TRequirements, string, int>)(object)IdMint.Next<GeneratedEnvironment>());
             }
-            """);
+            """
+        );
 
         await AssertCounts(diagnostics, ("EFFSYS003", 4), ("EFFSYS009", 8));
-        await Assert.That(diagnostics.First(diagnostic => diagnostic.Id == "EFFSYS003").Descriptor.HelpLinkUri)
-            .IsNotNull().And.IsNotEmpty();
+        await Assert
+            .That(
+                diagnostics.First(diagnostic => diagnostic.Id == "EFFSYS003").Descriptor.HelpLinkUri
+            )
+            .IsNotNull()
+            .And.IsNotEmpty();
     }
 }

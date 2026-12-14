@@ -24,19 +24,15 @@ internal static class RequirementTypeFacts
     /// <returns>依存関係を提供するインターフェースを含む場合は <c>true</c></returns>
     internal static bool IsCapabilityContract(
         ITypeSymbol type,
-        InterfaceContractClassifier classifier) =>
-        classifier.IsCapabilityContract(type);
+        InterfaceContractClassifier classifier
+    ) => classifier.IsCapabilityContract(type);
 
     /// <summary>依存関係型が、指定されたインターフェースを静的に提供するかの判定</summary>
     /// <param name="source">依存関係を提供する型</param>
     /// <param name="target">提供される必要があるインターフェース</param>
     /// <returns>型自身、ジェネリック制約、実装インターフェースのいずれかが一致する場合は <c>true</c></returns>
-    internal static bool StaticallyIncludesRequirement(
-        ITypeSymbol source,
-        ITypeSymbol target) =>
-        RequirementInclusionFacts.StaticallyIncludesRequirement(
-            source,
-            target);
+    internal static bool StaticallyIncludesRequirement(ITypeSymbol source, ITypeSymbol target) =>
+        RequirementInclusionFacts.StaticallyIncludesRequirement(source, target);
 
     /// <summary>探索済みの型を除外しながら、必要な依存関係を静的に提供するかの判定</summary>
     /// <param name="source">依存関係を提供する型</param>
@@ -46,19 +42,14 @@ internal static class RequirementTypeFacts
     internal static bool StaticallyIncludesRequirement(
         ITypeSymbol source,
         ITypeSymbol target,
-        HashSet<ITypeSymbol> visited) =>
-        RequirementInclusionFacts.StaticallyIncludesRequirement(
-            source,
-            target,
-            visited);
+        HashSet<ITypeSymbol> visited
+    ) => RequirementInclusionFacts.StaticallyIncludesRequirement(source, target, visited);
 
     /// <summary>内側の処理だけが要求している依存関係があるかの判定</summary>
     /// <param name="inner">内側の要求能力型</param>
     /// <param name="outer">外側の要求能力型</param>
     /// <returns><paramref name="outer"/> が提供しない依存関係を <paramref name="inner"/> が要求する場合は <c>true</c></returns>
-    internal static bool HasUnincludedRequirements(
-        ITypeSymbol inner,
-        ITypeSymbol outer) =>
+    internal static bool HasUnincludedRequirements(ITypeSymbol inner, ITypeSymbol outer) =>
         RequirementInclusionFacts.HasUnincludedRequirements(inner, outer);
 
     /// <summary>要求能力 interface の収集</summary>
@@ -68,22 +59,15 @@ internal static class RequirementTypeFacts
     internal static void CollectRequirementCapabilities(
         ITypeSymbol source,
         HashSet<ITypeSymbol> capabilities,
-        HashSet<ITypeSymbol> visited) =>
-        RequirementInclusionFacts.CollectRequirementCapabilities(
-            source,
-            capabilities,
-            visited);
+        HashSet<ITypeSymbol> visited
+    ) => RequirementInclusionFacts.CollectRequirementCapabilities(source, capabilities, visited);
 
     /// <summary>要求能力 member 面の判定</summary>
     /// <param name="source">member 提供元の型</param>
     /// <param name="memberName">判定する member 名</param>
     /// <returns>member を提供するなら true</returns>
-    internal static bool StaticallyProvidesMember(
-        ITypeSymbol source,
-        string memberName) =>
-        RequirementMemberSurfaceFacts.StaticallyProvidesMember(
-            source,
-            memberName);
+    internal static bool StaticallyProvidesMember(ITypeSymbol source, string memberName) =>
+        RequirementMemberSurfaceFacts.StaticallyProvidesMember(source, memberName);
 
     /// <summary>要求能力 member 面の再帰的判定</summary>
     /// <param name="source">member 提供元の型</param>
@@ -93,9 +77,6 @@ internal static class RequirementTypeFacts
     internal static bool StaticallyProvidesMember(
         ITypeSymbol source,
         string memberName,
-        HashSet<ITypeSymbol> visited) =>
-        RequirementMemberSurfaceFacts.StaticallyProvidesMember(
-            source,
-            memberName,
-            visited);
+        HashSet<ITypeSymbol> visited
+    ) => RequirementMemberSurfaceFacts.StaticallyProvidesMember(source, memberName, visited);
 }

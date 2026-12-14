@@ -56,7 +56,8 @@ public sealed class Effsys003ReferenceAssemblyTests
                     where TRequirements : IRequireClock =>
                     Effects.Clock<TRequirements>().Bind(Callback.Launder<TRequirements>);
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics);
     }

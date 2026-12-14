@@ -16,7 +16,8 @@ internal static class MetadataOperandDecoder
         ref BlobReader reader,
         out ILOpCode opCode,
         out OperandType operandType,
-        out string? error)
+        out string? error
+    )
     {
         opCode = default;
         operandType = default;
@@ -44,9 +45,7 @@ internal static class MetadataOperandDecoder
             opCode = (ILOpCode)first;
         }
 
-        if (MetadataOpcodeTable.TryGetOperandType(
-                opCode,
-                out operandType))
+        if (MetadataOpcodeTable.TryGetOperandType(opCode, out operandType))
         {
             return true;
         }
@@ -60,10 +59,7 @@ internal static class MetadataOperandDecoder
     /// <param name="token">読み取った metadata token</param>
     /// <param name="error">decode 不能の理由</param>
     /// <returns>token を読み取れた場合は true</returns>
-    internal static bool TryReadToken(
-        ref BlobReader reader,
-        out int token,
-        out string? error)
+    internal static bool TryReadToken(ref BlobReader reader, out int token, out string? error)
     {
         token = 0;
         if (reader.RemainingBytes < sizeof(int))
@@ -85,7 +81,8 @@ internal static class MetadataOperandDecoder
     internal static bool TrySkipOperand(
         ref BlobReader reader,
         OperandType operandType,
-        out string? error)
+        out string? error
+    )
     {
         if (operandType == OperandType.InlineSwitch)
             return TrySkipSwitch(ref reader, out error);
@@ -112,9 +109,7 @@ internal static class MetadataOperandDecoder
     /// <param name="reader">method body の IL reader</param>
     /// <param name="error">decode 不能の理由</param>
     /// <returns>switch operand を読み飛ばせた場合は true</returns>
-    private static bool TrySkipSwitch(
-        ref BlobReader reader,
-        out string? error)
+    private static bool TrySkipSwitch(ref BlobReader reader, out string? error)
     {
         if (reader.RemainingBytes < sizeof(int))
         {
@@ -158,19 +153,19 @@ internal static class MetadataOperandDecoder
         operandType switch
         {
             OperandType.InlineNone => 0,
-            OperandType.ShortInlineBrTarget or
-                OperandType.ShortInlineI or
-                OperandType.ShortInlineVar => 1,
+            OperandType.ShortInlineBrTarget
+            or OperandType.ShortInlineI
+            or OperandType.ShortInlineVar => 1,
             OperandType.InlineVar => 2,
-            OperandType.InlineBrTarget or
-                OperandType.InlineI or
-                OperandType.InlineType or
-                OperandType.InlineString or
-                OperandType.ShortInlineR or
-                OperandType.InlineField or
-                OperandType.InlineMethod or
-                OperandType.InlineSig or
-                OperandType.InlineTok => 4,
+            OperandType.InlineBrTarget
+            or OperandType.InlineI
+            or OperandType.InlineType
+            or OperandType.InlineString
+            or OperandType.ShortInlineR
+            or OperandType.InlineField
+            or OperandType.InlineMethod
+            or OperandType.InlineSig
+            or OperandType.InlineTok => 4,
             OperandType.InlineI8 or OperandType.InlineR => 8,
             _ => -1,
         };

@@ -16,7 +16,8 @@ public static class MetadataCalleeConformance
     /// <returns>呼び出し元と呼び出し先を含む違反。重複を除いた序数順</returns>
     public static IReadOnlyList<string> Violations(
         MetadataCalleeScan scan,
-        MetadataCalleeLedger ledger)
+        MetadataCalleeLedger ledger
+    )
     {
         ArgumentNullException.ThrowIfNull(scan);
         ArgumentNullException.ThrowIfNull(ledger);
@@ -29,16 +30,13 @@ public static class MetadataCalleeConformance
             new List<(string Path, FileStream Stream, PEReader Reader, string Assembly)>();
         try
         {
-            var violations = MetadataCalleeArtifactLoader.Open(
-                scan,
-                artifacts);
+            var violations = MetadataCalleeArtifactLoader.Open(scan, artifacts);
             if (violations.Count > 0)
                 return Stable(violations);
 
             foreach (var artifact in artifacts)
             {
-                violations.AddRange(
-                    Violations(artifact.Reader, scan, ledger));
+                violations.AddRange(Violations(artifact.Reader, scan, ledger));
             }
 
             return Stable(violations);
@@ -61,8 +59,7 @@ public static class MetadataCalleeConformance
     /// <summary>許可リストの区分が重複せず、メンバーキーが対応する型へ属しているかの確認</summary>
     /// <param name="ledger">区分間の重複とメンバーキーを検査する許可リスト</param>
     /// <returns>許可区分の重複、不正なメンバーキー、未登録の型に属するキー。重複を除いた序数順</returns>
-    public static IReadOnlyList<string> LedgerConsistencyViolations(
-        MetadataCalleeLedger ledger)
+    public static IReadOnlyList<string> LedgerConsistencyViolations(MetadataCalleeLedger ledger)
     {
         ArgumentNullException.ThrowIfNull(ledger);
         return MetadataCalleeLedgerConsistency.Violations(ledger);
@@ -77,7 +74,8 @@ public static class MetadataCalleeConformance
     internal static IReadOnlyList<string> Violations(
         PEReader peReader,
         MetadataCalleeScan scan,
-        MetadataCalleeLedger ledger)
+        MetadataCalleeLedger ledger
+    )
     {
         ArgumentNullException.ThrowIfNull(peReader);
         ArgumentNullException.ThrowIfNull(scan);
@@ -89,13 +87,12 @@ public static class MetadataCalleeConformance
 
         try
         {
-            var violations = MetadataCalleeWalker.Walk(peReader, scan)
+            var violations = MetadataCalleeWalker
+                .Walk(peReader, scan)
                 .Where(callee =>
-                    callee.DecodeFailure is not null ||
-                    !MetadataCalleeAllowance.IsAllowed(
-                        callee,
-                        scan,
-                        ledger))
+                    callee.DecodeFailure is not null
+                    || !MetadataCalleeAllowance.IsAllowed(callee, scan, ledger)
+                )
                 .Select(callee => callee.Display);
             return Stable(violations);
         }
@@ -103,9 +100,12 @@ public static class MetadataCalleeConformance
         {
             return
             [
-                MetadataCallee.Failure(
-                    "!!assembly::<walk>",
-                    $"assembly walk 不能 ({exception.GetType().Name})").Display,
+                MetadataCallee
+                    .Failure(
+                        "!!assembly::<walk>",
+                        $"assembly walk 不能 ({exception.GetType().Name})"
+                    )
+                    .Display,
             ];
         }
     }
@@ -113,17 +113,12 @@ public static class MetadataCalleeConformance
     /// <summary>走査前違反の列挙</summary>
     /// <param name="ledger">検査する外部メンバーの許可リスト</param>
     /// <returns>安定化した走査前違反</returns>
-    private static string[] PreflightViolations(
-        MetadataCalleeLedger ledger) =>
-        Stable(
-            WalkerCompletenessViolations()
-                .Concat(LedgerConsistencyViolations(ledger)));
+    private static string[] PreflightViolations(MetadataCalleeLedger ledger) =>
+        Stable(WalkerCompletenessViolations().Concat(LedgerConsistencyViolations(ledger)));
 
     /// <summary>違反文字列の安定化</summary>
     /// <param name="values">安定化する違反文字列</param>
     /// <returns>重複を除いた序数順の違反</returns>
     private static string[] Stable(IEnumerable<string> values) =>
-        values.Distinct(StringComparer.Ordinal)
-            .Order(StringComparer.Ordinal)
-            .ToArray();
+        values.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
 }

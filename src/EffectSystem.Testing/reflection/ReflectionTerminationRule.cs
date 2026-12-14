@@ -17,7 +17,8 @@ internal static class ReflectionTerminationRule
     internal static ITypeSymbol ReceiverDeclaredType(
         ExpressionSyntax reference,
         SemanticModel model,
-        IMethodSymbol method)
+        IMethodSymbol method
+    )
     {
         var receiver = reference switch
         {
@@ -43,35 +44,63 @@ internal static class ReflectionTerminationRule
     internal static bool IsInvocationApi(
         IMethodSymbol method,
         ITypeSymbol receiverType,
-        ReflectionTerminationSymbols symbols)
+        ReflectionTerminationSymbols symbols
+    )
     {
         var name = method.Name;
-        return
-            (IsOrDerivedFrom(receiverType, symbols.MethodBase) &&
-                name.StartsWith("Invoke", StringComparison.Ordinal)) ||
-            (IsOrDerivedFrom(receiverType, symbols.MethodInvoker) &&
-                name.StartsWith("Invoke", StringComparison.Ordinal)) ||
-            (IsOrDerivedFrom(receiverType, symbols.ConstructorInvoker) &&
-                name.StartsWith("Invoke", StringComparison.Ordinal)) ||
-            (IsOrDerivedFrom(receiverType, symbols.IReflect) &&
-                name.StartsWith("Invoke", StringComparison.Ordinal)) ||
-            (IsOrDerivedFrom(receiverType, symbols.PropertyInfo) &&
-                (name.StartsWith("GetValue", StringComparison.Ordinal) ||
-                 name.StartsWith("SetValue", StringComparison.Ordinal))) ||
-            (IsOrDerivedFrom(receiverType, symbols.FieldInfo) &&
-                (name.StartsWith("GetValue", StringComparison.Ordinal) ||
-                 name.StartsWith("SetValue", StringComparison.Ordinal))) ||
-            (IsOrDerivedFrom(receiverType, symbols.EventInfo) &&
-                (name.StartsWith("AddEventHandler", StringComparison.Ordinal) ||
-                 name.StartsWith("RemoveEventHandler", StringComparison.Ordinal))) ||
-            (IsOrDerivedFrom(receiverType, symbols.Activator) &&
-                name.StartsWith("CreateInstance", StringComparison.Ordinal)) ||
-            (IsOrDerivedFrom(receiverType, symbols.TypeDescriptor) &&
-                name.StartsWith("CreateInstance", StringComparison.Ordinal)) ||
-            (IsOrDerivedFrom(receiverType, symbols.Type) &&
-                name.StartsWith("InvokeMember", StringComparison.Ordinal)) ||
-            (IsOrDerivedFrom(receiverType, symbols.Delegate) &&
-                name.StartsWith("DynamicInvoke", StringComparison.Ordinal));
+        return (
+                IsOrDerivedFrom(receiverType, symbols.MethodBase)
+                && name.StartsWith("Invoke", StringComparison.Ordinal)
+            )
+            || (
+                IsOrDerivedFrom(receiverType, symbols.MethodInvoker)
+                && name.StartsWith("Invoke", StringComparison.Ordinal)
+            )
+            || (
+                IsOrDerivedFrom(receiverType, symbols.ConstructorInvoker)
+                && name.StartsWith("Invoke", StringComparison.Ordinal)
+            )
+            || (
+                IsOrDerivedFrom(receiverType, symbols.IReflect)
+                && name.StartsWith("Invoke", StringComparison.Ordinal)
+            )
+            || (
+                IsOrDerivedFrom(receiverType, symbols.PropertyInfo)
+                && (
+                    name.StartsWith("GetValue", StringComparison.Ordinal)
+                    || name.StartsWith("SetValue", StringComparison.Ordinal)
+                )
+            )
+            || (
+                IsOrDerivedFrom(receiverType, symbols.FieldInfo)
+                && (
+                    name.StartsWith("GetValue", StringComparison.Ordinal)
+                    || name.StartsWith("SetValue", StringComparison.Ordinal)
+                )
+            )
+            || (
+                IsOrDerivedFrom(receiverType, symbols.EventInfo)
+                && (
+                    name.StartsWith("AddEventHandler", StringComparison.Ordinal)
+                    || name.StartsWith("RemoveEventHandler", StringComparison.Ordinal)
+                )
+            )
+            || (
+                IsOrDerivedFrom(receiverType, symbols.Activator)
+                && name.StartsWith("CreateInstance", StringComparison.Ordinal)
+            )
+            || (
+                IsOrDerivedFrom(receiverType, symbols.TypeDescriptor)
+                && name.StartsWith("CreateInstance", StringComparison.Ordinal)
+            )
+            || (
+                IsOrDerivedFrom(receiverType, symbols.Type)
+                && name.StartsWith("InvokeMember", StringComparison.Ordinal)
+            )
+            || (
+                IsOrDerivedFrom(receiverType, symbols.Delegate)
+                && name.StartsWith("DynamicInvoke", StringComparison.Ordinal)
+            );
     }
 
     /// <summary>receiver 型の派生関係判定</summary>
@@ -79,10 +108,7 @@ internal static class ReflectionTerminationRule
     /// <param name="expected">規則を所有する receiver 型</param>
     /// <returns>base または interface または型制約で到達できるなら true</returns>
     private static bool IsOrDerivedFrom(ITypeSymbol? type, INamedTypeSymbol expected) =>
-        IsOrDerivedFrom(
-            type,
-            expected,
-            new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default));
+        IsOrDerivedFrom(type, expected, new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default));
 
     /// <summary>訪問済み集合を用いる receiver 型の派生関係判定</summary>
     /// <param name="type">判定する receiver 型</param>
@@ -92,7 +118,8 @@ internal static class ReflectionTerminationRule
     private static bool IsOrDerivedFrom(
         ITypeSymbol? type,
         INamedTypeSymbol expected,
-        ISet<ITypeSymbol> visited)
+        ISet<ITypeSymbol> visited
+    )
     {
         if (type is null || !visited.Add(type))
             return false;
@@ -100,10 +127,15 @@ internal static class ReflectionTerminationRule
         if (type is ITypeParameterSymbol typeParameter)
         {
             return typeParameter.ConstraintTypes.Any(constraint =>
-                IsOrDerivedFrom(constraint, expected, visited));
+                IsOrDerivedFrom(constraint, expected, visited)
+            );
         }
 
-        for (var current = type as INamedTypeSymbol; current is not null; current = current.BaseType)
+        for (
+            var current = type as INamedTypeSymbol;
+            current is not null;
+            current = current.BaseType
+        )
         {
             if (SymbolEqualityComparer.Default.Equals(current.OriginalDefinition, expected))
                 return true;
@@ -111,11 +143,12 @@ internal static class ReflectionTerminationRule
 
         if (type is INamedTypeSymbol named)
         {
-            return named.AllInterfaces.Any(
-                implementedInterface =>
-                    SymbolEqualityComparer.Default.Equals(
-                        implementedInterface.OriginalDefinition,
-                        expected));
+            return named.AllInterfaces.Any(implementedInterface =>
+                SymbolEqualityComparer.Default.Equals(
+                    implementedInterface.OriginalDefinition,
+                    expected
+                )
+            );
         }
 
         return false;

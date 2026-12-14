@@ -15,7 +15,8 @@ public sealed class ReflectionTerminationConformanceTests
     {
         using var probe = new TerminationProbe(
             ReflectionTerminationProbeSources.Factories,
-            "ReflectionFactories.cs");
+            "ReflectionFactories.cs"
+        );
 
         var violations = ReflectionTerminationConformance.Violations(probe.Scan);
 
@@ -28,10 +29,12 @@ public sealed class ReflectionTerminationConformanceTests
     {
         using var probe = new TerminationProbe(
             ReflectionTerminationProbeSources.EscapedNameOf,
-            "EscapedNameof.cs");
+            "EscapedNameof.cs"
+        );
 
         var apis = TerminationProbe.Primitives(
-            ReflectionTerminationConformance.Violations(probe.Scan));
+            ReflectionTerminationConformance.Violations(probe.Scan)
+        );
 
         await Assert.That(apis.Count).IsEqualTo(1);
         await Assert.That(apis[0]).IsEqualTo("System.Reflection.MethodBase.Invoke");

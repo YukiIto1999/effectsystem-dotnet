@@ -17,25 +17,24 @@ internal static class UnsafeFunctionPointerScanner
         SyntaxNode root,
         SyntaxTree tree,
         SemanticModel model,
-        PureCoreSourceScan scan)
+        PureCoreSourceScan scan
+    )
     {
-        foreach (var invocation in
-                 root.DescendantNodes()
-                     .OfType<InvocationExpressionSyntax>()
-                     .Where(invocation =>
-                         PureCoreSyntaxPolicy.Includes(
-                             model,
-                             invocation,
-                             scan) &&
-                         model.GetTypeInfo(invocation.Expression).Type is
-                             IFunctionPointerTypeSymbol))
+        foreach (
+            var invocation in root.DescendantNodes()
+                .OfType<InvocationExpressionSyntax>()
+                .Where(invocation =>
+                    PureCoreSyntaxPolicy.Includes(model, invocation, scan)
+                    && model.GetTypeInfo(invocation.Expression).Type is IFunctionPointerTypeSymbol
+                )
+        )
         {
             yield return PureCoreSourceViolation.At(
                 scan,
                 tree,
                 invocation,
-                UnsafeSyntaxPrimitiveClassifier
-                    .FunctionPointerInvocation);
+                UnsafeSyntaxPrimitiveClassifier.FunctionPointerInvocation
+            );
         }
     }
 
@@ -49,22 +48,23 @@ internal static class UnsafeFunctionPointerScanner
         SyntaxNode root,
         SyntaxTree tree,
         SemanticModel model,
-        PureCoreSourceScan scan)
+        PureCoreSourceScan scan
+    )
     {
-        foreach (var functionPointer in
-                 root.DescendantNodes()
-                     .OfType<FunctionPointerTypeSyntax>()
-                     .Where(functionPointer =>
-                         PureCoreSyntaxPolicy.Includes(
-                             model,
-                             functionPointer,
-                             scan)))
+        foreach (
+            var functionPointer in root.DescendantNodes()
+                .OfType<FunctionPointerTypeSyntax>()
+                .Where(functionPointer =>
+                    PureCoreSyntaxPolicy.Includes(model, functionPointer, scan)
+                )
+        )
         {
             yield return PureCoreSourceViolation.At(
                 scan,
                 tree,
                 functionPointer,
-                UnsafeSyntaxPrimitiveClassifier.FunctionPointerType);
+                UnsafeSyntaxPrimitiveClassifier.FunctionPointerType
+            );
         }
     }
 }

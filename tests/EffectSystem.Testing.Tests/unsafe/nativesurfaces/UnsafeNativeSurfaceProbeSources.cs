@@ -4,8 +4,7 @@ namespace EffectSystem.Testing.Tests.Unsafe.NativeSurfaces;
 internal static class UnsafeTerminationProbeSources
 {
     /// <summary>NativeLibrary surface の発火 source</summary>
-    internal const string NativeLibrarySurface =
-        """
+    internal const string NativeLibrarySurface = """
         using System;
         using System.Reflection;
         using System.Runtime.InteropServices;
@@ -57,8 +56,7 @@ internal static class UnsafeTerminationProbeSources
         """;
 
     /// <summary>NativeMemory surface の発火 source</summary>
-    internal const string NativeMemorySurface =
-        """
+    internal const string NativeMemorySurface = """
         using System;
         using System.Runtime.InteropServices;
 
@@ -110,8 +108,7 @@ internal static class UnsafeTerminationProbeSources
         """;
 
     /// <summary>AssemblyLoadContext unmanaged load の発火 source</summary>
-    internal const string AssemblyLoadContextUnmanagedLoad =
-        """
+    internal const string AssemblyLoadContextUnmanagedLoad = """
         using System;
         using System.Runtime.Loader;
 

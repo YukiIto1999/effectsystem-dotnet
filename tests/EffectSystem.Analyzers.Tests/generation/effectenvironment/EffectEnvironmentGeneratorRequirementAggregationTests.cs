@@ -35,19 +35,27 @@ public sealed class EffectEnvironmentGeneratorRequirementAggregationTests
                 IIdMint IdMint { get; }
             }
             """;
-        var single = RunGenerator(declarations + """
+        var single = RunGenerator(
+            declarations
+                + """
 
-            [EffectEnvironment]
-            internal sealed partial record Environment : IRequireClock;
-            """);
-        var combined = RunGenerator(declarations + """
+                [EffectEnvironment]
+                internal sealed partial record Environment : IRequireClock;
+                """
+        );
+        var combined = RunGenerator(
+            declarations
+                + """
 
-            [EffectEnvironment]
-            internal sealed partial record Environment : IRequireClock, IRequireIdMint;
-            """);
+                [EffectEnvironment]
+                internal sealed partial record Environment : IRequireClock, IRequireIdMint;
+                """
+        );
 
         await Assert.That(GeneratedEnvironmentSource(single)).DoesNotContain("IdMint");
-        await Assert.That(GeneratedEnvironmentSource(combined)).Contains("global::Probe.IIdMint idMint");
+        await Assert
+            .That(GeneratedEnvironmentSource(combined))
+            .Contains("global::Probe.IIdMint idMint");
         await Assert.That(CompilationErrors(combined.Compilation)).IsEmpty();
     }
 
@@ -55,7 +63,8 @@ public sealed class EffectEnvironmentGeneratorRequirementAggregationTests
     [Test]
     public async Task Inherited_requirement_properties_are_aggregated_in_deterministic_order()
     {
-        var result = RunGenerator("""
+        var result = RunGenerator(
+            """
             using EffectSystem.Domain;
 
             namespace Probe;
@@ -75,13 +84,15 @@ public sealed class EffectEnvironmentGeneratorRequirementAggregationTests
 
             [EffectEnvironment]
             internal sealed partial record Environment : IRequireDerived;
-            """);
+            """
+        );
 
         var generated = GeneratedEnvironmentSource(result);
         await Assert.That(result.GeneratorDiagnostics).IsEmpty();
         await Assert.That(generated).Contains("global::Probe.IDerived derived");
         await Assert.That(generated).Contains("global::Probe.IBase @base");
-        await Assert.That(generated.IndexOf("global::Probe.IDerived derived", StringComparison.Ordinal))
+        await Assert
+            .That(generated.IndexOf("global::Probe.IDerived derived", StringComparison.Ordinal))
             .IsLessThan(generated.IndexOf("global::Probe.IBase @base", StringComparison.Ordinal));
         await Assert.That(CompilationErrors(result.Compilation)).IsEmpty();
     }

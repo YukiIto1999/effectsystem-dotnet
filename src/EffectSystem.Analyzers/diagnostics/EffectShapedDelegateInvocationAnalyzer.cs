@@ -18,7 +18,8 @@ public sealed class EffectShapedDelegateInvocationAnalyzer : DiagnosticAnalyzer
         messageFormat: "effect-shaped delegate {0} を domain と application で実行しない。副作用を Effect として記述する。",
         category: "Effect",
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>このアナライザーが報告する EFFSYS013 の診断情報の取得</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
@@ -32,13 +33,19 @@ public sealed class EffectShapedDelegateInvocationAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(startContext =>
         {
-            var excludePureCoreEffectInvocations = AnalyzerScope.IsTestProject(startContext.Compilation);
+            var excludePureCoreEffectInvocations = AnalyzerScope.IsTestProject(
+                startContext.Compilation
+            );
             startContext.RegisterOperationAction(
-                operationContext => AnalyzeInvocation(operationContext, excludePureCoreEffectInvocations),
-                OperationKind.Invocation);
+                operationContext =>
+                    AnalyzeInvocation(operationContext, excludePureCoreEffectInvocations),
+                OperationKind.Invocation
+            );
             startContext.RegisterOperationAction(
-                operationContext => AnalyzeObjectCreation(operationContext, excludePureCoreEffectInvocations),
-                OperationKind.ObjectCreation);
+                operationContext =>
+                    AnalyzeObjectCreation(operationContext, excludePureCoreEffectInvocations),
+                OperationKind.ObjectCreation
+            );
         });
     }
 
@@ -47,7 +54,8 @@ public sealed class EffectShapedDelegateInvocationAnalyzer : DiagnosticAnalyzer
     /// <param name="excludePureCoreEffectInvocations">診断対象外 project なら true</param>
     private static void AnalyzeInvocation(
         OperationAnalysisContext context,
-        bool excludePureCoreEffectInvocations)
+        bool excludePureCoreEffectInvocations
+    )
     {
         var invocation = (IInvocationOperation)context.Operation;
         ReportArguments(context, invocation.Arguments, excludePureCoreEffectInvocations);
@@ -59,7 +67,8 @@ public sealed class EffectShapedDelegateInvocationAnalyzer : DiagnosticAnalyzer
             context,
             invocation.TargetMethod,
             invocation.Syntax.GetLocation(),
-            excludePureCoreEffectInvocations);
+            excludePureCoreEffectInvocations
+        );
     }
 
     /// <summary>constructor 引数にある delegate 転送の検査</summary>
@@ -67,7 +76,8 @@ public sealed class EffectShapedDelegateInvocationAnalyzer : DiagnosticAnalyzer
     /// <param name="excludePureCoreEffectInvocations">診断対象外 project なら true</param>
     private static void AnalyzeObjectCreation(
         OperationAnalysisContext context,
-        bool excludePureCoreEffectInvocations)
+        bool excludePureCoreEffectInvocations
+    )
     {
         var creation = (IObjectCreationOperation)context.Operation;
         ReportArguments(context, creation.Arguments, excludePureCoreEffectInvocations);
@@ -82,20 +92,29 @@ public sealed class EffectShapedDelegateInvocationAnalyzer : DiagnosticAnalyzer
         OperationAnalysisContext context,
         IMethodSymbol method,
         Location location,
-        bool excludePureCoreEffectInvocations)
+        bool excludePureCoreEffectInvocations
+    )
     {
-        if (excludePureCoreEffectInvocations ||
-            AnalyzerScope.IsEffectSystemDefinitionSymbol(context.ContainingSymbol) ||
-            method.MethodKind != MethodKind.DelegateInvoke ||
-            !EffectDelegateFacts.IsEffectShapedDelegate(method.ContainingType, includeGenericTaskReturns: true))
+        if (
+            excludePureCoreEffectInvocations
+            || AnalyzerScope.IsEffectSystemDefinitionSymbol(context.ContainingSymbol)
+            || method.MethodKind != MethodKind.DelegateInvoke
+            || !EffectDelegateFacts.IsEffectShapedDelegate(
+                method.ContainingType,
+                includeGenericTaskReturns: true
+            )
+        )
         {
             return;
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(
-            Rule,
-            location,
-            method.ContainingType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
+        context.ReportDiagnostic(
+            Diagnostic.Create(
+                Rule,
+                location,
+                method.ContainingType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)
+            )
+        );
     }
 
     /// <summary>副作用を実行できるデリゲートを別のメソッドへ渡した位置の報告</summary>
@@ -105,29 +124,39 @@ public sealed class EffectShapedDelegateInvocationAnalyzer : DiagnosticAnalyzer
     private static void ReportArguments(
         OperationAnalysisContext context,
         ImmutableArray<IArgumentOperation> arguments,
-        bool excludePureCoreEffectInvocations)
+        bool excludePureCoreEffectInvocations
+    )
     {
-        if (excludePureCoreEffectInvocations ||
-            !AnalyzerScope.IsPureCore(AnalyzerScope.NamespaceOf(context)) ||
-            AnalyzerScope.IsEffectSystemDefinitionSymbol(context.ContainingSymbol))
+        if (
+            excludePureCoreEffectInvocations
+            || !AnalyzerScope.IsPureCore(AnalyzerScope.NamespaceOf(context))
+            || AnalyzerScope.IsEffectSystemDefinitionSymbol(context.ContainingSymbol)
+        )
         {
             return;
         }
 
-        foreach (var argumentValue in arguments
-            .Select(argument => argument.Value)
-            .Where(value =>
-                value.Type is { } type &&
-                EffectDelegateFacts.IsEffectShapedDelegate(
-                    type,
-                    includeGenericTaskReturns: true)))
+        foreach (
+            var argumentValue in arguments
+                .Select(argument => argument.Value)
+                .Where(value =>
+                    value.Type is { } type
+                    && EffectDelegateFacts.IsEffectShapedDelegate(
+                        type,
+                        includeGenericTaskReturns: true
+                    )
+                )
+        )
         {
             var type = argumentValue.Type!;
 
-            context.ReportDiagnostic(Diagnostic.Create(
-                Rule,
-                argumentValue.Syntax.GetLocation(),
-                type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
+            context.ReportDiagnostic(
+                Diagnostic.Create(
+                    Rule,
+                    argumentValue.Syntax.GetLocation(),
+                    type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)
+                )
+            );
         }
     }
 }

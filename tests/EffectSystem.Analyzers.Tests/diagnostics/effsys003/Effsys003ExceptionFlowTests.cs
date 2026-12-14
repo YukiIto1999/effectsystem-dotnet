@@ -16,7 +16,8 @@ public sealed class Effsys003ExceptionFlowTests
     [Test]
     public async Task Effsys003_keeps_values_from_caught_throw_paths()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -52,7 +53,8 @@ public sealed class Effsys003ExceptionFlowTests
                     return Effects.Clock<TRequirements>().Bind<int>(_ => hidden);
                 }
             }
-            """);
+            """
+        );
 
         await AssertCounts(diagnostics, ("EFFSYS003", 1), ("EFFSYS009", 3));
     }

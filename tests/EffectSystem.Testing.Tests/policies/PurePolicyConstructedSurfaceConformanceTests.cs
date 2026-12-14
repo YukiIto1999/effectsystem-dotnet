@@ -13,13 +13,14 @@ public sealed class PurePolicyConstructedSurfaceConformanceTests
     public async Task Contract_violations_reject_constructed_capability_surfaces()
     {
         using var probe = PurePolicyClosureProbe.Create(
-            PurePolicyImplementationProbe.ConstructedSurfaceInterfaces);
-        var ledger = PurePolicyClosureProbe.ContractLedger()
+            PurePolicyImplementationProbe.ConstructedSurfaceInterfaces
+        );
+        var ledger = PurePolicyClosureProbe
+            .ContractLedger()
             .ToDictionary(entry => entry.Key, entry => entry.Value, StringComparer.Ordinal);
         ledger["Probe.Policy.Implementations::Probe.Domain.IGenericPolicy`1"] =
             "generic 値変換方針";
-        ledger[
-            "Probe.Policy.Implementations::Probe.Domain.GenericOuter`1+INestedPolicy"] =
+        ledger["Probe.Policy.Implementations::Probe.Domain.GenericOuter`1+INestedPolicy"] =
             "nested generic 値変換方針";
         ledger["Probe.Policy.Implementations::Probe.Domain.ILeakyPolicy"] =
             "constructed 能力型を隠す自己申告";
@@ -29,25 +30,52 @@ public sealed class PurePolicyConstructedSurfaceConformanceTests
             "member 型の constructed outer に能力型を隠す自己申告";
         ledger["Probe.Policy.Implementations::Probe.Domain.IContainerMemberPolicy"] =
             "non-generic outer が収容する値型を使う方針";
-        ledger[
-            "Probe.Policy.Implementations::Probe.Domain.ILeakyMemberConstraintPolicy"] =
+        ledger["Probe.Policy.Implementations::Probe.Domain.ILeakyMemberConstraintPolicy"] =
             "member 型の original constraint に能力型を隠す自己申告";
 
         var violations = PurePolicyConformance.ContractViolations(probe.Closure, ledger);
 
-        await Assert.That(violations.Count(violation =>
-            violation.Contains("過剰台帳", StringComparison.Ordinal))).IsEqualTo(4);
-        await Assert.That(violations.Any(violation =>
-            violation.Contains("ILeakyPolicy", StringComparison.Ordinal))).IsTrue();
-        await Assert.That(violations.Any(violation =>
-            violation.Contains("ILeakyNestedPolicy", StringComparison.Ordinal))).IsTrue();
-        await Assert.That(violations.Any(violation =>
-            violation.Contains("ILeakyMemberPolicy", StringComparison.Ordinal))).IsTrue();
-        await Assert.That(violations.Any(violation =>
-            violation.Contains("IContainerMemberPolicy", StringComparison.Ordinal))).IsFalse();
-        await Assert.That(violations.Any(violation =>
-            violation.Contains(
-                "ILeakyMemberConstraintPolicy",
-                StringComparison.Ordinal))).IsTrue();
+        await Assert
+            .That(
+                violations.Count(violation =>
+                    violation.Contains("過剰台帳", StringComparison.Ordinal)
+                )
+            )
+            .IsEqualTo(4);
+        await Assert
+            .That(
+                violations.Any(violation =>
+                    violation.Contains("ILeakyPolicy", StringComparison.Ordinal)
+                )
+            )
+            .IsTrue();
+        await Assert
+            .That(
+                violations.Any(violation =>
+                    violation.Contains("ILeakyNestedPolicy", StringComparison.Ordinal)
+                )
+            )
+            .IsTrue();
+        await Assert
+            .That(
+                violations.Any(violation =>
+                    violation.Contains("ILeakyMemberPolicy", StringComparison.Ordinal)
+                )
+            )
+            .IsTrue();
+        await Assert
+            .That(
+                violations.Any(violation =>
+                    violation.Contains("IContainerMemberPolicy", StringComparison.Ordinal)
+                )
+            )
+            .IsFalse();
+        await Assert
+            .That(
+                violations.Any(violation =>
+                    violation.Contains("ILeakyMemberConstraintPolicy", StringComparison.Ordinal)
+                )
+            )
+            .IsTrue();
     }
 }

@@ -17,7 +17,8 @@ public sealed class EffectEnvironmentGeneratorNamingTests
     [Test]
     public async Task Constructor_parameters_are_camel_case_and_keyword_safe_while_properties_stay_pascal_case()
     {
-        var result = RunGenerator("""
+        var result = RunGenerator(
+            """
             using EffectSystem.Domain;
 
             namespace Probe;
@@ -37,11 +38,13 @@ public sealed class EffectEnvironmentGeneratorNamingTests
 
             [EffectEnvironment]
             internal sealed partial record Environment : IRequireClock, IRequireClass;
-            """);
+            """
+        );
 
         var generated = GeneratedEnvironmentSource(result);
-        await Assert.That(generated).Contains(
-            "public Environment(global::Probe.Clock clock, global::Probe.Class @class)");
+        await Assert
+            .That(generated)
+            .Contains("public Environment(global::Probe.Clock clock, global::Probe.Class @class)");
         await Assert.That(generated).Contains("/// <param name=\"clock\">");
         await Assert.That(generated).Contains("/// <param name=\"class\">");
         await Assert.That(generated).Contains("this.Clock = clock;");
@@ -55,7 +58,8 @@ public sealed class EffectEnvironmentGeneratorNamingTests
     [Test]
     public async Task Colliding_camel_case_parameter_names_receive_deterministic_suffixes()
     {
-        var result = RunGenerator("""
+        var result = RunGenerator(
+            """
             using EffectSystem.Domain;
 
             namespace Probe;
@@ -73,11 +77,15 @@ public sealed class EffectEnvironmentGeneratorNamingTests
 
             [EffectEnvironment]
             internal sealed partial record Environment : IRequireClocks;
-            """);
+            """
+        );
 
         var generated = GeneratedEnvironmentSource(result);
-        await Assert.That(generated).Contains(
-            "public Environment(global::Probe.IUpperClock clock, global::Probe.IClockTwo clock2, global::Probe.ILowerClock clock3)");
+        await Assert
+            .That(generated)
+            .Contains(
+                "public Environment(global::Probe.IUpperClock clock, global::Probe.IClockTwo clock2, global::Probe.ILowerClock clock3)"
+            );
         await Assert.That(generated).Contains("this.Clock = clock;");
         await Assert.That(generated).Contains("this.Clock2 = clock2;");
         await Assert.That(generated).Contains("this.clock = clock3;");

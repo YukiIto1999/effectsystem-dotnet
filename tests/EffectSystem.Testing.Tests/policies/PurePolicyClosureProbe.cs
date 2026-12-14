@@ -19,11 +19,13 @@ internal sealed class PurePolicyClosureProbe : IDisposable
     private PurePolicyClosureProbe(
         PurePolicyImplementationProbe implementation,
         bool metadataFriend,
-        bool includeMetadataTypes)
+        bool includeMetadataTypes
+    )
     {
         root = Path.Combine(
             Path.GetTempPath(),
-            $"EffectSystem.Testing.PurePolicyProbe.{Guid.NewGuid():N}");
+            $"EffectSystem.Testing.PurePolicyProbe.{Guid.NewGuid():N}"
+        );
         Directory.CreateDirectory(root);
         var contractSource = metadataFriend
             ? PurePolicyProbeSources.ContractsWithMetadataFriend
@@ -32,18 +34,21 @@ internal sealed class PurePolicyClosureProbe : IDisposable
         var secondPath = Compile(
             SecondContractsAssembly,
             PurePolicyProbeSources.SecondContracts,
-            []);
+            []
+        );
         var implementationPath = Compile(
             ImplementationsAssembly,
             ImplementationSource(implementation),
-            [contractPath]);
+            [contractPath]
+        );
         string? metadataPath = null;
         if (metadataFriend)
         {
             metadataPath = Compile(
                 MetadataAssembly,
                 PurePolicyProbeSources.MetadataImplementation,
-                [contractPath]);
+                [contractPath]
+            );
         }
 
         loadContext = new ProbeLoadContext(root);
@@ -57,27 +62,24 @@ internal sealed class PurePolicyClosureProbe : IDisposable
         var reflectionTypes = assemblies.SelectMany(assembly => assembly.GetTypes()).ToList();
         if (includeMetadataTypes && metadataPath is not null)
         {
-            reflectionTypes.AddRange(
-                loadContext.LoadFromAssemblyPath(metadataPath).GetTypes());
+            reflectionTypes.AddRange(loadContext.LoadFromAssemblyPath(metadataPath).GetTypes());
         }
 
         Closure = new LoadedSolutionClosure(
             projects.Select(project => project.ProjectPath).ToArray(),
             projects,
-            reflectionTypes);
+            reflectionTypes
+        );
         ArtifactPaths = assemblies.Select(assembly => assembly.Location).ToArray();
-        AssemblyNames = assemblies
-            .Select(assembly => assembly.GetName().Name!)
-            .ToArray();
+        AssemblyNames = assemblies.Select(assembly => assembly.GetName().Name!).ToArray();
     }
 
     /// <summary>solution 閉包 probe の構築</summary>
     internal static PurePolicyClosureProbe Create(
-        PurePolicyImplementationProbe implementation =
-            PurePolicyImplementationProbe.Normal,
+        PurePolicyImplementationProbe implementation = PurePolicyImplementationProbe.Normal,
         bool metadataFriend = false,
-        bool includeMetadataTypes = false) =>
-        new(implementation, metadataFriend, includeMetadataTypes);
+        bool includeMetadataTypes = false
+    ) => new(implementation, metadataFriend, includeMetadataTypes);
 
     /// <summary>ロード済み solution 閉包</summary>
     internal LoadedSolutionClosure Closure { get; }
@@ -99,12 +101,10 @@ internal sealed class PurePolicyClosureProbe : IDisposable
                 "別 assembly が所有する同名方針",
         };
 
-    private static string ImplementationSource(
-        PurePolicyImplementationProbe implementation) =>
+    private static string ImplementationSource(PurePolicyImplementationProbe implementation) =>
         implementation switch
         {
-            PurePolicyImplementationProbe.Normal =>
-                PurePolicyProbeSources.Implementations,
+            PurePolicyImplementationProbe.Normal => PurePolicyProbeSources.Implementations,
             PurePolicyImplementationProbe.ImpureClass =>
                 PurePolicyImplementationProbeSources.Impure,
             PurePolicyImplementationProbe.ApplicationDerivedInterface =>
@@ -120,18 +120,19 @@ internal sealed class PurePolicyClosureProbe : IDisposable
             _ => throw new ArgumentOutOfRangeException(
                 nameof(implementation),
                 implementation,
-                "未対応の implementer probe"),
+                "未対応の implementer probe"
+            ),
         };
 
-    private string Compile(
-        string assemblyName,
-        string source,
-        IEnumerable<string> dependencies)
+    private string Compile(string assemblyName, string source, IEnumerable<string> dependencies)
     {
         var path = Path.Combine(root, assemblyName + ".dll");
-        var platform = ((string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? "")
-            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries);
-        var references = platform.Concat(dependencies)
+        var platform = ((string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? "").Split(
+            Path.PathSeparator,
+            StringSplitOptions.RemoveEmptyEntries
+        );
+        var references = platform
+            .Concat(dependencies)
             .Distinct(StringComparer.Ordinal)
             .Select(path => MetadataReference.CreateFromFile(path));
         var compilation = CSharpCompilation.Create(
@@ -140,13 +141,14 @@ internal sealed class PurePolicyClosureProbe : IDisposable
             references,
             new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
-                optimizationLevel: OptimizationLevel.Release));
+                optimizationLevel: OptimizationLevel.Release
+            )
+        );
         using var stream = File.Create(path);
         var result = compilation.Emit(stream);
         if (!result.Success)
         {
-            throw new InvalidOperationException(
-                string.Join("\n", result.Diagnostics));
+            throw new InvalidOperationException(string.Join("\n", result.Diagnostics));
         }
 
         return path;
@@ -154,14 +156,16 @@ internal sealed class PurePolicyClosureProbe : IDisposable
 
     private static LoadedSolutionProject Project(Assembly assembly)
     {
-        var name = assembly.GetName().Name ??
-            throw new InvalidOperationException("probe assembly 名がない");
+        var name =
+            assembly.GetName().Name
+            ?? throw new InvalidOperationException("probe assembly 名がない");
         return new LoadedSolutionProject(
             $"src/{name}/{name}.csproj",
             name,
             assembly.Location,
             assembly.ManifestModule.ModuleVersionId,
-            assembly);
+            assembly
+        );
     }
 
     public void Dispose()

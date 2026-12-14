@@ -17,13 +17,13 @@ public sealed class PurePolicyLedgerKeyConformanceTests
     {
         using var probe = new PurePolicySourceProbe(
             Assembly,
-            PurePolicySourceProbeSources.OverloadedPolicySurfaces);
+            PurePolicySourceProbeSources.OverloadedPolicySurfaces
+        );
 
         var keys = DeclarationKeys(probe.Scan);
 
         await Assert.That(keys).IsEquivalentTo(DeclarationLedger().Keys);
-        await Assert.That(keys.Distinct(StringComparer.Ordinal).Count())
-            .IsEqualTo(5);
+        await Assert.That(keys.Distinct(StringComparer.Ordinal).Count()).IsEqualTo(5);
     }
 
     /// <summary>走査外 overload をそれぞれ独立した use-site 台帳項目にすること</summary>
@@ -32,11 +32,10 @@ public sealed class PurePolicyLedgerKeyConformanceTests
     {
         using var probe = new PurePolicySourceProbe(
             Assembly,
-            PurePolicySourceProbeSources.OverloadedPolicySurfaces);
+            PurePolicySourceProbeSources.OverloadedPolicySurfaces
+        );
 
-        var violations = PurePolicyConformance.UseSiteViolations(
-            probe.Scan,
-            UseSiteLedger());
+        var violations = PurePolicyConformance.UseSiteViolations(probe.Scan, UseSiteLedger());
 
         await Assert.That(violations).IsEmpty();
     }
@@ -48,25 +47,27 @@ public sealed class PurePolicyLedgerKeyConformanceTests
         using var original = new PurePolicySourceProbe(
             Assembly,
             PurePolicySourceProbeSources.OverloadedPolicySurfaces,
-            "original/PolicySurfaces.cs");
+            "original/PolicySurfaces.cs"
+        );
         using var moved = new PurePolicySourceProbe(
             Assembly,
             PurePolicySourceProbeSources.OverloadedPolicySurfaces,
-            "moved/PolicySurfaces.cs");
+            "moved/PolicySurfaces.cs"
+        );
         using var otherAssembly = new PurePolicySourceProbe(
             "Probe.Policy.Other",
-            PurePolicySourceProbeSources.OverloadedPolicySurfaces);
+            PurePolicySourceProbeSources.OverloadedPolicySurfaces
+        );
 
         var originalKeys = DeclarationKeys(original.Scan);
         var movedKeys = DeclarationKeys(moved.Scan);
         var otherKeys = DeclarationKeys(otherAssembly.Scan);
 
         await Assert.That(originalKeys.SequenceEqual(movedKeys)).IsTrue();
-        await Assert.That(originalKeys.Intersect(
-            otherKeys,
-            StringComparer.Ordinal)).IsEmpty();
-        await Assert.That(originalKeys.Select(WithoutAssembly)).IsEquivalentTo(
-            otherKeys.Select(WithoutAssembly));
+        await Assert.That(originalKeys.Intersect(otherKeys, StringComparer.Ordinal)).IsEmpty();
+        await Assert
+            .That(originalKeys.Select(WithoutAssembly))
+            .IsEquivalentTo(otherKeys.Select(WithoutAssembly));
     }
 
     /// <summary>変換演算子の戻り値型での区別</summary>
@@ -75,21 +76,21 @@ public sealed class PurePolicyLedgerKeyConformanceTests
     {
         using var probe = new PurePolicySourceProbe(
             Assembly,
-            PurePolicySourceProbeSources.ConversionPolicySurfaces);
+            PurePolicySourceProbeSources.ConversionPolicySurfaces
+        );
 
-        var keys = DeclarationFacts(probe.Scan)
-            .Select(fact => fact.Key)
-            .ToArray();
+        var keys = DeclarationFacts(probe.Scan).Select(fact => fact.Key).ToArray();
 
-        await Assert.That(keys).IsEquivalentTo(
-        [
-            $"{Assembly}::Method::Probe.Application.Source::op_Implicit`0(" +
-            "value:global::Probe.Application.Source)->" +
-            "global::Probe.Application.FirstHolder<global::Probe.Domain.IPolicy>",
-            $"{Assembly}::Method::Probe.Application.Source::op_Implicit`0(" +
-            "value:global::Probe.Application.Source)->" +
-            "global::Probe.Application.SecondHolder<global::Probe.Domain.IPolicy>",
-        ]);
+        await Assert
+            .That(keys)
+            .IsEquivalentTo([
+                $"{Assembly}::Method::Probe.Application.Source::op_Implicit`0("
+                    + "value:global::Probe.Application.Source)->"
+                    + "global::Probe.Application.FirstHolder<global::Probe.Domain.IPolicy>",
+                $"{Assembly}::Method::Probe.Application.Source::op_Implicit`0("
+                    + "value:global::Probe.Application.Source)->"
+                    + "global::Probe.Application.SecondHolder<global::Probe.Domain.IPolicy>",
+            ]);
     }
 
     /// <summary>異なる symbol の同一 key を許可台帳一件で認可しないこと</summary>
@@ -98,7 +99,8 @@ public sealed class PurePolicyLedgerKeyConformanceTests
     {
         using var probe = new PurePolicySourceProbe(
             Assembly,
-            PurePolicySourceProbeSources.ConversionPolicySurfaces);
+            PurePolicySourceProbeSources.ConversionPolicySurfaces
+        );
         const string collision = Assembly + "::collision";
         var facts = DeclarationFacts(probe.Scan)
             .Select(fact => fact with { Key = collision })
@@ -108,47 +110,32 @@ public sealed class PurePolicyLedgerKeyConformanceTests
             [collision] = "一件だけの許可",
         };
 
-        var violations = PurePolicySourceLedger.Violations(
-            facts,
-            ledger,
-            "純粋方針台帳");
+        var violations = PurePolicySourceLedger.Violations(facts, ledger, "純粋方針台帳");
 
         await Assert.That(violations.Count).IsEqualTo(1);
-        await Assert.That(violations[0].Contains(
-            "key 衝突",
-            StringComparison.Ordinal)).IsTrue();
+        await Assert.That(violations[0].Contains("key 衝突", StringComparison.Ordinal)).IsTrue();
     }
 
     private static string[] DeclarationKeys(PureCoreSourceScan scan) =>
-        DeclarationFacts(scan)
-            .Select(fact => fact.Key)
-            .ToArray();
+        DeclarationFacts(scan).Select(fact => fact.Key).ToArray();
 
-    private static IReadOnlyList<PurePolicySourceFact> DeclarationFacts(
-        PureCoreSourceScan scan) =>
-        PurePolicyDeclarationScanner.Scan(
-                PureCoreSourceCompilation.Create(scan),
-                scan);
+    private static IReadOnlyList<PurePolicySourceFact> DeclarationFacts(PureCoreSourceScan scan) =>
+        PurePolicyDeclarationScanner.Scan(PureCoreSourceCompilation.Create(scan), scan);
 
     private static Dictionary<string, string> DeclarationLedger() =>
-        Ledger("Probe.Application.DeclarationFactory",
-            "Probe.Application.DeclarationIndexers");
+        Ledger("Probe.Application.DeclarationFactory", "Probe.Application.DeclarationIndexers");
 
     private static Dictionary<string, string> UseSiteLedger() =>
-        Ledger("Probe.Infrastructure.ExternalFactory",
-            "Probe.Infrastructure.ExternalIndexers");
+        Ledger("Probe.Infrastructure.ExternalFactory", "Probe.Infrastructure.ExternalIndexers");
 
-    private static Dictionary<string, string> Ledger(
-        string factory,
-        string indexers) =>
+    private static Dictionary<string, string> Ledger(string factory, string indexers) =>
         new(StringComparer.Ordinal)
         {
             [$"{Assembly}::Method::{factory}::Get`0(value:global::System.Int32)"] =
                 "値引数 overload",
             [$"{Assembly}::Method::{factory}::Get`0(value:global::System.String)"] =
                 "型違い overload",
-            [$"{Assembly}::Method::{factory}::Get`0(ref:global::System.Int32)"] =
-                "ref overload",
+            [$"{Assembly}::Method::{factory}::Get`0(ref:global::System.Int32)"] = "ref overload",
             [$"{Assembly}::Property::{indexers}::Item(value:global::System.Int32)"] =
                 "整数 indexer",
             [$"{Assembly}::Property::{indexers}::Item(value:global::System.String)"] =

@@ -17,7 +17,8 @@ public sealed class EffectEnvironmentGeneratorExecutionTests
     [Test]
     public async Task Generated_nested_single_capability_environment_runs_the_effect()
     {
-        var result = RunGenerator("""
+        var result = RunGenerator(
+            """
             using EffectSystem.Domain;
 
             namespace Probe;
@@ -49,7 +50,8 @@ public sealed class EffectEnvironmentGeneratorExecutionTests
                     public int Read() => 42;
                 }
             }
-            """);
+            """
+        );
 
         await Assert.That(result.GeneratorDiagnostics).IsEmpty();
         await Assert.That(CompilationErrors(result.Compilation)).IsEmpty();
@@ -60,7 +62,8 @@ public sealed class EffectEnvironmentGeneratorExecutionTests
     [Test]
     public async Task Generated_constructor_follows_base_list_then_property_declaration_order()
     {
-        var result = RunGenerator("""
+        var result = RunGenerator(
+            """
             using EffectSystem.Domain;
 
             namespace Probe;
@@ -108,14 +111,19 @@ public sealed class EffectEnvironmentGeneratorExecutionTests
                 private sealed record First(int Value) : IFirst;
                 private sealed record Second(int Value) : ISecond;
             }
-            """);
+            """
+        );
 
         var generated = GeneratedEnvironmentSource(result);
         await Assert.That(result.GeneratorDiagnostics).IsEmpty();
-        await Assert.That(generated.IndexOf("global::Probe.IThird third", StringComparison.Ordinal))
+        await Assert
+            .That(generated.IndexOf("global::Probe.IThird third", StringComparison.Ordinal))
             .IsLessThan(generated.IndexOf("global::Probe.IFirst first", StringComparison.Ordinal));
-        await Assert.That(generated.IndexOf("global::Probe.IFirst first", StringComparison.Ordinal))
-            .IsLessThan(generated.IndexOf("global::Probe.ISecond second", StringComparison.Ordinal));
+        await Assert
+            .That(generated.IndexOf("global::Probe.IFirst first", StringComparison.Ordinal))
+            .IsLessThan(
+                generated.IndexOf("global::Probe.ISecond second", StringComparison.Ordinal)
+            );
         await Assert.That(CompilationErrors(result.Compilation)).IsEmpty();
         await Assert.That(Execute(result.Compilation, "Probe.Root", "Run")).IsEqualTo(312);
     }

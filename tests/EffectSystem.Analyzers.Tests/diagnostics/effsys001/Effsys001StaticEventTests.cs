@@ -16,7 +16,8 @@ public sealed class Effsys001StaticEventTests
     [Test]
     public async Task Effsys001_detects_static_event_subscription_as_mutable_global()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Application;
 
             internal static class GlobalEventSubscription
@@ -31,7 +32,8 @@ public sealed class Effsys001StaticEventTests
                     System.EventHandler<System.Threading.Tasks.UnobservedTaskExceptionEventArgs> handler) =>
                     System.Threading.Tasks.TaskScheduler.UnobservedTaskException += handler;
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS001", "EFFSYS001", "EFFSYS001");
     }
@@ -40,7 +42,8 @@ public sealed class Effsys001StaticEventTests
     [Test]
     public async Task Effsys001_does_not_detect_instance_event_subscription()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain;
 
             internal sealed class LocalPublisher
@@ -56,7 +59,8 @@ public sealed class Effsys001StaticEventTests
                     publisher.Changed -= handler;
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics);
     }
@@ -112,14 +116,29 @@ public sealed class Effsys001StaticEventTests
             }
             """;
 
-        var effectDefinitionDiagnostics = await RunAnalyzerWithEffectSystemReference("EffectSystem", effectDefinitionSource);
-        var adapterDiagnostics = await RunAnalyzerWithEffectSystemReference("Probe.Consumer", adapterSource);
-        var pureConsumerDiagnostics = await RunAnalyzerWithEffectSystemReference("Probe.Consumer", pureConsumerSource);
+        var effectDefinitionDiagnostics = await RunAnalyzerWithEffectSystemReference(
+            "EffectSystem",
+            effectDefinitionSource
+        );
+        var adapterDiagnostics = await RunAnalyzerWithEffectSystemReference(
+            "Probe.Consumer",
+            adapterSource
+        );
+        var pureConsumerDiagnostics = await RunAnalyzerWithEffectSystemReference(
+            "Probe.Consumer",
+            pureConsumerSource
+        );
 
         // Effect 定義 namespace は .Domain=純粋核ゆえ primitive-effect 規則は発火する(IsMutableStaticProperty と同一)。
-        await Assert.That(effectDefinitionDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS001")).IsEqualTo(1);
+        await Assert
+            .That(effectDefinitionDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS001"))
+            .IsEqualTo(1);
         // Infrastructure/Composition segment を含む namespace は純粋核でない=非発火。
-        await Assert.That(adapterDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS001")).IsEqualTo(0);
-        await Assert.That(pureConsumerDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS001")).IsEqualTo(1);
+        await Assert
+            .That(adapterDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS001"))
+            .IsEqualTo(0);
+        await Assert
+            .That(pureConsumerDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS001"))
+            .IsEqualTo(1);
     }
 }

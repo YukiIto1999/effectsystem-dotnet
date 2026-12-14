@@ -14,20 +14,20 @@ internal static class RequirementMemberSurfaceFacts
             "Equals",
             "GetHashCode",
             "GetType",
-            "ToString");
+            "ToString"
+        );
 
     /// <summary>要求能力 member 面の判定</summary>
     /// <param name="source">member 提供元の型</param>
     /// <param name="memberName">判定する member 名</param>
     /// <returns>member を提供するなら true</returns>
-    internal static bool StaticallyProvidesMember(
-        ITypeSymbol source,
-        string memberName) =>
-        ObjectInstanceMethods.Contains(memberName) ||
-        StaticallyProvidesMember(
+    internal static bool StaticallyProvidesMember(ITypeSymbol source, string memberName) =>
+        ObjectInstanceMethods.Contains(memberName)
+        || StaticallyProvidesMember(
             source,
             memberName,
-            new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default));
+            new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default)
+        );
 
     /// <summary>要求能力 member 面の再帰的判定</summary>
     /// <param name="source">member 提供元の型</param>
@@ -37,19 +37,17 @@ internal static class RequirementMemberSurfaceFacts
     internal static bool StaticallyProvidesMember(
         ITypeSymbol source,
         string memberName,
-        HashSet<ITypeSymbol> visited)
+        HashSet<ITypeSymbol> visited
+    )
     {
         if (!visited.Add(source))
             return false;
 
         if (source is ITypeParameterSymbol parameter)
         {
-            return parameter.ConstraintTypes.Any(
-                constraint =>
-                    StaticallyProvidesMember(
-                        constraint,
-                        memberName,
-                        visited));
+            return parameter.ConstraintTypes.Any(constraint =>
+                StaticallyProvidesMember(constraint, memberName, visited)
+            );
         }
 
         if (source is not INamedTypeSymbol named)

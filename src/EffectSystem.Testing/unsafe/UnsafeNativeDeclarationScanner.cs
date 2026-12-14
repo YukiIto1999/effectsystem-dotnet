@@ -1,6 +1,6 @@
+using EffectSystem.Testing.Scanning;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using EffectSystem.Testing.Scanning;
 
 namespace EffectSystem.Testing.Unsafe;
 
@@ -17,7 +17,8 @@ internal static class UnsafeNativeDeclarationScanner
         SyntaxNode root,
         SyntaxTree tree,
         SemanticModel model,
-        PureCoreSourceScan scan)
+        PureCoreSourceScan scan
+    )
     {
         foreach (var declaration in Declarations(root))
         {
@@ -26,11 +27,7 @@ internal static class UnsafeNativeDeclarationScanner
 
             if (DeclaredMethods(model, declaration).Any(method => method.IsExtern))
             {
-                yield return PureCoreSourceViolation.At(
-                    scan,
-                    tree,
-                    declaration,
-                    "extern");
+                yield return PureCoreSourceViolation.At(scan, tree, declaration, "extern");
             }
         }
     }
@@ -40,13 +37,17 @@ internal static class UnsafeNativeDeclarationScanner
     /// <returns>method と property と event の宣言 node</returns>
     private static IEnumerable<SyntaxNode> Declarations(SyntaxNode root) =>
         root.DescendantNodes()
-            .Where(node => node is
-                BaseMethodDeclarationSyntax or
-                BasePropertyDeclarationSyntax or
-                LocalFunctionStatementSyntax)
-            .Concat(root.DescendantNodes()
-                .OfType<EventFieldDeclarationSyntax>()
-                .SelectMany(declaration => declaration.Declaration.Variables));
+            .Where(node =>
+                node
+                    is BaseMethodDeclarationSyntax
+                        or BasePropertyDeclarationSyntax
+                        or LocalFunctionStatementSyntax
+            )
+            .Concat(
+                root.DescendantNodes()
+                    .OfType<EventFieldDeclarationSyntax>()
+                    .SelectMany(declaration => declaration.Declaration.Variables)
+            );
 
     /// <summary>宣言 node が所有する method symbol の列挙</summary>
     /// <param name="model">宣言 symbol を解決する semantic model</param>
@@ -54,21 +55,23 @@ internal static class UnsafeNativeDeclarationScanner
     /// <returns>method または accessor の symbol 列</returns>
     private static IEnumerable<IMethodSymbol> DeclaredMethods(
         SemanticModel model,
-        SyntaxNode declaration) =>
+        SyntaxNode declaration
+    ) =>
         model.GetDeclaredSymbol(declaration) switch
         {
             IMethodSymbol method => [method],
-            IPropertySymbol property =>
-                OptionalMethods(property.GetMethod, property.SetMethod),
-            IEventSymbol @event =>
-                OptionalMethods(@event.AddMethod, @event.RemoveMethod, @event.RaiseMethod),
+            IPropertySymbol property => OptionalMethods(property.GetMethod, property.SetMethod),
+            IEventSymbol @event => OptionalMethods(
+                @event.AddMethod,
+                @event.RemoveMethod,
+                @event.RaiseMethod
+            ),
             _ => [],
         };
 
     /// <summary>null を除いた method symbol の列挙</summary>
     /// <param name="methods">候補となる method symbols</param>
     /// <returns>null を含まない method symbol 列</returns>
-    private static IEnumerable<IMethodSymbol> OptionalMethods(
-        params IMethodSymbol?[] methods) =>
+    private static IEnumerable<IMethodSymbol> OptionalMethods(params IMethodSymbol?[] methods) =>
         methods.OfType<IMethodSymbol>();
 }

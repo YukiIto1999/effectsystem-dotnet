@@ -19,7 +19,8 @@ internal static class MetadataMemberTokenResolver
         ILOpCode opCode,
         string origin,
         MetadataCalleeScan scan,
-        List<MetadataCallee> callees)
+        List<MetadataCallee> callees
+    )
     {
         try
         {
@@ -30,40 +31,32 @@ internal static class MetadataMemberTokenResolver
                 if (IsExcludedNonMemberToken(reader, handle, opCode))
                     return;
 
-                callees.Add(MetadataCallee.Failure(
-                    origin,
-                    $"token 解決不能 {opCode}"));
+                callees.Add(MetadataCallee.Failure(origin, $"token 解決不能 {opCode}"));
                 return;
             }
 
             if (declaringType.Value.Unresolved)
             {
-                callees.Add(MetadataCallee.Failure(
-                    origin,
-                    $"token 解決不能 {opCode}"));
+                callees.Add(MetadataCallee.Failure(origin, $"token 解決不能 {opCode}"));
                 return;
             }
 
-            if (MetadataWalkedRegion.Includes(
-                    declaringType.Value,
-                    scan))
+            if (MetadataWalkedRegion.Includes(declaringType.Value, scan))
             {
                 return;
             }
 
-            var member =
-                MetadataTypeResolver.MemberName(reader, handle);
-            callees.Add(new MetadataCallee(
-                declaringType.Value,
-                member,
-                opCode,
-                origin));
+            var member = MetadataTypeResolver.MemberName(reader, handle);
+            callees.Add(new MetadataCallee(declaringType.Value, member, opCode, origin));
         }
         catch (Exception exception)
         {
-            callees.Add(MetadataCallee.Failure(
-                origin,
-                $"token 解決不能 {opCode} ({exception.GetType().Name})"));
+            callees.Add(
+                MetadataCallee.Failure(
+                    origin,
+                    $"token 解決不能 {opCode} ({exception.GetType().Name})"
+                )
+            );
         }
     }
 
@@ -75,13 +68,16 @@ internal static class MetadataMemberTokenResolver
     private static bool IsExcludedNonMemberToken(
         MetadataReader reader,
         EntityHandle handle,
-        ILOpCode opCode)
+        ILOpCode opCode
+    )
     {
-        if (opCode == ILOpCode.Ldtoken &&
-            handle.Kind is
-                HandleKind.TypeDefinition or
-                HandleKind.TypeReference or
-                HandleKind.TypeSpecification)
+        if (
+            opCode == ILOpCode.Ldtoken
+            && handle.Kind
+                is HandleKind.TypeDefinition
+                    or HandleKind.TypeReference
+                    or HandleKind.TypeSpecification
+        )
         {
             return true;
         }
@@ -89,8 +85,7 @@ internal static class MetadataMemberTokenResolver
         if (handle.Kind != HandleKind.MemberReference)
             return false;
 
-        var parent =
-            reader.GetMemberReference((MemberReferenceHandle)handle).Parent;
+        var parent = reader.GetMemberReference((MemberReferenceHandle)handle).Parent;
         return parent.Kind == HandleKind.TypeSpecification;
     }
 }

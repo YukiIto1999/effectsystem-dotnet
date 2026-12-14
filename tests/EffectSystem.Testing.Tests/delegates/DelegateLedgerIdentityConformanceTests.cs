@@ -24,23 +24,23 @@ public sealed class DelegateLedgerIdentityConformanceTests
             """;
         using var original = new DelegateLedgerProbe(
             DelegateLedgerProbeSources.DeclarationSeams,
-            relativeSourcePath: "original/DelegateSeam.cs");
+            relativeSourcePath: "original/DelegateSeam.cs"
+        );
         using var moved = new DelegateLedgerProbe(
             DelegateLedgerProbeSources.DeclarationSeams,
-            relativeSourcePath: "moved/RenamedSeam.cs");
+            relativeSourcePath: "moved/RenamedSeam.cs"
+        );
 
         var originalDeclarations = DelegateDeclarationScanner.Scan(
-                PureCoreSourceCompilation.Create(original.Scan),
-                original.Scan);
+            PureCoreSourceCompilation.Create(original.Scan),
+            original.Scan
+        );
         var movedDeclarations = DelegateDeclarationScanner.Scan(
-                PureCoreSourceCompilation.Create(moved.Scan),
-                moved.Scan);
-        var originalKeys = originalDeclarations
-            .Select(declaration => declaration.Key)
-            .ToArray();
-        var movedKeys = movedDeclarations
-            .Select(declaration => declaration.Key)
-            .ToArray();
+            PureCoreSourceCompilation.Create(moved.Scan),
+            moved.Scan
+        );
+        var originalKeys = originalDeclarations.Select(declaration => declaration.Key).ToArray();
+        var movedKeys = movedDeclarations.Select(declaration => declaration.Key).ToArray();
         var explicitGlobalUsings = new PureCoreSourceScan(
             original.Scan.RepoRoot,
             original.Scan.AssemblyName,
@@ -48,18 +48,31 @@ public sealed class DelegateLedgerIdentityConformanceTests
             original.Scan.ExcludedPathSegments,
             original.Scan.ReferenceAssemblyPaths,
             original.Scan.AdditionalPureNamespaces,
-            globalUsings: string.Empty);
+            globalUsings: string.Empty
+        );
 
         await Assert.That(originalKeys.SequenceEqual(movedKeys)).IsTrue();
         await Assert.That(original.Scan.GlobalUsings).IsEqualTo(sdkImplicitUsings);
         await Assert.That(explicitGlobalUsings.GlobalUsings).IsEmpty();
-        await Assert.That(originalDeclarations.All(declaration =>
-            declaration.Display.Contains(
-                " <- original/DelegateSeam.cs:",
-                StringComparison.Ordinal))).IsTrue();
-        await Assert.That(movedDeclarations.All(declaration =>
-            declaration.Display.Contains(
-                " <- moved/RenamedSeam.cs:",
-                StringComparison.Ordinal))).IsTrue();
+        await Assert
+            .That(
+                originalDeclarations.All(declaration =>
+                    declaration.Display.Contains(
+                        " <- original/DelegateSeam.cs:",
+                        StringComparison.Ordinal
+                    )
+                )
+            )
+            .IsTrue();
+        await Assert
+            .That(
+                movedDeclarations.All(declaration =>
+                    declaration.Display.Contains(
+                        " <- moved/RenamedSeam.cs:",
+                        StringComparison.Ordinal
+                    )
+                )
+            )
+            .IsTrue();
     }
 }

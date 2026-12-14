@@ -11,10 +11,7 @@ internal static class EffectRequirementTypeFacts
     /// <returns>要求能力 interface なら true</returns>
     internal static bool IsEffectRequirementsType(ITypeSymbol? type)
     {
-        if (type is not INamedTypeSymbol
-            {
-                TypeKind: TypeKind.Interface,
-            } named)
+        if (type is not INamedTypeSymbol { TypeKind: TypeKind.Interface } named)
         {
             return false;
         }
@@ -22,10 +19,9 @@ internal static class EffectRequirementTypeFacts
         if (!named.Name.StartsWith("IRequire", StringComparison.Ordinal))
             return false;
 
-        return named.AllInterfaces.Any(
-            implemented =>
-                implemented.ToDisplayString() ==
-                EffectRequirementsMetadataName);
+        return named.AllInterfaces.Any(implemented =>
+            implemented.ToDisplayString() == EffectRequirementsMetadataName
+        );
     }
 
     /// <summary>要求能力値型の判定</summary>
@@ -35,12 +31,10 @@ internal static class EffectRequirementTypeFacts
     {
         if (type is ITypeParameterSymbol parameter)
         {
-            return parameter.ConstraintTypes.Any(
-                IsEffectRequirementsValueType);
+            return parameter.ConstraintTypes.Any(IsEffectRequirementsValueType);
         }
 
-        if (type.ToDisplayString() is
-            EffectRequirementsMetadataName or NoRequirementsMetadataName)
+        if (type.ToDisplayString() is EffectRequirementsMetadataName or NoRequirementsMetadataName)
         {
             return true;
         }
@@ -48,9 +42,8 @@ internal static class EffectRequirementTypeFacts
         if (type is not INamedTypeSymbol named)
             return false;
 
-        return named.AllInterfaces.Any(
-            implemented =>
-                implemented.ToDisplayString() ==
-                EffectRequirementsMetadataName);
+        return named.AllInterfaces.Any(implemented =>
+            implemented.ToDisplayString() == EffectRequirementsMetadataName
+        );
     }
 }

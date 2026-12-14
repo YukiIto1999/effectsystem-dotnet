@@ -14,35 +14,41 @@ internal static class MetadataCalleeProbe
         string source,
         MetadataCalleeLedger? ledger = null,
         IEnumerable<string>? additionalWalkedNamespaces = null,
-        IEnumerable<string>? scanSetAssemblies = null)
+        IEnumerable<string>? scanSetAssemblies = null
+    )
     {
         using var stream = Emit(source);
         using var peReader = new PEReader(stream, PEStreamOptions.LeaveOpen);
         var scan = new MetadataCalleeScan(
             [],
             scanSetAssemblies ?? ["Probe"],
-            additionalWalkedNamespaces);
+            additionalWalkedNamespaces
+        );
         return MetadataCalleeConformance.Violations(
             peReader,
             scan,
-            ledger ?? MetadataCalleeLedger.CompilerScaffolding);
+            ledger ?? MetadataCalleeLedger.CompilerScaffolding
+        );
     }
 
     internal static IReadOnlyList<string> ViolationsFromArtifactPath(
         string source,
-        MetadataCalleeLedger? ledger = null)
+        MetadataCalleeLedger? ledger = null
+    )
     {
         using var stream = Emit(source);
         var artifactPath = Path.Combine(
             Path.GetTempPath(),
-            $"EffectSystem.Testing.Probe.{Guid.NewGuid():N}.dll");
+            $"EffectSystem.Testing.Probe.{Guid.NewGuid():N}.dll"
+        );
         try
         {
             File.WriteAllBytes(artifactPath, stream.ToArray());
             var scan = new MetadataCalleeScan([artifactPath], ["Probe"]);
             return MetadataCalleeConformance.Violations(
                 scan,
-                ledger ?? MetadataCalleeLedger.CompilerScaffolding);
+                ledger ?? MetadataCalleeLedger.CompilerScaffolding
+            );
         }
         finally
         {
@@ -51,15 +57,19 @@ internal static class MetadataCalleeProbe
     }
 
     internal static bool ContainsType(IEnumerable<string> violations, string canonicalType) =>
-        violations.Any(violation => violation.StartsWith(canonicalType + " [", StringComparison.Ordinal));
+        violations.Any(violation =>
+            violation.StartsWith(canonicalType + " [", StringComparison.Ordinal)
+        );
 
     internal static bool ContainsMember(
         IEnumerable<string> violations,
         string canonicalType,
-        string member) =>
+        string member
+    ) =>
         violations.Any(violation =>
-            violation.StartsWith(canonicalType + " [", StringComparison.Ordinal) &&
-            violation.EndsWith(": " + member, StringComparison.Ordinal));
+            violation.StartsWith(canonicalType + " [", StringComparison.Ordinal)
+            && violation.EndsWith(": " + member, StringComparison.Ordinal)
+        );
 
     private static MemoryStream Emit(string source)
     {
@@ -67,7 +77,8 @@ internal static class MetadataCalleeProbe
             "Probe",
             [CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Preview))],
             References(),
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
+        );
 
         var stream = new MemoryStream();
         var emitResult = compilation.Emit(stream);
@@ -75,10 +86,16 @@ internal static class MetadataCalleeProbe
         {
             stream.Dispose();
             throw new InvalidOperationException(
-                "probe source の Emit に失敗した:\n  " +
-                string.Join("\n  ", emitResult.Diagnostics
-                    .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-                    .Select(diagnostic => diagnostic.ToString())));
+                "probe source の Emit に失敗した:\n  "
+                    + string.Join(
+                        "\n  ",
+                        emitResult
+                            .Diagnostics.Where(diagnostic =>
+                                diagnostic.Severity == DiagnosticSeverity.Error
+                            )
+                            .Select(diagnostic => diagnostic.ToString())
+                    )
+            );
         }
 
         stream.Position = 0;

@@ -3,8 +3,7 @@ namespace EffectSystem.Testing.Tests.Policies;
 /// <summary>具象 comparer provider の宣言面と use-site 面を持つ probe source</summary>
 internal static class PurePolicyProviderProbeSources
 {
-    internal const string Seams =
-        """
+    internal const string Seams = """
         using System.Collections.Generic;
 
         namespace Probe.Domain
@@ -41,8 +40,7 @@ internal static class PurePolicyProviderProbeSources
         }
         """;
 
-    internal const string ValuesOnly =
-        """
+    internal const string ValuesOnly = """
         namespace Probe.Application;
 
         internal static class Consumer
@@ -56,8 +54,7 @@ internal static class PurePolicyProviderProbeSources
         }
         """;
 
-    internal const string Spoof =
-        """
+    internal const string Spoof = """
         namespace System.Collections.Generic
         {
             internal interface IComparer<T>

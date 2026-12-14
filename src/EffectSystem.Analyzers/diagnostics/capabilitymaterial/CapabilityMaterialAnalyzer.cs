@@ -19,7 +19,8 @@ public sealed class CapabilityMaterialAnalyzer : DiagnosticAnalyzer
         category: "Effect",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        customTags: WellKnownDiagnosticTags.CompilationEnd);
+        customTags: WellKnownDiagnosticTags.CompilationEnd
+    );
 
     /// <summary>このアナライザーが報告する EFFSYS010 の診断情報の取得</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
@@ -32,48 +33,53 @@ public sealed class CapabilityMaterialAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(startContext =>
         {
-            var classifier = InterfaceContractClassifier.Create(
-                startContext.Compilation);
+            var classifier = InterfaceContractClassifier.Create(startContext.Compilation);
             var candidates = new ConcurrentQueue<CapabilityMaterialCandidate>();
             var callbacks = new EffectDerivedCallbackIndex(classifier);
-            var declarations = new CapabilityMaterialDeclarationAnalysis(
-                candidates,
-                classifier);
-            var bindings = new CapabilityMaterialBindingAnalysis(
-                candidates,
-                classifier);
+            var declarations = new CapabilityMaterialDeclarationAnalysis(candidates, classifier);
+            var bindings = new CapabilityMaterialBindingAnalysis(candidates, classifier);
             var reporter = new CapabilityMaterialDiagnosticReporter(
                 Rule,
                 candidates,
                 callbacks,
-                classifier);
+                classifier
+            );
 
             startContext.RegisterSymbolAction(
                 declarations.RecordSymbol,
                 SymbolKind.Field,
                 SymbolKind.Property,
-                SymbolKind.Parameter);
+                SymbolKind.Parameter
+            );
             startContext.RegisterOperationAction(
                 declarations.RecordLocal,
-                OperationKind.VariableDeclarator);
+                OperationKind.VariableDeclarator
+            );
             startContext.RegisterOperationAction(
                 bindings.RecordPattern,
                 OperationKind.DeclarationPattern,
-                OperationKind.RecursivePattern);
+                OperationKind.RecursivePattern
+            );
             startContext.RegisterOperationAction(
                 bindings.RecordDeclarationExpression,
-                OperationKind.DeclarationExpression);
-            startContext.RegisterOperationAction(operationContext =>
-            {
-                callbacks.RecordAnonymousFunction(operationContext);
-                declarations.RecordFunctionParameters(operationContext);
-            }, OperationKind.AnonymousFunction);
+                OperationKind.DeclarationExpression
+            );
+            startContext.RegisterOperationAction(
+                operationContext =>
+                {
+                    callbacks.RecordAnonymousFunction(operationContext);
+                    declarations.RecordFunctionParameters(operationContext);
+                },
+                OperationKind.AnonymousFunction
+            );
             startContext.RegisterOperationAction(
                 declarations.RecordFunctionParameters,
-                OperationKind.LocalFunction);
+                OperationKind.LocalFunction
+            );
             startContext.RegisterOperationAction(
                 callbacks.RecordMethodReference,
-                OperationKind.MethodReference);
+                OperationKind.MethodReference
+            );
             startContext.RegisterCompilationEndAction(reporter.ReportDiagnostics);
         });
     }

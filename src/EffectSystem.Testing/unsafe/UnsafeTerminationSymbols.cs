@@ -24,7 +24,8 @@ internal sealed record UnsafeTerminationSymbols
         INamedTypeSymbol libraryImportAttribute,
         INamedTypeSymbol typedReference,
         INamedTypeSymbol argIterator,
-        INamedTypeSymbol runtimeArgumentHandle)
+        INamedTypeSymbol runtimeArgumentHandle
+    )
     {
         Unsafe = unsafeType;
         RuntimeHelpers = runtimeHelpers;
@@ -77,7 +78,8 @@ internal sealed record UnsafeTerminationSymbols
             Required(compilation, "System.Runtime.InteropServices.LibraryImportAttribute"),
             Required(compilation, "System.TypedReference"),
             Required(compilation, "System.ArgIterator"),
-            Required(compilation, "System.RuntimeArgumentHandle"));
+            Required(compilation, "System.RuntimeArgumentHandle")
+        );
 
     /// <summary>metadata name に対応する必須 BCL type の解決</summary>
     /// <param name="compilation">type を解決する compilation</param>

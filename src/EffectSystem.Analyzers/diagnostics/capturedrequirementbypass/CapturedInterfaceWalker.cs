@@ -21,28 +21,26 @@ internal sealed class CapturedInterfaceWalker(
     InterfaceContractClassifier classifier,
     IMethodSymbol? scopeMethod = null,
     HashSet<ISymbol>? reported = null,
-    Action<IMethodSymbol>? visitMethodBody = null) : OperationWalker
+    Action<IMethodSymbol>? visitMethodBody = null
+) : OperationWalker
 {
     /// <summary>同じ捕捉依存の重複診断を防ぐ symbol 集合</summary>
     private readonly HashSet<ISymbol> _reported =
-        reported ??
-        new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+        reported ?? new HashSet<ISymbol>(SymbolEqualityComparer.Default);
 
     /// <summary>依存値が Effect コールバックから届いたかを判定する追跡器</summary>
-    private readonly EffectDerivedValueProvenance _provenance =
-        new(scope, scopeMethod);
+    private readonly EffectDerivedValueProvenance _provenance = new(scope, scopeMethod);
 
     /// <summary>閉包外から届く parameter 依存の検査</summary>
     /// <param name="operation">parameter reference operation</param>
-    public override void VisitParameterReference(
-        IParameterReferenceOperation operation)
+    public override void VisitParameterReference(IParameterReferenceOperation operation)
     {
-        if (IsCapabilityContract(
-                operation.Parameter.Type,
-                classifier) &&
-            !_provenance.IsScopeMethodParameter(operation.Parameter) &&
-            !IsDeclaredWithinScope(operation.Parameter) &&
-            !_provenance.IsEffectDerivedParameter(operation.Parameter))
+        if (
+            IsCapabilityContract(operation.Parameter.Type, classifier)
+            && !_provenance.IsScopeMethodParameter(operation.Parameter)
+            && !IsDeclaredWithinScope(operation.Parameter)
+            && !_provenance.IsEffectDerivedParameter(operation.Parameter)
+        )
         {
             Report(operation, operation.Parameter);
         }
@@ -52,36 +50,33 @@ internal sealed class CapturedInterfaceWalker(
     /// <param name="operation">field reference operation</param>
     public override void VisitFieldReference(IFieldReferenceOperation operation)
     {
-        if (IsCapabilityContract(
-            operation.Field.Type,
-            classifier))
+        if (IsCapabilityContract(operation.Field.Type, classifier))
             Report(operation, operation.Field);
         base.VisitFieldReference(operation);
     }
 
     /// <summary>property 参照に潜む捕捉依存の追跡</summary>
     /// <param name="operation">property reference operation</param>
-    public override void VisitPropertyReference(
-        IPropertyReferenceOperation operation)
+    public override void VisitPropertyReference(IPropertyReferenceOperation operation)
     {
-        var isDependencyProperty =
-            IsCapabilityContract(
-                operation.Property.Type,
-                classifier);
-        if (isDependencyProperty &&
-            (operation.Instance?.Type is not { } instanceType ||
-             !IsCapabilityContract(instanceType, classifier)) &&
-            !_provenance.IsEffectDerivedValue(
+        var isDependencyProperty = IsCapabilityContract(operation.Property.Type, classifier);
+        if (
+            isDependencyProperty
+            && (
+                operation.Instance?.Type is not { } instanceType
+                || !IsCapabilityContract(instanceType, classifier)
+            )
+            && !_provenance.IsEffectDerivedValue(
                 operation,
-                new HashSet<ILocalSymbol>(
-                    SymbolEqualityComparer.Default)))
+                new HashSet<ILocalSymbol>(SymbolEqualityComparer.Default)
+            )
+        )
         {
             Report(operation, operation.Property);
         }
 
         base.VisitPropertyReference(operation);
-        if (!isDependencyProperty &&
-            operation.Property.GetMethod is { } getter)
+        if (!isDependencyProperty && operation.Property.GetMethod is { } getter)
         {
             visitMethodBody?.Invoke(getter);
         }
@@ -108,14 +103,14 @@ internal sealed class CapturedInterfaceWalker(
     /// <param name="operation">local reference operation</param>
     public override void VisitLocalReference(ILocalReferenceOperation operation)
     {
-        if (IsCapabilityContract(
-                operation.Local.Type,
-                classifier) &&
-            !IsDeclaredWithinScope(operation.Local) &&
-            !_provenance.IsEffectDerivedLocal(
+        if (
+            IsCapabilityContract(operation.Local.Type, classifier)
+            && !IsDeclaredWithinScope(operation.Local)
+            && !_provenance.IsEffectDerivedLocal(
                 operation.Local,
-                new HashSet<ILocalSymbol>(
-                    SymbolEqualityComparer.Default)))
+                new HashSet<ILocalSymbol>(SymbolEqualityComparer.Default)
+            )
+        )
         {
             Report(operation, operation.Local);
         }
@@ -137,8 +132,10 @@ internal sealed class CapturedInterfaceWalker(
     {
         foreach (var syntax in symbol.DeclaringSyntaxReferences)
         {
-            if (syntax.SyntaxTree == scope.Syntax.SyntaxTree &&
-                scope.Syntax.Span.Contains(syntax.Span))
+            if (
+                syntax.SyntaxTree == scope.Syntax.SyntaxTree
+                && scope.Syntax.Span.Contains(syntax.Span)
+            )
             {
                 return true;
             }

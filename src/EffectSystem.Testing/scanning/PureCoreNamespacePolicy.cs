@@ -9,9 +9,10 @@ internal static class PureCoreNamespacePolicy
     /// <returns>純粋核として走査する namespace なら true</returns>
     internal static bool Includes(
         string namespaceName,
-        IReadOnlySet<string> additionalPureNamespaces) =>
-        IsStandardPureNamespace(namespaceName) ||
-        IsAdditionalPureNamespace(namespaceName, additionalPureNamespaces);
+        IReadOnlySet<string> additionalPureNamespaces
+    ) =>
+        IsStandardPureNamespace(namespaceName)
+        || IsAdditionalPureNamespace(namespaceName, additionalPureNamespaces);
 
     /// <summary>layer segment による固定の純粋核判定</summary>
     /// <param name="namespaceName">判定する namespace</param>
@@ -36,8 +37,10 @@ internal static class PureCoreNamespacePolicy
     /// <returns>追加指定と完全一致または子 namespace なら true</returns>
     private static bool IsAdditionalPureNamespace(
         string namespaceName,
-        IReadOnlySet<string> additionalPureNamespaces) =>
+        IReadOnlySet<string> additionalPureNamespaces
+    ) =>
         additionalPureNamespaces.Any(prefix =>
-            namespaceName.Equals(prefix, StringComparison.Ordinal) ||
-                namespaceName.StartsWith(prefix + ".", StringComparison.Ordinal));
+            namespaceName.Equals(prefix, StringComparison.Ordinal)
+            || namespaceName.StartsWith(prefix + ".", StringComparison.Ordinal)
+        );
 }

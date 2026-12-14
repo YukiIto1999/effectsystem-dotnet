@@ -53,16 +53,20 @@ public sealed class Effsys012FrozenJsonTests
                     private static JsonSerializerOptions Identity(JsonSerializerOptions options) => options;
                 }
             }
-            """);
+            """
+        );
 
         var names = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS012")
-            .Select(diagnostic => diagnostic.Location.SourceTree!.GetText()
-                .ToString(diagnostic.Location.SourceSpan))
+            .Select(diagnostic =>
+                diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
+            )
             .Order()
             .ToArray();
         await Assert.That(names).IsEquivalentTo(["NestedFactory", "StaticInline"]);
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS001")).IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS001"))
+            .IsEqualTo(0);
     }
 
     /// <summary>同名 FrozenJsonOptions 偽装に対する EFFSYS012 発火</summary>
@@ -101,12 +105,14 @@ public sealed class Effsys012FrozenJsonTests
                         FrozenJsonOptions.Frozen(new());
                 }
             }
-            """);
+            """
+        );
 
         var names = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS012")
-            .Select(diagnostic => diagnostic.Location.SourceTree!.GetText()
-                .ToString(diagnostic.Location.SourceSpan))
+            .Select(diagnostic =>
+                diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
+            )
             .ToArray();
         await Assert.That(names).IsEquivalentTo(["SpoofedField", "SpoofedProperty"]);
     }
@@ -140,8 +146,11 @@ public sealed class Effsys012FrozenJsonTests
                         TypeModeling.Domain.FrozenJsonOptions.Frozen(new());
                 }
             }
-            """);
+            """
+        );
 
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS012")).IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS012"))
+            .IsEqualTo(0);
     }
 }

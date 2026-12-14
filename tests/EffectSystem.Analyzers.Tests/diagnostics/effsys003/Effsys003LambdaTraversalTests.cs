@@ -16,7 +16,8 @@ public sealed class Effsys003LambdaTraversalTests
     [Test]
     public async Task Effsys003_reaches_a_fixed_point_from_bind_lambdas_into_helpers_and_getters()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Infrastructure;
@@ -56,7 +57,8 @@ public sealed class Effsys003LambdaTraversalTests
                 private static Effect<IRequireClock, string, int> SafeSecond() =>
                     Effects.Clock<IRequireClock>();
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS003");
     }
@@ -65,7 +67,8 @@ public sealed class Effsys003LambdaTraversalTests
     [Test]
     public async Task Effsys003_allows_safe_helper_cycles_reached_from_bind_lambdas()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Infrastructure;
@@ -81,7 +84,8 @@ public sealed class Effsys003LambdaTraversalTests
 
                 private static Effect<IRequireClock, string, int> Second() => First();
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics);
     }

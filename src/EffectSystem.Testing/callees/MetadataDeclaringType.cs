@@ -9,4 +9,5 @@ internal readonly record struct MetadataDeclaringType(
     string Assembly,
     string Canonical,
     string Namespace,
-    bool Unresolved = false);
+    bool Unresolved = false
+);

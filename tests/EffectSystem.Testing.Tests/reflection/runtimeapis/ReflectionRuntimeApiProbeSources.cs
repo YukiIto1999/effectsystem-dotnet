@@ -4,8 +4,7 @@ namespace EffectSystem.Testing.Tests.Reflection.RuntimeApis;
 internal static class ReflectionTerminationProbeSources
 {
     /// <summary>runtime reflection invocation API の発火 source</summary>
-    internal const string RuntimeApis =
-        """
+    internal const string RuntimeApis = """
         using System;
         using System.Collections.Generic;
         using System.ComponentModel;
