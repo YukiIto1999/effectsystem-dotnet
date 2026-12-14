@@ -70,7 +70,7 @@ public sealed class Effsys001FileCatalogTests
         await AssertIds(diagnostics, Enumerable.Repeat("EFFSYS001", 42).ToArray());
     }
 
-    /// <summary>掲げた Directory と Path の全 method への EFFSYS001 発火と、基準 path 付きの GetFullPath への非発火</summary>
+    /// <summary>掲げた Directory と Path の全 method への EFFSYS001 発火</summary>
     [Test]
     public async Task Effsys001_detects_every_listed_directory_and_path_method()
     {
@@ -117,13 +117,30 @@ public sealed class Effsys001FileCatalogTests
                     _ = System.IO.Path.GetRandomFileName();
                     _ = System.IO.Path.GetTempPath();
                     _ = System.IO.Path.GetFullPath(p);
-                    _ = System.IO.Path.GetFullPath(p, "/base");
                 }
             }
             """
         );
 
         await AssertIds(diagnostics, Enumerable.Repeat("EFFSYS001", 27 + 4).ToArray());
+    }
+
+    /// <summary>基準 path を受け取り current directory を読まない GetFullPath への EFFSYS001 非発火</summary>
+    [Test]
+    public async Task Effsys001_does_not_detect_get_full_path_with_a_base_path()
+    {
+        var diagnostics = await RunAnalyzer(
+            """
+            namespace Probe.Application;
+
+            internal static class Paths
+            {
+                internal static string Resolve(string p) => System.IO.Path.GetFullPath(p, "/base");
+            }
+            """
+        );
+
+        await AssertIds(diagnostics);
     }
 
     /// <summary>名前の一覧に無い、stream や handle を返す File、FileInfo の method への EFFSYS001 発火</summary>

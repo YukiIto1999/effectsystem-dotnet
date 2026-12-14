@@ -59,6 +59,7 @@ internal static class NondeterministicEffectClassifier
         || (type == "System.Threading.ITimer" && name == "Change");
 
     /// <summary>プロパティが非決定的な共有状態を返すかの判定</summary>
+    /// <remarks>Random.Shared は既知の可変型を返す static property として可変 global の規則が判定する</remarks>
     /// <param name="type">定義型の完全名</param>
     /// <param name="name">プロパティ名</param>
     /// <returns>非決定的な共有状態を返すなら true</returns>
@@ -70,7 +71,6 @@ internal static class NondeterministicEffectClassifier
             || member == "System.DateTime.Today"
             || member == "System.DateTimeOffset.Now"
             || member == "System.DateTimeOffset.UtcNow"
-            || member == "System.Random.Shared"
             || member == "System.TimeProvider.System";
     }
 
