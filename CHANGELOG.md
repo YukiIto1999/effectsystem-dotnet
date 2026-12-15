@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - `Recover` takes a handler that returns an effect with any failure type, and the recovered effect has the handler's failure type. A handler that cannot fail returns an effect whose failure type is `TypeModeling.Domain.Never`, so the result needs no `MapFailure` to an unreachable value, as `WidenFailure` does for the opposite direction. This is a breaking change for callers that name the type arguments of `Recover`, which now has four: `TRequirements`, `TFailure`, `TFailureRecovered`, and `TValue`. Callers that let C# infer them build unchanged.
-- The acceptance build uses TypeModeling `v0.4.2`; the adjacent `typemodeling-dotnet` checkout should be that release.
+- The acceptance build uses TypeModeling `v0.5.0`; the adjacent `typemodeling-dotnet` checkout should be that release. That release adds TYPMOD023 and TYPMOD024 for value objects, so a repository that imports `EffectSystem.Analysis.props` follows the migration in the TypeModeling changelog.
 - `EffectSystem.Analysis.Tests` builds its fixture repositories with one compiler server that it starts under a pipe name of its own for the run and stops at the end of the run, instead of starting a compiler process for every build (`UseSharedCompilation=false`). The server is not shared with the user's other builds and does not outlive the run.
 
 ## [0.5.0] - 2026-12-09
