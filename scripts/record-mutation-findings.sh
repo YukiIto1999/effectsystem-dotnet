@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# 前回の記録と照合順を揃えるため、sort と comm を実行環境の locale に依らないバイト順で動かす
+export LC_ALL=C
 
 output=$1
 report=$output/reports/mutation-report.json
