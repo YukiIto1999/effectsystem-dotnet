@@ -17,14 +17,16 @@ public sealed class Effsys006Tests
     [Test]
     public async Task Environment_without_requirement_reports_effsys006_with_help_link()
     {
-        var result = RunGenerator("""
+        var result = RunGenerator(
+            """
             using EffectSystem.Domain;
 
             namespace Probe;
 
             [EffectEnvironment]
             internal sealed partial record Environment;
-            """);
+            """
+        );
 
         await AssertDiagnostic(result.GeneratorDiagnostics, "EFFSYS006");
     }

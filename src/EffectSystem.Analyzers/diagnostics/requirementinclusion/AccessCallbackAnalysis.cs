@@ -12,7 +12,8 @@ namespace EffectSystem.Analyzers.Diagnostics.RequirementInclusion;
 /// <param name="classifier">compilation 固有の契約 classifier</param>
 internal sealed class AccessCallbackAnalysis(
     DiagnosticDescriptor rule,
-    InterfaceContractClassifier classifier)
+    InterfaceContractClassifier classifier
+)
 {
     /// <summary>Access コールバック返却値にある要求能力昇格の検査</summary>
     /// <param name="context">anonymous function operation の解析文脈</param>
@@ -22,8 +23,7 @@ internal sealed class AccessCallbackAnalysis(
         var invocation = AssociatedInvocation(function);
         if (invocation is null)
             return;
-        if (IsEffectAccessInvocation(invocation) &&
-            function.Symbol.Parameters.Length > 0)
+        if (IsEffectAccessInvocation(invocation) && function.Symbol.Parameters.Length > 0)
         {
             var requirements = function.Symbol.Parameters[0];
             var walker = new AccessReturnExpressionWalker(
@@ -32,12 +32,17 @@ internal sealed class AccessCallbackAnalysis(
                 IsPureCore(NamespaceOf(context)),
                 classifier,
                 (operation, escalatedRequirements) =>
-                    context.ReportDiagnostic(Diagnostic.Create(
-                        rule,
-                        operation.Syntax.GetLocation(),
-                        requirements.Type.ToDisplayString(
-                            SymbolDisplayFormat.MinimallyQualifiedFormat),
-                        escalatedRequirements)));
+                    context.ReportDiagnostic(
+                        Diagnostic.Create(
+                            rule,
+                            operation.Syntax.GetLocation(),
+                            requirements.Type.ToDisplayString(
+                                SymbolDisplayFormat.MinimallyQualifiedFormat
+                            ),
+                            escalatedRequirements
+                        )
+                    )
+            );
             walker.Visit(function.Body);
         }
     }

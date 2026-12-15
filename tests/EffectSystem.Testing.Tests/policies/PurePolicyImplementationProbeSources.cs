@@ -4,8 +4,7 @@ namespace EffectSystem.Testing.Tests.Policies;
 internal static class PurePolicyImplementationProbeSources
 {
     /// <summary>純粋 namespace 外に置いた抽象 implementer と具象 implementer</summary>
-    internal const string Impure =
-        """
+    internal const string Impure = """
         namespace Probe.Infrastructure;
 
         internal abstract class AbstractPolicy<T> :

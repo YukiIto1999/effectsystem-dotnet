@@ -4,8 +4,7 @@ namespace EffectSystem.Testing.Tests.Delegates;
 internal static partial class DelegateLedgerProbeSources
 {
     /// <summary>宣言面にある値返し delegate seam</summary>
-    internal const string DeclarationSeams =
-        """
+    internal const string DeclarationSeams = """
         using System;
         using System.Collections.Immutable;
         using EffectSystem.Domain;
@@ -72,8 +71,7 @@ internal static partial class DelegateLedgerProbeSources
         """;
 
     /// <summary>走査外の値返し delegate 参照</summary>
-    internal const string UseSiteSeams =
-        """
+    internal const string UseSiteSeams = """
         using System;
         using System.Threading.Tasks;
         using EffectSystem.Domain;
@@ -124,16 +122,14 @@ internal static partial class DelegateLedgerProbeSources
         """;
 
     /// <summary>delegate seam を持たない純粋核 source</summary>
-    internal const string Empty =
-        """
+    internal const string Empty = """
         namespace Probe.Application;
 
         internal static class Empty;
         """;
 
     /// <summary>追加指定で純粋核になる namespace の source</summary>
-    internal const string AdditionalPureNamespace =
-        """
+    internal const string AdditionalPureNamespace = """
         using System;
 
         namespace Probe.Flat;
@@ -143,5 +139,4 @@ internal static partial class DelegateLedgerProbeSources
             internal static Func<int, bool> Predicate => value => value > 0;
         }
         """;
-
 }

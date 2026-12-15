@@ -15,8 +15,8 @@ internal static class TypeDeclarationHeaderRestorer
             AccessibilityText(type.DeclaredAccessibility),
             ModifiersText(type),
             TypeKeyword(type),
-            EffectEnvironmentNames.EscapeIdentifier(type.Name) +
-            TypeParameters(type));
+            EffectEnvironmentNames.EscapeIdentifier(type.Name) + TypeParameters(type)
+        );
 
     /// <summary>宣言アクセシビリティを C# 構文へ変換する処理</summary>
     /// <param name="accessibility">型シンボルの宣言アクセシビリティ</param>
@@ -62,9 +62,7 @@ internal static class TypeDeclarationHeaderRestorer
     {
         if (type.IsRecord)
         {
-            return type.TypeKind == TypeKind.Struct
-                ? "record struct"
-                : "record";
+            return type.TypeKind == TypeKind.Struct ? "record struct" : "record";
         }
 
         return type.TypeKind == TypeKind.Struct ? "struct" : "class";

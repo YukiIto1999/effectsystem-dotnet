@@ -9,6 +9,9 @@
     "mutation:full": "nice -n 19 timeout --signal=TERM --kill-after=30s $(node -p 'require(\"./tiergate.json\")[\"mutation-full\"].seconds')s nx run effectsystem:mutation-full"
   },
   "devDependencies": {
-    "nx": "24.0.6"
+    "nx": "24.1.1"
+  },
+  "overrides": {
+    "minimatch": "11.0.13"
   }
 }

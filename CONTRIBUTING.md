@@ -51,13 +51,21 @@ ignore file はこの repository のものを明示し、別 repository の無�
 
 | 目的 | 入口 | 上限 | 走らせる時点 | 中身 |
 | --- | --- | --- | --- | --- |
-| 受入 | `devenv shell -- npm run verify:push` | 15 分 | 完了の報告、`develop` への統合、release のうち最初の時点の前に、送る内容に対して一度 | `verify` の中身、Testing API のテスト全件、analyzer の取り込みを確かめる結合テスト |
+| 受入 | `devenv shell -- npm run verify:push` | 15 分 | 完了の報告、`develop` への統合、release のうち最初の時点の前に、送る内容に対して一度 | `verify` の中身、Testing API のテスト全件、analyzer の取り込みを確かめる結合テスト、lock file の依存の既知脆弱性の照合、全 file の csharpier の整形の照合 |
 | 作業中の確認 | `devenv shell -- npm run verify` | 310 秒 | 編集の途中で、Testing API と結合テストを除く検査を確かめたいとき | solution の build、runtime と analyzer の Small test、SelfAuditTests |
 | 分析 | `devenv shell -- npm run mutation:select` | 30 分 | 作業の終わりに一回 | `origin/develop` との分岐点から変更した行の mutation |
-| 分析 | `devenv shell -- npm run mutation:full` | 30 分 | 全対象の弱点を問うとき | 指定した全対象の mutation |
+| 分析 | `devenv shell -- npm run mutation:full` | 21330 秒 | 全対象の弱点を問うとき | 指定した全対象の mutation |
 
 受入を決めるのは `verify:push` の一回の合格であり、同じ内容に対して重ねて走らせず、続けて合格する回数を条件にしない。
 commit ごとに受入の入口を待たず、commit はその変更が触れた検査が通った内容で作る。
+依存の既知脆弱性は、`packages.lock.json` と `package-lock.json` を OSV と照合する `scan-dependencies` だけで判定し、NuGet の audit は使わない。
+`scan-dependencies` の結果は lock file が変わるまで再利用するので、依存を変えない変更では照合を待たない。
+配布中の版に後から公開された既知脆弱性は、GitHub Actions の定時の workflow(`.github/workflows/osv-scheduled.yml`、毎週月曜)が見つける。
+workflow は最新のリリースタグを取り出し、`devenv.lock` が固定する TypeModeling の commit を兄弟に置いて `dotnet restore --use-lock-file` で依存を解決し、その版の `packages.lock.json` を OSV と照合する。
+lock file を commit していない版も、restore が書き出す解決の結果で照合する。
+この照合は変更を止めず、検出は修正の版のリリースで返す。
+package を足すか版を変えたときは、`dotnet restore` が書き換えた `packages.lock.json` を同じ commit に含める。
+受入は `--locked-mode` で restore し、食い違う lock file を受け入れない。
 
 受入は送る候補として HEAD の commit を受け入れ、作業ツリーの未 commit の変更は含めない。
 `verify:push` は候補を受入専用の worktree(`.devenv/state/accept/effectsystem-dotnet`)へ取り出し、`devenv.yaml` の `typemodeling-dotnet` が固定する TypeModeling の commit の写しを、同じ親の下へ `typemodeling-dotnet` の名で兄弟として置く。
@@ -110,12 +118,15 @@ project 独自の差分 planner は置かない。
 ## 文書
 
 公開する文書は README(英語)・README.ja(日本語)・CHANGELOG(英語)・CONTRIBUTING・LICENSE に限る。
-設計メモ、決定の記録、基線台帳、mutation の backlog は git 管理外の `docs/` に置く。
+設計メモ、基線台帳、mutation の backlog は git 管理外の `docs/` に置く。
+判断の理由は commit と、その選択をしたコードの注釈に置き、判断ごとの文書を作らない。
+今も効く既定からの逸脱は、README の「Architecture standard」の節の一覧に置く。
 日本語の文書は、architecture-standard の `principles/documentation/sentence-endings.md` に従い、段落と箇条書きを句点で終わる完結した文で書き、一つの文を一行に置く。
 
 ## リリース
 
 1. `devenv shell -- npm run verify:push` を通し、既存の分析で判明した製品の欠陥を修正する。
+   続けて `devenv shell -- npx nx run effectsystem:scan-dependencies --skip-nx-cache` で、lock file を変えていなくても公開後に増えた既知脆弱性を照合し直す。
    mutation の未実行や未検出数は release の承認条件にしない。
 2. `develop` で `CHANGELOG.md` に、セマンティックバージョニングに従う該当バージョンの節を追記する。
 3. `chore: X.Y.Z のリリース準備` でコミットし、`develop` へマージする。

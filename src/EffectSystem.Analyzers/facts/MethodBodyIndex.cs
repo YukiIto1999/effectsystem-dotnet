@@ -13,30 +13,33 @@ using static EffectSystem.Analyzers.Facts.CapabilityMaterialFacts;
 using static EffectSystem.Analyzers.Facts.EffectDelegateFacts;
 using static EffectSystem.Analyzers.Facts.EffectOperationFacts;
 using static EffectSystem.Analyzers.Facts.EffectTypeFacts;
-using static EffectSystem.Analyzers.Facts.MethodBodyIndex;
 using static EffectSystem.Analyzers.Facts.LocalValueFlow.LocalValueFlowFacts;
+using static EffectSystem.Analyzers.Facts.MethodBodyIndex;
 using static EffectSystem.Analyzers.Facts.RequirementType.RequirementTypeFacts;
 using static EffectSystem.Analyzers.Facts.StorageMutability.StorageMutabilityFacts;
 
 namespace EffectSystem.Analyzers.Facts;
+
 /// <summary>同一 compilation 内のメソッド本体索引</summary>
 internal static class MethodBodyIndex
 {
-
     /// <summary>指定された操作が属する記録済みの制御フローの検索</summary>
     /// <param name="operation">所属先を調べる操作</param>
     /// <param name="methodBodies">検索対象のメソッド本体索引</param>
     /// <returns>指定された操作が属する制御フロー。記録されていない場合は <c>null</c></returns>
     internal static ControlFlowGraph? ContainingControlFlowGraph(
         IOperation operation,
-        ConcurrentDictionary<IMethodSymbol, RecordedMethodBody> methodBodies)
+        ConcurrentDictionary<IMethodSymbol, RecordedMethodBody> methodBodies
+    )
     {
         foreach (var methodBody in methodBodies.Values)
         {
             foreach (var operationBlock in methodBody.OperationBlocks)
             {
-                if (operationBlock.Operation.Syntax.SyntaxTree == operation.Syntax.SyntaxTree &&
-                    operationBlock.Operation.Syntax.Span.Contains(operation.Syntax.Span))
+                if (
+                    operationBlock.Operation.Syntax.SyntaxTree == operation.Syntax.SyntaxTree
+                    && operationBlock.Operation.Syntax.Span.Contains(operation.Syntax.Span)
+                )
                 {
                     return operationBlock.ControlFlowGraph;
                 }
@@ -51,27 +54,36 @@ internal static class MethodBodyIndex
     /// <param name="methodBodies">収集した本体の格納先</param>
     internal static void RecordMethodBody(
         OperationBlockAnalysisContext context,
-        ConcurrentDictionary<IMethodSymbol, RecordedMethodBody> methodBodies)
+        ConcurrentDictionary<IMethodSymbol, RecordedMethodBody> methodBodies
+    )
     {
         if (context.OwningSymbol is not IMethodSymbol method)
             return;
 
         var recordOwningMethod = IsTraversableMethodBodyKind(method.MethodKind);
         var operationBlocks = recordOwningMethod
-            ? ImmutableArray.CreateBuilder<RecordedMethodOperationBlock>(context.OperationBlocks.Length)
+            ? ImmutableArray.CreateBuilder<RecordedMethodOperationBlock>(
+                context.OperationBlocks.Length
+            )
             : null;
         foreach (var operationBlock in context.OperationBlocks)
         {
             var controlFlowGraph = context.GetControlFlowGraph(operationBlock);
-            operationBlocks?.Add(new RecordedMethodOperationBlock(operationBlock, controlFlowGraph));
+            operationBlocks?.Add(
+                new RecordedMethodOperationBlock(operationBlock, controlFlowGraph)
+            );
             new LocalFunctionBodyRecorder(
                 controlFlowGraph,
                 methodBodies,
-                context.CancellationToken).Visit(operationBlock);
+                context.CancellationToken
+            ).Visit(operationBlock);
         }
 
         if (operationBlocks is not null)
-            methodBodies[MethodBodyKey(method)] = new RecordedMethodBody(method, operationBlocks.MoveToImmutable());
+            methodBodies[MethodBodyKey(method)] = new RecordedMethodBody(
+                method,
+                operationBlocks.MoveToImmutable()
+            );
     }
 
     /// <summary>partial 実装間で共有する本体索引 key の正規化</summary>
@@ -97,13 +109,15 @@ internal static class MethodBodyIndex
     /// <param name="operationBlocks">本体を構成する操作ブロック</param>
     internal sealed class RecordedMethodBody(
         IMethodSymbol method,
-        ImmutableArray<RecordedMethodOperationBlock> operationBlocks)
+        ImmutableArray<RecordedMethodOperationBlock> operationBlocks
+    )
     {
         /// <summary>索引 entry が表す method symbol</summary>
         internal IMethodSymbol Method { get; } = method;
 
         /// <summary>method 本体を構成する operation block 群</summary>
-        internal ImmutableArray<RecordedMethodOperationBlock> OperationBlocks { get; } = operationBlocks;
+        internal ImmutableArray<RecordedMethodOperationBlock> OperationBlocks { get; } =
+            operationBlocks;
     }
 
     /// <summary>メソッド本体を表す操作と制御フローの組</summary>
@@ -111,7 +125,8 @@ internal static class MethodBodyIndex
     /// <param name="controlFlowGraph">本体の制御フロー</param>
     internal sealed class RecordedMethodOperationBlock(
         IOperation operation,
-        ControlFlowGraph controlFlowGraph)
+        ControlFlowGraph controlFlowGraph
+    )
     {
         /// <summary>制御フローを構築した本体 operation</summary>
         internal IOperation Operation { get; } = operation;
@@ -127,7 +142,8 @@ internal static class MethodBodyIndex
     internal sealed class LocalFunctionBodyRecorder(
         ControlFlowGraph containingControlFlowGraph,
         ConcurrentDictionary<IMethodSymbol, RecordedMethodBody> methodBodies,
-        CancellationToken cancellationToken) : OperationWalker
+        CancellationToken cancellationToken
+    ) : OperationWalker
     {
         /// <summary>入れ子の匿名関数本体へ走査を拡張する処理</summary>
         /// <param name="operation">走査中の匿名関数</param>
@@ -135,17 +151,18 @@ internal static class MethodBodyIndex
         {
             var flowOperation = FindFlowAnonymousFunction(
                 containingControlFlowGraph,
-                operation.Symbol);
+                operation.Symbol
+            );
             if (flowOperation is null)
                 return;
 
             var controlFlowGraph = containingControlFlowGraph.GetAnonymousFunctionControlFlowGraph(
                 flowOperation,
-                cancellationToken);
-            new LocalFunctionBodyRecorder(
-                controlFlowGraph,
-                methodBodies,
-                cancellationToken).Visit(operation.Body);
+                cancellationToken
+            );
+            new LocalFunctionBodyRecorder(controlFlowGraph, methodBodies, cancellationToken).Visit(
+                operation.Body
+            );
         }
 
         /// <summary>ローカル関数本体を索引へ登録する走査</summary>
@@ -157,14 +174,15 @@ internal static class MethodBodyIndex
 
             var controlFlowGraph = containingControlFlowGraph.GetLocalFunctionControlFlowGraph(
                 operation.Symbol,
-                cancellationToken);
+                cancellationToken
+            );
             methodBodies[MethodBodyKey(operation.Symbol)] = new RecordedMethodBody(
                 operation.Symbol,
-                [new RecordedMethodOperationBlock(body, controlFlowGraph)]);
-            new LocalFunctionBodyRecorder(
-                controlFlowGraph,
-                methodBodies,
-                cancellationToken).Visit(body);
+                [new RecordedMethodOperationBlock(body, controlFlowGraph)]
+            );
+            new LocalFunctionBodyRecorder(controlFlowGraph, methodBodies, cancellationToken).Visit(
+                body
+            );
         }
 
         /// <summary>制御フローブロック内にある対象匿名関数の検索</summary>
@@ -173,7 +191,8 @@ internal static class MethodBodyIndex
         /// <returns>対象匿名関数の flow operation または null</returns>
         private static IFlowAnonymousFunctionOperation? FindFlowAnonymousFunction(
             ControlFlowGraph controlFlowGraph,
-            IMethodSymbol symbol)
+            IMethodSymbol symbol
+        )
         {
             foreach (var block in controlFlowGraph.Blocks)
             {
@@ -183,8 +202,10 @@ internal static class MethodBodyIndex
                         return match;
                 }
 
-                if (block.BranchValue is { } branchValue &&
-                    FindFlowAnonymousFunction(branchValue, symbol) is { } branchMatch)
+                if (
+                    block.BranchValue is { } branchValue
+                    && FindFlowAnonymousFunction(branchValue, symbol) is { } branchMatch
+                )
                 {
                     return branchMatch;
                 }
@@ -199,10 +220,13 @@ internal static class MethodBodyIndex
         /// <returns>対象匿名関数の flow operation または null</returns>
         private static IFlowAnonymousFunctionOperation? FindFlowAnonymousFunction(
             IOperation operation,
-            IMethodSymbol symbol)
+            IMethodSymbol symbol
+        )
         {
-            if (operation is IFlowAnonymousFunctionOperation anonymousFunction &&
-                SymbolEqualityComparer.Default.Equals(anonymousFunction.Symbol, symbol))
+            if (
+                operation is IFlowAnonymousFunctionOperation anonymousFunction
+                && SymbolEqualityComparer.Default.Equals(anonymousFunction.Symbol, symbol)
+            )
             {
                 return anonymousFunction;
             }
@@ -216,5 +240,4 @@ internal static class MethodBodyIndex
             return null;
         }
     }
-
 }

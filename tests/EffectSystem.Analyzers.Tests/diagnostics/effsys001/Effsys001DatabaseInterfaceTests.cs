@@ -16,7 +16,8 @@ public sealed class Effsys001DatabaseInterfaceTests
     [Test]
     public async Task Effsys001_detects_interface_database_and_reader_io_in_pure_layers()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Application;
 
             internal static class InterfacePersistence
@@ -42,19 +43,28 @@ public sealed class Effsys001DatabaseInterfaceTests
                     System.Data.Common.DbDataReader reader,
                     byte[] buffer) => reader.GetBytes(0, 0, buffer, 0, buffer.Length);
             }
-            """);
+            """
+        );
 
         await AssertIds(
             diagnostics,
-            "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001",
-            "EFFSYS001", "EFFSYS001", "EFFSYS001", "EFFSYS001");
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001",
+            "EFFSYS001"
+        );
     }
 
     /// <summary>database interface の状態参照に対する EFFSYS001 非発火</summary>
     [Test]
     public async Task Effsys001_allows_interface_database_io_in_adapters_and_database_state_in_pure_layers()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Application
             {
                 internal static class DatabaseState
@@ -84,7 +94,8 @@ public sealed class Effsys001DatabaseInterfaceTests
                         System.Data.Common.DbDataReader reader) => reader.ReadAsync();
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics);
     }

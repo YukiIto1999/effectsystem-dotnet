@@ -14,48 +14,43 @@ namespace EffectSystem.Analyzers.Diagnostics.CapturedRequirementBypass;
 internal sealed class DelegateArgumentAnalysis(
     DiagnosticDescriptor rule,
     RequirementBypassBodyClosure bodyClosure,
-    DelegateBypassWorklist worklist)
+    DelegateBypassWorklist worklist
+)
 {
     /// <summary>呼出し引数から delegate 値の発生源をたどる解析</summary>
     /// <param name="invocation">引数を検査する呼出し</param>
     /// <param name="context">診断を追加する解析文脈</param>
-    internal void Analyze(
-        IInvocationOperation invocation,
-        OperationAnalysisContext context)
+    internal void Analyze(IInvocationOperation invocation, OperationAnalysisContext context)
     {
         Action<IOperation, ISymbol> report = (operation, symbol) =>
-            context.ReportDiagnostic(Diagnostic.Create(
-                rule,
-                operation.Syntax.GetLocation(),
-                symbol.Name));
+            context.ReportDiagnostic(
+                Diagnostic.Create(rule, operation.Syntax.GetLocation(), symbol.Name)
+            );
 
         var visited = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
         var controlFlowGraph = context.GetControlFlowGraph();
-        foreach (var argumentValue in invocation.Arguments.Select(
-            argument => argument.Value))
+        foreach (var argumentValue in invocation.Arguments.Select(argument => argument.Value))
         {
             if (argumentValue.Type?.TypeKind != TypeKind.Delegate)
                 continue;
 
             IOperation directValue = argumentValue;
-            while (directValue is
-                IConversionOperation or
-                IParenthesizedOperation or
-                IDelegateCreationOperation)
+            while (
+                directValue
+                    is IConversionOperation
+                        or IParenthesizedOperation
+                        or IDelegateCreationOperation
+            )
             {
                 directValue = directValue switch
                 {
                     IConversionOperation conversion => conversion.Operand,
-                    IParenthesizedOperation parenthesized =>
-                        parenthesized.Operand,
-                    IDelegateCreationOperation delegateCreation =>
-                        delegateCreation.Target,
+                    IParenthesizedOperation parenthesized => parenthesized.Operand,
+                    IDelegateCreationOperation delegateCreation => delegateCreation.Target,
                     _ => directValue,
                 };
             }
-            if (directValue is
-                IAnonymousFunctionOperation or
-                IMethodReferenceOperation)
+            if (directValue is IAnonymousFunctionOperation or IMethodReferenceOperation)
             {
                 continue;
             }
@@ -66,7 +61,8 @@ internal sealed class DelegateArgumentAnalysis(
                 report,
                 bodyClosure,
                 worklist.RecordMemberCandidate,
-                worklist.RecordDelegateValueBodyCandidate);
+                worklist.RecordDelegateValueBodyCandidate
+            );
             resolver.Analyze(argumentValue, visited);
         }
     }

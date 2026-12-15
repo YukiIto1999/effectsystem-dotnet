@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>EffectSystem.Tests</AssemblyName>
@@ -14,13 +13,14 @@
   <ItemGroup>
     <ProjectReference Include="../../src/EffectSystem/EffectSystem.csproj" />
     <!-- single-target runtime の TFM negotiation 省略 -->
-    <ProjectReference Include="$(_EffectSystemTypeModelingRoot)src/TypeModeling/TypeModeling.csproj"
-                      SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference
+      Include="$(_EffectSystemTypeModelingRoot)src/TypeModeling/TypeModeling.csproj"
+      SkipGetTargetFrameworkProperties="true"
+    />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="TUnit" />
     <PackageReference Include="CsCheck" />
   </ItemGroup>
-
 </Project>

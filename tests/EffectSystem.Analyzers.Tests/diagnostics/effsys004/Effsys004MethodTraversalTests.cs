@@ -16,7 +16,8 @@ public sealed class Effsys004MethodTraversalTests
     [Test]
     public async Task Effsys004_recursively_scans_ordinary_method_bodies_for_property_and_static_dependencies()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -47,27 +48,25 @@ public sealed class Effsys004MethodTraversalTests
 
                 private static int ReadStatic() => StaticPort.ReadValue();
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS004", "EFFSYS004");
-        var bypasses = diagnostics.Where(diagnostic => diagnostic.Id == "EFFSYS004").ToImmutableArray();
-        var firstSource = await DiagnosticSourceAsync(
-            bypasses[0],
-            CancellationToken.None);
-        await Assert.That(firstSource)
-            .IsEqualTo("Port");
-        var secondSource = await DiagnosticSourceAsync(
-            bypasses[1],
-            CancellationToken.None);
-        await Assert.That(secondSource)
-            .IsEqualTo("StaticPort");
+        var bypasses = diagnostics
+            .Where(diagnostic => diagnostic.Id == "EFFSYS004")
+            .ToImmutableArray();
+        var firstSource = await DiagnosticSourceAsync(bypasses[0], CancellationToken.None);
+        await Assert.That(firstSource).IsEqualTo("Port");
+        var secondSource = await DiagnosticSourceAsync(bypasses[1], CancellationToken.None);
+        await Assert.That(secondSource).IsEqualTo("StaticPort");
     }
 
     /// <summary>呼出済み local function 本体の一回走査</summary>
     [Test]
     public async Task Effsys004_scans_invoked_local_function_bodies_once()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -92,7 +91,8 @@ public sealed class Effsys004MethodTraversalTests
                     return Local();
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS004");
     }
@@ -130,7 +130,8 @@ public sealed class Effsys004MethodTraversalTests
                 internal static Effect<NoRequirements, string, int> Read() =>
                     new EffectContext<NoRequirements, string>().Sync(HiddenDependency.Read);
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics);
     }

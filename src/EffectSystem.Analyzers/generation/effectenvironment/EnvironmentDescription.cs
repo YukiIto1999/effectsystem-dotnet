@@ -12,13 +12,13 @@ internal sealed record EnvironmentDescription(
     EnvironmentModel? Model,
     DiagnosticDescriptor? Diagnostic,
     Location Location,
-    object[] MessageArguments)
+    object[] MessageArguments
+)
 {
     /// <summary>生成可能な環境モデルを成功記述へ包む処理</summary>
     /// <param name="model">生成可能な効果環境モデル</param>
     /// <returns>診断を持たない成功記述</returns>
-    internal static EnvironmentDescription Succeeded(
-        EnvironmentModel model) =>
+    internal static EnvironmentDescription Succeeded(EnvironmentModel model) =>
         new(model, null, Location.None, Array.Empty<object>());
 
     /// <summary>生成を止める診断を失敗記述へ包む処理</summary>
@@ -29,6 +29,6 @@ internal sealed record EnvironmentDescription(
     internal static EnvironmentDescription Failed(
         DiagnosticDescriptor descriptor,
         Location location,
-        params object[] messageArguments) =>
-        new(null, descriptor, location, messageArguments);
+        params object[] messageArguments
+    ) => new(null, descriptor, location, messageArguments);
 }

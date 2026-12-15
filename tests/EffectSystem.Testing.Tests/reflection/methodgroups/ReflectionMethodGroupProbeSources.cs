@@ -4,8 +4,7 @@ namespace EffectSystem.Testing.Tests.Reflection.MethodGroups;
 internal static class ReflectionTerminationProbeSources
 {
     /// <summary>runtime reflection method group の発火 source</summary>
-    internal const string MethodGroups =
-        """
+    internal const string MethodGroups = """
         using System;
         using System.Collections.Generic;
         using System.ComponentModel;

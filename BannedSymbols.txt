@@ -29,3 +29,10 @@ M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[],System.Threa
 M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[],System.Int32,System.Threading.CancellationToken);同期ブロックを避け、Task.WhenAny と await を使用する
 M:System.Threading.Tasks.Task.RunSynchronously;同期実行を避け、非同期のまま await する
 M:System.Threading.Tasks.Task.RunSynchronously(System.Threading.Tasks.TaskScheduler);同期実行を避け、非同期のまま await する
+// 設定は利用側の組立点が解決して渡す。ライブラリは環境変数を直接読まない
+M:System.Environment.GetEnvironmentVariable(System.String);設定は呼び出し側から受け取る
+M:System.Environment.GetEnvironmentVariable(System.String,System.EnvironmentVariableTarget);設定は呼び出し側から受け取る
+M:System.Environment.GetEnvironmentVariables;設定は呼び出し側から受け取る
+M:System.Environment.GetEnvironmentVariables(System.EnvironmentVariableTarget);設定は呼び出し側から受け取る
+// ライブラリは console へ自由文を書かず、結果を戻り値で返す
+T:System.Console;結果は戻り値で返し、console へ書かない

@@ -48,11 +48,9 @@ public readonly struct EffectContext<TRequirements, TFailure>
     /// <returns><paramref name="compute"/> の戻り値で成功する <c>Effect</c></returns>
     public Effect<TRequirements, TFailure, TValue> Sync<TValue>(Func<TValue> compute) =>
         new(
-            (_, _, cancellationToken) =>
+            (_, _, _) =>
                 new ValueTask<EffectExit<TFailure, TValue>>(
-                    cancellationToken.IsCancellationRequested
-                        ? EffectCancellation.Requested<TFailure, TValue>(cancellationToken)
-                        : new EffectExit<TFailure, TValue>.Succeeded(compute())
+                    new EffectExit<TFailure, TValue>.Succeeded(compute())
                 )
         );
 
@@ -68,8 +66,6 @@ public readonly struct EffectContext<TRequirements, TFailure>
         new(
             async (requirements, deadline, cancellationToken) =>
             {
-                if (cancellationToken.IsCancellationRequested)
-                    return EffectCancellation.Requested<TFailure, TValue>(cancellationToken);
                 try
                 {
                     var value = await body(requirements, deadline, cancellationToken)
@@ -139,11 +135,7 @@ public readonly struct EffectContext<TRequirements, TFailure>
     ) =>
         new(
             (requirements, deadline, cancellationToken) =>
-                cancellationToken.IsCancellationRequested
-                    ? new ValueTask<EffectExit<TFailure, TValue>>(
-                        EffectCancellation.Requested<TFailure, TValue>(cancellationToken)
-                    )
-                    : read(requirements).Run(NoRequirements.Shared, deadline, cancellationToken)
+                read(requirements).Run(NoRequirements.Shared, deadline, cancellationToken)
         );
 
     /// <summary>各要素から作った <c>Effect</c> を順番に実行しての成功値の収集</summary>

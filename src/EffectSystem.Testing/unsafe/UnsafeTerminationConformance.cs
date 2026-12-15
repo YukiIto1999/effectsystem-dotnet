@@ -17,7 +17,6 @@ public static class UnsafeTerminationConformance
         ArgumentNullException.ThrowIfNull(scan);
 
         var source = PureCoreSourceCompilation.Create(scan);
-        return PureCoreSourceViolation.StableDisplays(
-            UnsafeTerminationScanner.Scan(source, scan));
+        return PureCoreSourceViolation.StableDisplays(UnsafeTerminationScanner.Scan(source, scan));
     }
 }

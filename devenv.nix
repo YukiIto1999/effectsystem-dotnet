@@ -7,6 +7,8 @@
     pkgs.git
     pkgs.jq
     pkgs.coreutils
+    # 既知脆弱性の判定。lock file を OSV と照合する(標準 tools/build/osv-scanner.md)
+    pkgs.osv-scanner
   ];
 
   env = {
@@ -49,7 +51,8 @@
       npm ci --ignore-scripts 9>&-
       echo "$lock_digest" >node_modules/.accept-package-lock
     fi
-    dotnet restore EffectSystem.slnx 9>&-
+    # commit した packages.lock.json と食い違う restore は受け入れない
+    dotnet restore EffectSystem.slnx --locked-mode 9>&-
     npm run verify:push:run 9>&-
   '';
 }

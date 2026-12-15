@@ -8,8 +8,7 @@ namespace EffectSystem.Analyzers.Tests.Diagnostics.Effsys010;
 /// <summary>能力、data carrier、純粋方針 contract の分類診断</summary>
 public sealed class Effsys010InterfaceContractClassifierTests
 {
-    private const string ProbeSource =
-        """
+    private const string ProbeSource = """
         using EffectSystem.Domain;
         using System.Collections;
         using System.Collections.Generic;
@@ -165,25 +164,26 @@ public sealed class Effsys010InterfaceContractClassifierTests
         var diagnostics = await RunAnalyzer(ProbeSource);
 
         var names = await DiagnosticSourcesAsync(diagnostics, "EFFSYS010");
-        await Assert.That(string.Join(",", names)).IsEqualTo(
-            "applicationPolicy,asyncPolicy,callback,callbackPolicy," +
-            "capabilityCarrier,constrainedCarrier,constrainedPolicy," +
-            "effectPolicy,eventPolicy,genericMethodPolicy,propertyPolicy," +
-            "publicPolicy,requirements,sameNameComparer,syncValuePort," +
-            "unknown,voidPolicy");
+        await Assert
+            .That(string.Join(",", names))
+            .IsEqualTo(
+                "applicationPolicy,asyncPolicy,callback,callbackPolicy,"
+                    + "capabilityCarrier,constrainedCarrier,constrainedPolicy,"
+                    + "effectPolicy,eventPolicy,genericMethodPolicy,propertyPolicy,"
+                    + "publicPolicy,requirements,sameNameComparer,syncValuePort,"
+                    + "unknown,voidPolicy"
+            );
     }
 
     private static async Task<string[]> DiagnosticSourcesAsync(
         IEnumerable<Microsoft.CodeAnalysis.Diagnostic> diagnostics,
-        string diagnosticId)
+        string diagnosticId
+    )
     {
         var sources = new List<string>();
-        foreach (var diagnostic in diagnostics.Where(
-            candidate => candidate.Id == diagnosticId))
+        foreach (var diagnostic in diagnostics.Where(candidate => candidate.Id == diagnosticId))
         {
-            sources.Add(await DiagnosticSourceAsync(
-                diagnostic,
-                CancellationToken.None));
+            sources.Add(await DiagnosticSourceAsync(diagnostic, CancellationToken.None));
         }
 
         sources.Sort(StringComparer.Ordinal);

@@ -13,12 +13,13 @@ internal sealed record MetadataCallee(
     string Member,
     ILOpCode OpCode,
     string Origin,
-    string? DecodeFailure = null)
+    string? DecodeFailure = null
+)
 {
     /// <summary>安定した違反表示</summary>
     /// <value>型、opcode、参照元、member を含む表示</value>
-    internal string Display => DecodeFailure ??
-        $"{DeclaringType.Canonical} [{OpCode}] <- {Origin}: {Member}";
+    internal string Display =>
+        DecodeFailure ?? $"{DeclaringType.Canonical} [{OpCode}] <- {Origin}: {Member}";
 
     /// <summary>呼び出し先を静的に特定できなかった結果の生成</summary>
     /// <param name="origin">失敗した method または artifact</param>
@@ -30,5 +31,6 @@ internal sealed record MetadataCallee(
             "!!member",
             default,
             origin,
-            $"!!IL-VIOLATION [DecodeFailure] <- {origin}: {detail}");
+            $"!!IL-VIOLATION [DecodeFailure] <- {origin}: {detail}"
+        );
 }

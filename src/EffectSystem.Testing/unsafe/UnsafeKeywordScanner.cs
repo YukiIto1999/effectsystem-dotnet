@@ -16,24 +16,15 @@ internal static class UnsafeKeywordScanner
         SyntaxNode root,
         SyntaxTree tree,
         SemanticModel model,
-        PureCoreSourceScan scan)
+        PureCoreSourceScan scan
+    )
     {
         foreach (var token in root.DescendantTokens())
         {
-            var primitive =
-                UnsafeSyntaxPrimitiveClassifier.KeywordPrimitive(token);
-            if (primitive is not null &&
-                PureCoreSyntaxPolicy.Includes(
-                    model,
-                    token,
-                    root,
-                    scan))
+            var primitive = UnsafeSyntaxPrimitiveClassifier.KeywordPrimitive(token);
+            if (primitive is not null && PureCoreSyntaxPolicy.Includes(model, token, root, scan))
             {
-                yield return PureCoreSourceViolation.At(
-                    scan,
-                    tree,
-                    token,
-                    primitive);
+                yield return PureCoreSourceViolation.At(scan, tree, token, primitive);
             }
         }
     }

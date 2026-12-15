@@ -16,7 +16,8 @@ public sealed class Effsys013ArgumentTests
     [Test]
     public async Task Effsys013_prohibits_effect_shaped_delegate_arguments_forwarded_to_higher_order_callees()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using System;
             using System.Linq;
 
@@ -42,20 +43,19 @@ public sealed class Effsys013ArgumentTests
                     internal static Wrapper ForwardToObjectCreation(Action callback) => new Wrapper(callback);
                 }
             }
-            """);
+            """
+        );
 
         var forwarded = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS013")
-            .Select(diagnostic => diagnostic.Location.SourceTree!.GetText()
-                .ToString(diagnostic.Location.SourceSpan))
+            .Select(diagnostic =>
+                diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
+            )
             .Order()
             .ToArray();
-        await Assert.That(forwarded).IsEquivalentTo([
-            "action",
-            "action",
-            "callback",
-            "command.Run",
-        ]);
+        await Assert
+            .That(forwarded)
+            .IsEquivalentTo(["action", "action", "callback", "command.Run"]);
     }
 
     /// <summary>effect-shaped 以外の delegate 引数転送に対する EFFSYS013 非発火</summary>
@@ -82,8 +82,11 @@ public sealed class Effsys013ArgumentTests
                         new Registration(factory);
                 }
             }
-            """);
+            """
+        );
 
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS013")).IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS013"))
+            .IsEqualTo(0);
     }
 }

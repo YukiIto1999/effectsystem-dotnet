@@ -13,24 +13,21 @@ internal static class PurePolicyContractScanner
     /// <summary>contract、friend assembly、implementer の閉包走査</summary>
     internal static PurePolicyContractScan Scan(LoadedSolutionClosure closure)
     {
-        var projectsByAssembly = closure.Projects
-            .GroupBy(
-                project => project.Assembly.GetName().Name ??
-                    project.AssemblyName,
-                StringComparer.OrdinalIgnoreCase)
+        var projectsByAssembly = closure
+            .Projects.GroupBy(
+                project => project.Assembly.GetName().Name ?? project.AssemblyName,
+                StringComparer.OrdinalIgnoreCase
+            )
             .ToDictionary(
                 group => group.Key,
                 group => group.ToArray(),
-                StringComparer.OrdinalIgnoreCase);
-        var sourceAssemblies = closure.Projects
-            .Select(project => project.Assembly)
-            .ToHashSet();
+                StringComparer.OrdinalIgnoreCase
+            );
+        var sourceAssemblies = closure.Projects.Select(project => project.Assembly).ToHashSet();
         var facts = new ReflectionPurePolicyFacts(sourceAssemblies);
-        var contracts = closure.ReflectionTypes
-            .Where(facts.IsPurePolicy)
-            .Select(type => new PurePolicyContract(
-                type,
-                PurePolicyLedgerKey.Contract(type)))
+        var contracts = closure
+            .ReflectionTypes.Where(facts.IsPurePolicy)
+            .Select(type => new PurePolicyContract(type, PurePolicyLedgerKey.Contract(type)))
             .DistinctBy(contract => contract.Key)
             .OrderBy(contract => contract.Key, StringComparer.Ordinal)
             .ToArray();
@@ -38,39 +35,37 @@ internal static class PurePolicyContractScanner
 
         foreach (var contract in contracts)
         {
-            violations.AddRange(FriendViolations(
-                contract,
-                projectsByAssembly));
-            violations.AddRange(ImplementerViolations(
-                contract,
-                closure.ReflectionTypes,
-                projectsByAssembly,
-                facts));
+            violations.AddRange(FriendViolations(contract, projectsByAssembly));
+            violations.AddRange(
+                ImplementerViolations(contract, closure.ReflectionTypes, projectsByAssembly, facts)
+            );
         }
 
         return new PurePolicyContractScan(
             contracts,
-            closure.ReflectionTypes
-                .Select(PurePolicyLedgerKey.Contract)
+            closure
+                .ReflectionTypes.Select(PurePolicyLedgerKey.Contract)
                 .ToHashSet(StringComparer.Ordinal),
-            Stable(violations));
+            Stable(violations)
+        );
     }
 
     private static IEnumerable<string> FriendViolations(
         PurePolicyContract contract,
-        Dictionary<string, LoadedSolutionProject[]> projectsByAssembly) =>
-        contract.Type.Assembly
-            .GetCustomAttributes<InternalsVisibleToAttribute>()
-            .Select(attribute => FriendViolation(
-                contract,
-                attribute.AssemblyName,
-                projectsByAssembly))
+        Dictionary<string, LoadedSolutionProject[]> projectsByAssembly
+    ) =>
+        contract
+            .Type.Assembly.GetCustomAttributes<InternalsVisibleToAttribute>()
+            .Select(attribute =>
+                FriendViolation(contract, attribute.AssemblyName, projectsByAssembly)
+            )
             .OfType<string>();
 
     private static string? FriendViolation(
         PurePolicyContract contract,
         string friendIdentity,
-        Dictionary<string, LoadedSolutionProject[]> projectsByAssembly)
+        Dictionary<string, LoadedSolutionProject[]> projectsByAssembly
+    )
     {
         AssemblyName friend;
         try
@@ -79,18 +74,22 @@ internal static class PurePolicyContractScanner
         }
         catch (Exception exception)
         {
-            return $"{contract.Key}: friend assembly identity を解釈できない " +
-                $"({exception.GetType().Name})";
+            return $"{contract.Key}: friend assembly identity を解釈できない "
+                + $"({exception.GetType().Name})";
         }
 
         var friendName = friend.Name;
         var owner = contract.Type.Assembly.GetName();
-        var matches = friendName is not null &&
-            projectsByAssembly.TryGetValue(friendName, out var projects) &&
-            projects.Any(project => FriendAssemblyIdentity.MatchesDeclaration(
-                owner,
-                friendIdentity,
-                project.Assembly.GetName()));
+        var matches =
+            friendName is not null
+            && projectsByAssembly.TryGetValue(friendName, out var projects)
+            && projects.Any(project =>
+                FriendAssemblyIdentity.MatchesDeclaration(
+                    owner,
+                    friendIdentity,
+                    project.Assembly.GetName()
+                )
+            );
         return !matches
             ? $"{contract.Key}: friend assembly {friendName ?? friendIdentity} が solution 閉包外"
             : null;
@@ -100,10 +99,10 @@ internal static class PurePolicyContractScanner
         PurePolicyContract contract,
         IReadOnlyList<Type> reflectionTypes,
         Dictionary<string, LoadedSolutionProject[]> projectsByAssembly,
-        ReflectionPurePolicyFacts facts)
+        ReflectionPurePolicyFacts facts
+    )
     {
-        foreach (var implementer in reflectionTypes.Where(type =>
-                     Implements(type, contract.Type)))
+        foreach (var implementer in reflectionTypes.Where(type => Implements(type, contract.Type)))
         {
             var assemblyName = implementer.Assembly.GetName().Name ?? "<unknown>";
             var display = $"{assemblyName}::{implementer.FullName ?? implementer.Name}";
@@ -117,16 +116,19 @@ internal static class PurePolicyContractScanner
             {
                 if (!facts.IsPurePolicy(implementer))
                 {
-                    yield return $"{contract.Key} <- {display}: " +
-                        "派生 interface が純粋方針 contract でない";
+                    yield return $"{contract.Key} <- {display}: "
+                        + "派生 interface が純粋方針 contract でない";
                 }
 
                 continue;
             }
 
-            if (!PureCoreNamespacePolicy.Includes(
+            if (
+                !PureCoreNamespacePolicy.Includes(
                     implementer.Namespace ?? string.Empty,
-                    EmptyNamespaces))
+                    EmptyNamespaces
+                )
+            )
             {
                 yield return $"{contract.Key} <- {display}: implementer が純粋 namespace 外";
             }
@@ -135,18 +137,15 @@ internal static class PurePolicyContractScanner
 
     private static bool Implements(Type candidate, Type contract)
     {
-        var definition = contract.IsGenericType
-            ? contract.GetGenericTypeDefinition()
-            : contract;
-        return candidate.GetInterfaces().Any(inherited =>
-            inherited == definition ||
-            (inherited.IsGenericType &&
-             inherited.GetGenericTypeDefinition() == definition));
+        var definition = contract.IsGenericType ? contract.GetGenericTypeDefinition() : contract;
+        return candidate
+            .GetInterfaces()
+            .Any(inherited =>
+                inherited == definition
+                || (inherited.IsGenericType && inherited.GetGenericTypeDefinition() == definition)
+            );
     }
 
     private static string[] Stable(IEnumerable<string> violations) =>
-        violations
-            .Distinct(StringComparer.Ordinal)
-            .Order(StringComparer.Ordinal)
-            .ToArray();
+        violations.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
 }

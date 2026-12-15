@@ -16,7 +16,8 @@ public sealed class Effsys010CapabilityLocalTests
     [Test]
     public async Task Effsys010_prohibits_capability_locals_recovered_from_runtime_types()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -54,74 +55,79 @@ public sealed class Effsys010CapabilityLocalTests
                             : new EffectContext<NoRequirements, string>().Sync(() => 0);
                     });
             }
-            """);
+            """
+        );
 
-        var declarations = diagnostics.Where(diagnostic => diagnostic.Id == "EFFSYS010").ToImmutableArray();
+        var declarations = diagnostics
+            .Where(diagnostic => diagnostic.Id == "EFFSYS010")
+            .ToImmutableArray();
         await Assert.That(declarations.Length).IsEqualTo(2);
         var names = declarations
-            .Select(diagnostic => diagnostic.Location.SourceTree!.GetText()
-                .ToString(diagnostic.Location.SourceSpan))
+            .Select(diagnostic =>
+                diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
+            )
             .Order()
             .ToArray();
         await Assert.That(names).IsEquivalentTo(["recoveredCast", "recoveredPattern"]);
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS003")).IsEqualTo(2);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS003"))
+            .IsEqualTo(2);
     }
 
-    private const string CapabilityLocalFlowProbeSource =
-        """
-            namespace Probe.Application
+    private const string CapabilityLocalFlowProbeSource = """
+        namespace Probe.Application
+        {
+            internal interface IPort;
+
+            internal static class Laundering
             {
-                internal interface IPort;
-
-                internal static class Laundering
+            internal static void Recover(
+                object[] values,
+                object value,
+                Probe.Infrastructure.Wrapper wrapper)
+            {
+                foreach (IPort fromLoop in values)
                 {
-                internal static void Recover(
-                    object[] values,
-                    object value,
-                    Probe.Infrastructure.Wrapper wrapper)
-                {
-                    foreach (IPort fromLoop in values)
-                    {
-                    }
+                }
 
-                    Probe.Infrastructure.External.TryGet(out IPort fromOut);
-                    (IPort fromTuple, _) = ((IPort)value, 0);
-                    _ = value is IPort { } fromRecursive;
-                    switch (wrapper)
-                    {
-                        case { Port: var fromVar }:
-                            break;
-                    }
+                Probe.Infrastructure.External.TryGet(out IPort fromOut);
+                (IPort fromTuple, _) = ((IPort)value, 0);
+                _ = value is IPort { } fromRecursive;
+                switch (wrapper)
+                {
+                    case { Port: var fromVar }:
+                        break;
                 }
             }
+        }
 
-            internal interface IExecutablePort
+        internal interface IExecutablePort
+        {
+            static void Recover(object value)
             {
-                static void Recover(object value)
+                IPort interfaceLocal = (IPort)value;
+                static IPort Forward(IPort localFunctionPort) => localFunctionPort;
+                System.Func<IPort, IPort> identity = lambdaPort => lambdaPort;
+                _ = interfaceLocal;
+                _ = identity;
+            }
+        }
+        }
+
+        namespace Probe.Infrastructure
+        {
+            internal sealed record Wrapper(Probe.Application.IPort Port);
+
+            internal static class External
+            {
+                internal static bool TryGet(out Probe.Application.IPort port)
                 {
-                    IPort interfaceLocal = (IPort)value;
-                    static IPort Forward(IPort localFunctionPort) => localFunctionPort;
-                    System.Func<IPort, IPort> identity = lambdaPort => lambdaPort;
-                    _ = interfaceLocal;
-                    _ = identity;
+                    port = null!;
+                    return false;
                 }
             }
-            }
-
-            namespace Probe.Infrastructure
-            {
-                internal sealed record Wrapper(Probe.Application.IPort Port);
-
-                internal static class External
-                {
-                    internal static bool TryGet(out Probe.Application.IPort port)
-                    {
-                        port = null!;
-                        return false;
-                    }
-                }
-            }
-            """;
+        }
+        """;
 
     /// <summary>宣言構文を問わない能力型 local に対する EFFSYS010 発火</summary>
     [Test]
@@ -131,12 +137,15 @@ public sealed class Effsys010CapabilityLocalTests
 
         var names = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS010")
-            .Select(diagnostic => diagnostic.Location.SourceTree!.GetText()
-                .ToString(diagnostic.Location.SourceSpan))
+            .Select(diagnostic =>
+                diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
+            )
             .Order()
             .ToArray();
-        await Assert.That(string.Join(",", names))
+        await Assert
+            .That(string.Join(",", names))
             .IsEqualTo(
-                "fromLoop,fromOut,fromRecursive,fromTuple,fromVar,interfaceLocal,lambdaPort,localFunctionPort");
+                "fromLoop,fromOut,fromRecursive,fromTuple,fromVar,interfaceLocal,lambdaPort,localFunctionPort"
+            );
     }
 }

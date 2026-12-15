@@ -18,24 +18,21 @@ internal static class UnsafeSymbolReferenceScanner
         SyntaxTree tree,
         SemanticModel model,
         PureCoreSourceScan scan,
-        UnsafeTerminationSymbols symbols)
+        UnsafeTerminationSymbols symbols
+    )
     {
-        foreach (var expression in
-                 PureCoreExpressionReferences.Enumerate(root, model))
+        foreach (var expression in PureCoreExpressionReferences.Enumerate(root, model))
         {
             if (!PureCoreSyntaxPolicy.Includes(model, expression, scan))
                 continue;
 
             var primitive = UnsafeReferencePrimitiveClassifier.Primitive(
                 model.GetSymbolInfo(expression).Symbol,
-                symbols);
+                symbols
+            );
             if (primitive is not null)
             {
-                yield return PureCoreSourceViolation.At(
-                    scan,
-                    tree,
-                    expression,
-                    primitive);
+                yield return PureCoreSourceViolation.At(scan, tree, expression, primitive);
             }
         }
     }

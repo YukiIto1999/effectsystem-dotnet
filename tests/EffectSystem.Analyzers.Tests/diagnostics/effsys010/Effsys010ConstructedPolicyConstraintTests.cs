@@ -12,7 +12,8 @@ public sealed class Effsys010ConstructedPolicyConstraintTests
     [Test]
     public async Task Effsys010_checks_original_constraints_of_constructed_policy()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain;
 
             internal interface IPort
@@ -38,22 +39,24 @@ public sealed class Effsys010ConstructedPolicyConstraintTests
                 {
                 }
             }
-            """);
+            """
+        );
 
         var diagnostics010 = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS010")
             .ToArray();
         await Assert.That(diagnostics010.Length).IsEqualTo(1);
-        await Assert.That(await DiagnosticSourceAsync(
-            diagnostics010[0],
-            CancellationToken.None)).IsEqualTo("constrainedPolicy");
+        await Assert
+            .That(await DiagnosticSourceAsync(diagnostics010[0], CancellationToken.None))
+            .IsEqualTo("constrainedPolicy");
     }
 
     /// <summary>member 型の具象引数で隠れた能力 constraint の報告</summary>
     [Test]
     public async Task Effsys010_checks_original_constraints_of_constructed_member_types()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain;
 
             internal interface IPort
@@ -80,14 +83,15 @@ public sealed class Effsys010ConstructedPolicyConstraintTests
                 {
                 }
             }
-            """);
+            """
+        );
 
         var diagnostics010 = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS010")
             .ToArray();
         await Assert.That(diagnostics010.Length).IsEqualTo(1);
-        await Assert.That(await DiagnosticSourceAsync(
-            diagnostics010[0],
-            CancellationToken.None)).IsEqualTo("policy");
+        await Assert
+            .That(await DiagnosticSourceAsync(diagnostics010[0], CancellationToken.None))
+            .IsEqualTo("policy");
     }
 }

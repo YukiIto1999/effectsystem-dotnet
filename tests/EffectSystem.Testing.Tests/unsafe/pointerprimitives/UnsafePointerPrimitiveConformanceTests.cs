@@ -15,21 +15,26 @@ public sealed class UnsafeTerminationConformanceTests
     {
         using var probe = new TerminationProbe(
             UnsafeTerminationProbeSources.RawDataPointers,
-            "RawDataPointers.cs");
+            "RawDataPointers.cs"
+        );
 
-        var primitives = TerminationProbe.Primitives(
-                UnsafeTerminationConformance.Violations(probe.Scan))
+        var primitives = TerminationProbe
+            .Primitives(UnsafeTerminationConformance.Violations(probe.Scan))
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)
             .ToArray();
 
-        await Assert.That(primitives.SequenceEqual([
-            "address-of",
-            "pointer",
-            "pointer-indirection",
-            "pointer-member-access",
-            "unsafe",
-        ])).IsTrue();
+        await Assert
+            .That(
+                primitives.SequenceEqual([
+                    "address-of",
+                    "pointer",
+                    "pointer-indirection",
+                    "pointer-member-access",
+                    "unsafe",
+                ])
+            )
+            .IsTrue();
     }
 
     /// <summary>stackalloc の raw pointer 弁別</summary>
@@ -38,13 +43,15 @@ public sealed class UnsafeTerminationConformanceTests
     {
         using var rawProbe = new TerminationProbe(
             UnsafeTerminationProbeSources.RawPointerStackalloc,
-            "RawPointerStackalloc.cs");
+            "RawPointerStackalloc.cs"
+        );
         using var spanProbe = new TerminationProbe(
             UnsafeTerminationProbeSources.SpanStackalloc,
-            "SpanStackalloc.cs");
+            "SpanStackalloc.cs"
+        );
 
-        var rawPrimitives = TerminationProbe.Primitives(
-                UnsafeTerminationConformance.Violations(rawProbe.Scan))
+        var rawPrimitives = TerminationProbe
+            .Primitives(UnsafeTerminationConformance.Violations(rawProbe.Scan))
             .Distinct(StringComparer.Ordinal)
             .ToArray();
         var spanViolations = UnsafeTerminationConformance.Violations(spanProbe.Scan);
@@ -59,10 +66,11 @@ public sealed class UnsafeTerminationConformanceTests
     {
         using var probe = new TerminationProbe(
             UnsafeTerminationProbeSources.FunctionPointerAlias,
-            "FunctionPointerAlias.cs");
+            "FunctionPointerAlias.cs"
+        );
 
-        var primitives = TerminationProbe.Primitives(
-                UnsafeTerminationConformance.Violations(probe.Scan))
+        var primitives = TerminationProbe
+            .Primitives(UnsafeTerminationConformance.Violations(probe.Scan))
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)
             .ToArray();

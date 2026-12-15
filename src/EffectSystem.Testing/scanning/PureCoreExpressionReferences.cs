@@ -11,9 +11,7 @@ internal static class PureCoreExpressionReferences
     /// <param name="root">走査する構文木 root</param>
     /// <param name="model">nameof を識別する semantic model</param>
     /// <returns>invocation と method group の参照候補</returns>
-    internal static IEnumerable<ExpressionSyntax> Enumerate(
-        SyntaxNode root,
-        SemanticModel model)
+    internal static IEnumerable<ExpressionSyntax> Enumerate(SyntaxNode root, SemanticModel model)
     {
         foreach (var expression in root.DescendantNodes().OfType<ExpressionSyntax>())
         {
@@ -25,8 +23,7 @@ internal static class PureCoreExpressionReferences
 
             if (expression is MemberAccessExpressionSyntax memberAccess)
             {
-                if (!IsDirectInvocationCallee(memberAccess) &&
-                    !IsWithinNameOf(memberAccess, model))
+                if (!IsDirectInvocationCallee(memberAccess) && !IsWithinNameOf(memberAccess, model))
                 {
                     yield return memberAccess;
                 }
@@ -34,11 +31,13 @@ internal static class PureCoreExpressionReferences
                 continue;
             }
 
-            if (expression is IdentifierNameSyntax identifier &&
-                identifier.Parent is not MemberAccessExpressionSyntax &&
-                identifier.Parent is not MemberBindingExpressionSyntax &&
-                !IsDirectInvocationCallee(identifier) &&
-                !IsWithinNameOf(identifier, model))
+            if (
+                expression is IdentifierNameSyntax identifier
+                && identifier.Parent is not MemberAccessExpressionSyntax
+                && identifier.Parent is not MemberBindingExpressionSyntax
+                && !IsDirectInvocationCallee(identifier)
+                && !IsWithinNameOf(identifier, model)
+            )
             {
                 yield return identifier;
             }
@@ -49,15 +48,18 @@ internal static class PureCoreExpressionReferences
     /// <param name="expression">判定する参照式</param>
     /// <returns>同じ invocation の callee なら true</returns>
     internal static bool IsDirectInvocationCallee(ExpressionSyntax expression) =>
-        expression.Parent is InvocationExpressionSyntax invocation &&
-        invocation.Expression == expression;
+        expression.Parent is InvocationExpressionSyntax invocation
+        && invocation.Expression == expression;
 
     /// <summary>semantic nameof 引数内の参照判定</summary>
     /// <param name="node">判定する構文 node</param>
     /// <param name="model">nameof を識別する semantic model</param>
     /// <returns>INameOfOperation の引数内なら true</returns>
     internal static bool IsWithinNameOf(SyntaxNode node, SemanticModel model) =>
-        node.Ancestors().OfType<InvocationExpressionSyntax>().Any(invocation =>
-            model.GetOperation(invocation) is INameOfOperation &&
-            invocation.ArgumentList.Span.Contains(node.Span));
+        node.Ancestors()
+            .OfType<InvocationExpressionSyntax>()
+            .Any(invocation =>
+                model.GetOperation(invocation) is INameOfOperation
+                && invocation.ArgumentList.Span.Contains(node.Span)
+            );
 }

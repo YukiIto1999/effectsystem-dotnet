@@ -16,7 +16,8 @@ public sealed class Effsys010ValueInterfaceTests
     [Test]
     public async Task Effsys010_allows_framework_value_interfaces_in_domain_types()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain;
 
             internal sealed class DomainValue :
@@ -60,16 +61,20 @@ public sealed class Effsys010ValueInterfaceTests
                 public string ToString(string? format, System.IFormatProvider? formatProvider) =>
                     string.Empty;
             }
-            """);
+            """
+        );
 
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS010")).IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS010"))
+            .IsEqualTo(0);
     }
 
     /// <summary>LINQ data collection interface に対する EFFSYS010 非発火</summary>
     [Test]
     public async Task Effsys010_allows_linq_data_collection_interfaces()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain;
 
             internal static class Collections
@@ -83,8 +88,11 @@ public sealed class Effsys010ValueInterfaceTests
                     return localLookup.Count + System.Linq.Enumerable.Count(localGrouping);
                 }
             }
-            """);
+            """
+        );
 
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS010")).IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS010"))
+            .IsEqualTo(0);
     }
 }

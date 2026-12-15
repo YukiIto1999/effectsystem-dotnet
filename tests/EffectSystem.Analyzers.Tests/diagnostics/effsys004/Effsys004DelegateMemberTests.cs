@@ -16,7 +16,8 @@ public sealed class Effsys004DelegateMemberTests
     [Test]
     public async Task Effsys004_resolves_delegate_valued_fields_and_properties()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -68,7 +69,8 @@ public sealed class Effsys004DelegateMemberTests
                 internal static Effect<NoRequirements, string, int> UsePureMethodField() =>
                     new EffectContext<NoRequirements, string>().Sync(PureMethodFieldRead);
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS004", "EFFSYS004", "EFFSYS004", "EFFSYS004");
     }
@@ -77,7 +79,8 @@ public sealed class Effsys004DelegateMemberTests
     [Test]
     public async Task Effsys004_prohibits_captured_delegate_member_definitions_even_when_later_overwritten()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -97,7 +100,8 @@ public sealed class Effsys004DelegateMemberTests
                 internal Effect<NoRequirements, string, int> Read() =>
                     new EffectContext<NoRequirements, string>().Sync(_read);
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS004");
     }

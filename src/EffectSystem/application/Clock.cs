@@ -28,6 +28,7 @@ public static class Clock
     /// <returns>実行するまで時刻を取得しない <c>Effect</c></returns>
     public static Effect<TRequirements, TFailure, DateTimeOffset> Now<TRequirements, TFailure>()
         where TRequirements : IRequireClock =>
-        new EffectContext<TRequirements, TFailure>().Access(
-            requirements => new EffectContext<NoRequirements, TFailure>().Succeed(requirements.Clock.Now()));
+        new EffectContext<TRequirements, TFailure>().Access(requirements =>
+            new EffectContext<NoRequirements, TFailure>().Succeed(requirements.Clock.Now())
+        );
 }

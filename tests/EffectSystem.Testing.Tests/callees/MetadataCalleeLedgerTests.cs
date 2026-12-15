@@ -15,19 +15,25 @@ public sealed class MetadataCalleeLedgerTests
         var ledger = MetadataCalleeLedger.CompilerScaffolding;
         var requiredUniformTypes = RequiredUniformTypes();
 
-        await Assert.That(ledger.Namespaces).IsEquivalentTo(["EffectSystem.Domain", "TypeModeling.Domain"]);
+        await Assert
+            .That(ledger.Namespaces)
+            .IsEquivalentTo(["EffectSystem.Domain", "TypeModeling.Domain"]);
         await Assert.That(ledger.Namespaces.Contains("System.Runtime.CompilerServices")).IsFalse();
         await Assert.That(ledger.UniformTypes).IsEquivalentTo(requiredUniformTypes);
 
         await Assert.That(ledger.MixedTypes).IsEquivalentTo(["System.Environment", "System.Type"]);
-        await Assert.That(ledger.MixedTypeMembers).IsEquivalentTo([
-            "System.Environment::get_CurrentManagedThreadId",
-            "System.Type::GetTypeFromHandle",
-            "System.Type::op_Equality",
-        ]);
+        await Assert
+            .That(ledger.MixedTypeMembers)
+            .IsEquivalentTo([
+                "System.Environment::get_CurrentManagedThreadId",
+                "System.Type::GetTypeFromHandle",
+                "System.Type::op_Equality",
+            ]);
         await Assert.That(ledger.UniformTypes.Contains("System.Threading.Tasks.Task")).IsFalse();
         await Assert.That(ledger.UniformTypes.Contains("System.Threading.Tasks.Task`1")).IsFalse();
-        await Assert.That(ledger.UniformTypes.Contains("System.Runtime.CompilerServices.TaskAwaiter`1")).IsFalse();
+        await Assert
+            .That(ledger.UniformTypes.Contains("System.Runtime.CompilerServices.TaskAwaiter`1"))
+            .IsFalse();
         await Assert.That(ledger.UniformTypes.Contains("System.Action")).IsFalse();
         await Assert.That(ledger.UniformTypes.Contains("System.Action`1")).IsFalse();
     }
@@ -94,7 +100,8 @@ public sealed class MetadataCalleeLedgerTests
             namespaces: ["Probe.Values"],
             uniformTypes: ["Probe.Value"],
             mixedTypes: ["Probe.Mixed"],
-            mixedTypeMembers: ["Probe.Mixed::Read"]);
+            mixedTypeMembers: ["Probe.Mixed::Read"]
+        );
 
         await Assert.That(extended.Namespaces.Contains("Probe.Values")).IsTrue();
         await Assert.That(extended.UniformTypes.Contains("Probe.Value")).IsTrue();
@@ -112,11 +119,14 @@ public sealed class MetadataCalleeLedgerTests
     {
         var ledger = new MetadataCalleeLedger(
             uniformTypes: ["Probe.Mixed"],
-            mixedTypes: ["Probe.Mixed"]);
+            mixedTypes: ["Probe.Mixed"]
+        );
 
         var violations = MetadataCalleeConformance.LedgerConsistencyViolations(ledger);
 
-        await Assert.That(violations.Any(item => item.Contains("Probe.Mixed", StringComparison.Ordinal))).IsTrue();
+        await Assert
+            .That(violations.Any(item => item.Contains("Probe.Mixed", StringComparison.Ordinal)))
+            .IsTrue();
     }
 
     /// <summary>親 type を欠く mixed member key の拒否</summary>
@@ -127,7 +137,11 @@ public sealed class MetadataCalleeLedgerTests
 
         var violations = MetadataCalleeConformance.LedgerConsistencyViolations(ledger);
 
-        await Assert.That(violations.Any(item => item.Contains("Probe.Mixed::Read", StringComparison.Ordinal))).IsTrue();
+        await Assert
+            .That(
+                violations.Any(item => item.Contains("Probe.Mixed::Read", StringComparison.Ordinal))
+            )
+            .IsTrue();
     }
 
     /// <summary>namespace 許可に包含される type key の拒否</summary>
@@ -138,11 +152,16 @@ public sealed class MetadataCalleeLedgerTests
             namespaces: ["System"],
             uniformTypes: ["System.Object"],
             mixedTypes: ["System.Guid"],
-            mixedTypeMembers: ["System.Guid::Empty"]);
+            mixedTypeMembers: ["System.Guid::Empty"]
+        );
 
         var violations = MetadataCalleeConformance.LedgerConsistencyViolations(ledger);
 
-        await Assert.That(violations.Any(item => item.Contains("System.Object", StringComparison.Ordinal))).IsTrue();
-        await Assert.That(violations.Any(item => item.Contains("System.Guid", StringComparison.Ordinal))).IsTrue();
+        await Assert
+            .That(violations.Any(item => item.Contains("System.Object", StringComparison.Ordinal)))
+            .IsTrue();
+        await Assert
+            .That(violations.Any(item => item.Contains("System.Guid", StringComparison.Ordinal)))
+            .IsTrue();
     }
 }

@@ -18,7 +18,8 @@ public sealed class RawThunkFactoryAnalyzer : DiagnosticAnalyzer
         messageFormat: "EffectContext.{0} を domain と application で呼ばない。adapter が Effect を著述し、純粋核では Bind と Map で合成する。",
         category: "Effect",
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>このアナライザーが報告する EFFSYS011 の診断情報の取得</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
@@ -35,13 +36,18 @@ public sealed class RawThunkFactoryAnalyzer : DiagnosticAnalyzer
             var excludeRawThunkFactories = AnalyzerScope.IsTestProject(startContext.Compilation);
             startContext.RegisterOperationAction(
                 operationContext => AnalyzeInvocation(operationContext, excludeRawThunkFactories),
-                OperationKind.Invocation);
+                OperationKind.Invocation
+            );
             startContext.RegisterOperationAction(
-                operationContext => AnalyzeMethodReference(operationContext, excludeRawThunkFactories),
-                OperationKind.MethodReference);
+                operationContext =>
+                    AnalyzeMethodReference(operationContext, excludeRawThunkFactories),
+                OperationKind.MethodReference
+            );
             startContext.RegisterOperationAction(
-                operationContext => AnalyzeObjectCreation(operationContext, excludeRawThunkFactories),
-                OperationKind.ObjectCreation);
+                operationContext =>
+                    AnalyzeObjectCreation(operationContext, excludeRawThunkFactories),
+                OperationKind.ObjectCreation
+            );
         });
     }
 
@@ -50,7 +56,8 @@ public sealed class RawThunkFactoryAnalyzer : DiagnosticAnalyzer
     /// <param name="excludeRawThunkFactories">診断対象外 project なら true</param>
     private static void AnalyzeInvocation(
         OperationAnalysisContext context,
-        bool excludeRawThunkFactories)
+        bool excludeRawThunkFactories
+    )
     {
         if (!AnalyzerScope.IsPureCore(AnalyzerScope.NamespaceOf(context)))
             return;
@@ -60,7 +67,8 @@ public sealed class RawThunkFactoryAnalyzer : DiagnosticAnalyzer
             context,
             invocation.TargetMethod,
             invocation.Syntax.GetLocation(),
-            excludeRawThunkFactories);
+            excludeRawThunkFactories
+        );
     }
 
     /// <summary>低水準な <c>Effect</c> 作成メソッドの参照の検査</summary>
@@ -68,7 +76,8 @@ public sealed class RawThunkFactoryAnalyzer : DiagnosticAnalyzer
     /// <param name="excludeRawThunkFactories">診断対象外 project なら true</param>
     private static void AnalyzeMethodReference(
         OperationAnalysisContext context,
-        bool excludeRawThunkFactories)
+        bool excludeRawThunkFactories
+    )
     {
         if (!AnalyzerScope.IsPureCore(AnalyzerScope.NamespaceOf(context)))
             return;
@@ -78,7 +87,8 @@ public sealed class RawThunkFactoryAnalyzer : DiagnosticAnalyzer
             context,
             reference.Method,
             reference.Syntax.GetLocation(),
-            excludeRawThunkFactories);
+            excludeRawThunkFactories
+        );
     }
 
     /// <summary>run delegate を受け取る Effect 構築の検査</summary>
@@ -86,21 +96,23 @@ public sealed class RawThunkFactoryAnalyzer : DiagnosticAnalyzer
     /// <param name="excludeRawThunkFactories">診断対象外 project なら true</param>
     private static void AnalyzeObjectCreation(
         OperationAnalysisContext context,
-        bool excludeRawThunkFactories)
+        bool excludeRawThunkFactories
+    )
     {
         var creation = (IObjectCreationOperation)context.Operation;
-        if (!AnalyzerScope.IsPureCore(AnalyzerScope.NamespaceOf(context)) ||
-            excludeRawThunkFactories ||
-            AnalyzerScope.IsEffectSystemDefinitionSymbol(context.ContainingSymbol) ||
-            !EffectTypeFacts.IsRawThunkEffectConstructor(creation.Constructor))
+        if (
+            !AnalyzerScope.IsPureCore(AnalyzerScope.NamespaceOf(context))
+            || excludeRawThunkFactories
+            || AnalyzerScope.IsEffectSystemDefinitionSymbol(context.ContainingSymbol)
+            || !EffectTypeFacts.IsRawThunkEffectConstructor(creation.Constructor)
+        )
         {
             return;
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(
-            Rule,
-            creation.Syntax.GetLocation(),
-            "Effect constructor"));
+        context.ReportDiagnostic(
+            Diagnostic.Create(Rule, creation.Syntax.GetLocation(), "Effect constructor")
+        );
     }
 
     /// <summary>低水準な <c>Effect</c> 作成メソッドの参照位置への診断の追加</summary>
@@ -112,11 +124,14 @@ public sealed class RawThunkFactoryAnalyzer : DiagnosticAnalyzer
         OperationAnalysisContext context,
         IMethodSymbol method,
         Location location,
-        bool excludeRawThunkFactories)
+        bool excludeRawThunkFactories
+    )
     {
-        if (excludeRawThunkFactories ||
-            AnalyzerScope.IsEffectSystemDefinitionSymbol(context.ContainingSymbol) ||
-            !EffectTypeFacts.IsRawThunkFactory(method))
+        if (
+            excludeRawThunkFactories
+            || AnalyzerScope.IsEffectSystemDefinitionSymbol(context.ContainingSymbol)
+            || !EffectTypeFacts.IsRawThunkFactory(method)
+        )
         {
             return;
         }

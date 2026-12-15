@@ -24,17 +24,24 @@ public sealed class PurePolicyDelegateSurfaceConformanceTests
         using var probe = new PurePolicyDelegateSurfaceProbe();
         var sourceFacts = new SourcePurePolicyFacts(probe.Compilation);
         var reflectionFacts = new ReflectionPurePolicyFacts(
-            new HashSet<System.Reflection.Assembly> { probe.Assembly });
+            new HashSet<System.Reflection.Assembly> { probe.Assembly }
+        );
 
         var sourceAccepted = PolicyNames
-            .Where(name => sourceFacts.ContainsPurePolicy(
-                probe.Compilation.GetTypeByMetadataName(name) ??
-                throw new InvalidOperationException($"{name} の symbol がない")))
+            .Where(name =>
+                sourceFacts.ContainsPurePolicy(
+                    probe.Compilation.GetTypeByMetadataName(name)
+                        ?? throw new InvalidOperationException($"{name} の symbol がない")
+                )
+            )
             .ToArray();
         var reflectionAccepted = PolicyNames
-            .Where(name => reflectionFacts.IsPurePolicy(
-                probe.Assembly.GetType(name) ??
-                throw new InvalidOperationException($"{name} の型がない")))
+            .Where(name =>
+                reflectionFacts.IsPurePolicy(
+                    probe.Assembly.GetType(name)
+                        ?? throw new InvalidOperationException($"{name} の型がない")
+                )
+            )
             .ToArray();
 
         await Assert.That(sourceAccepted).IsEmpty();

@@ -9,7 +9,7 @@ inputs:
   mutation-dotnet-upstream:
     url: github:YukiIto1999/typemodeling-dotnet/dfc979ff3328aadc4a750e176f818370ee1be734
     flake: false
-  # 受入が隣に置いて build する typemodeling-dotnet v0.4.0。release タグが指す commit ID で固定する
+  # 受入が隣に置いて build する typemodeling-dotnet v0.5.0。release タグが指す commit ID で固定する
   typemodeling-dotnet:
-    url: github:YukiIto1999/typemodeling-dotnet/dfc979ff3328aadc4a750e176f818370ee1be734
+    url: github:YukiIto1999/typemodeling-dotnet/4ab977ae077cc6c26635763ea03249e1f77ce8aa
     flake: false

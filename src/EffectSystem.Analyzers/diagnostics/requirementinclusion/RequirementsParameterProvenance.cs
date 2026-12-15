@@ -4,8 +4,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.FlowAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 using static EffectSystem.Analyzers.Facts.EffectOperationFacts;
-using static EffectSystem.Analyzers.Facts.OperationTraversalFacts;
 using static EffectSystem.Analyzers.Facts.LocalValueFlow.LocalValueFlowFacts;
+using static EffectSystem.Analyzers.Facts.OperationTraversalFacts;
 using static EffectSystem.Analyzers.Facts.RequirementType.RequirementTypeFacts;
 using static EffectSystem.Analyzers.Facts.StorageMutability.StorageMutabilityFacts;
 
@@ -16,7 +16,8 @@ namespace EffectSystem.Analyzers.Diagnostics.RequirementInclusion;
 /// <param name="requirements">追跡対象の要求能力パラメータ</param>
 internal sealed class RequirementsParameterProvenance(
     ControlFlowGraph controlFlowGraph,
-    IParameterSymbol requirements)
+    IParameterSymbol requirements
+)
 {
     /// <summary>要求能力値から未宣言能力へ至る変換の検索</summary>
     /// <param name="operation">由来を調べる operation</param>
@@ -28,13 +29,15 @@ internal sealed class RequirementsParameterProvenance(
         IOperation operation,
         ITypeSymbol usedRequirement,
         out IOperation escalation,
-        out ITypeSymbol escalatedRequirements) =>
+        out ITypeSymbol escalatedRequirements
+    ) =>
         TryFindEscalation(
             operation,
             usedRequirement,
             new HashSet<ILocalSymbol>(SymbolEqualityComparer.Default),
             out escalation,
-            out escalatedRequirements);
+            out escalatedRequirements
+        );
 
     /// <summary>operation が要求能力 parameter 由来値を参照するかの判定</summary>
     /// <param name="operation">由来を調べる operation</param>
@@ -42,7 +45,8 @@ internal sealed class RequirementsParameterProvenance(
     internal bool ReferencesRequirementsValue(IOperation operation) =>
         ReferencesRequirementsValue(
             operation,
-            new HashSet<ILocalSymbol>(SymbolEqualityComparer.Default));
+            new HashSet<ILocalSymbol>(SymbolEqualityComparer.Default)
+        );
 
     /// <summary>訪問済み local を引き継ぐ昇格経路の再帰検索</summary>
     /// <param name="operation">由来を調べる operation</param>
@@ -56,7 +60,8 @@ internal sealed class RequirementsParameterProvenance(
         ITypeSymbol usedRequirement,
         HashSet<ILocalSymbol> visited,
         out IOperation escalation,
-        out ITypeSymbol escalatedRequirements)
+        out ITypeSymbol escalatedRequirements
+    )
     {
         operation = UnwrapParentheses(operation);
 
@@ -66,17 +71,18 @@ internal sealed class RequirementsParameterProvenance(
                 usedRequirement,
                 visited,
                 out escalation,
-                out escalatedRequirements);
+                out escalatedRequirements
+            );
 
-        if (operation is ILocalReferenceOperation local &&
-            visited.Add(local.Local))
+        if (operation is ILocalReferenceOperation local && visited.Add(local.Local))
         {
             return TryFindLocalEscalation(
                 local,
                 usedRequirement,
                 visited,
                 out escalation,
-                out escalatedRequirements);
+                out escalatedRequirements
+            );
         }
 
         escalation = null!;
@@ -96,16 +102,17 @@ internal sealed class RequirementsParameterProvenance(
         ITypeSymbol usedRequirement,
         HashSet<ILocalSymbol> visited,
         out IOperation escalation,
-        out ITypeSymbol escalatedRequirements)
+        out ITypeSymbol escalatedRequirements
+    )
     {
-        if (conversion.Conversion.Exists &&
-            conversion.Type is { } target &&
-            IsEffectRequirementsType(target) &&
-            StaticallyIncludesRequirement(target, usedRequirement) &&
-            ReferencesRequirementsParameter(conversion.Operand) &&
-            !StaticallyIncludesRequirement(
-                requirements.Type,
-                usedRequirement))
+        if (
+            conversion.Conversion.Exists
+            && conversion.Type is { } target
+            && IsEffectRequirementsType(target)
+            && StaticallyIncludesRequirement(target, usedRequirement)
+            && ReferencesRequirementsParameter(conversion.Operand)
+            && !StaticallyIncludesRequirement(requirements.Type, usedRequirement)
+        )
         {
             escalation = conversion;
             escalatedRequirements = target;
@@ -117,7 +124,8 @@ internal sealed class RequirementsParameterProvenance(
             usedRequirement,
             visited,
             out escalation,
-            out escalatedRequirements);
+            out escalatedRequirements
+        );
     }
 
     /// <summary>local の到達定義値から昇格経路を検索する処理</summary>
@@ -132,19 +140,22 @@ internal sealed class RequirementsParameterProvenance(
         ITypeSymbol usedRequirement,
         HashSet<ILocalSymbol> visited,
         out IOperation escalation,
-        out ITypeSymbol escalatedRequirements)
+        out ITypeSymbol escalatedRequirements
+    )
     {
-        foreach (var value in ReachingLocalValues(
-            local.Local,
-            controlFlowGraph,
-            local.Syntax.SpanStart))
+        foreach (
+            var value in ReachingLocalValues(local.Local, controlFlowGraph, local.Syntax.SpanStart)
+        )
         {
-            if (TryFindEscalation(
-                value,
-                usedRequirement,
-                CopyVisitedSymbols(visited),
-                out escalation,
-                out escalatedRequirements))
+            if (
+                TryFindEscalation(
+                    value,
+                    usedRequirement,
+                    CopyVisitedSymbols(visited),
+                    out escalation,
+                    out escalatedRequirements
+                )
+            )
             {
                 return true;
             }
@@ -154,7 +165,8 @@ internal sealed class RequirementsParameterProvenance(
             local,
             usedRequirement,
             out escalation,
-            out escalatedRequirements);
+            out escalatedRequirements
+        );
     }
 
     /// <summary>local を導入した pattern から昇格経路を検索する処理</summary>
@@ -167,19 +179,18 @@ internal sealed class RequirementsParameterProvenance(
         ILocalReferenceOperation local,
         ITypeSymbol usedRequirement,
         out IOperation escalation,
-        out ITypeSymbol escalatedRequirements)
+        out ITypeSymbol escalatedRequirements
+    )
     {
-        var pattern = new LocalPatternDefinitionFinder(
-            local.Local,
-            local.Syntax.SpanStart);
+        var pattern = new LocalPatternDefinitionFinder(local.Local, local.Syntax.SpanStart);
         pattern.Visit(RootOf(local));
-        if (pattern.Match is { } match &&
-            match.Pattern.NarrowedType is { } narrowedType &&
-            StaticallyIncludesRequirement(narrowedType, usedRequirement) &&
-            ReferencesRequirementsParameter(match.Value) &&
-            !StaticallyIncludesRequirement(
-                requirements.Type,
-                usedRequirement))
+        if (
+            pattern.Match is { } match
+            && match.Pattern.NarrowedType is { } narrowedType
+            && StaticallyIncludesRequirement(narrowedType, usedRequirement)
+            && ReferencesRequirementsParameter(match.Value)
+            && !StaticallyIncludesRequirement(requirements.Type, usedRequirement)
+        )
         {
             escalation = match;
             escalatedRequirements = narrowedType;
@@ -195,33 +206,22 @@ internal sealed class RequirementsParameterProvenance(
     /// <param name="operation">由来を調べる operation</param>
     /// <param name="visited">循環を防ぐ訪問済み local 集合</param>
     /// <returns>要求能力 parameter 由来なら true</returns>
-    private bool ReferencesRequirementsValue(
-        IOperation operation,
-        HashSet<ILocalSymbol> visited)
+    private bool ReferencesRequirementsValue(IOperation operation, HashSet<ILocalSymbol> visited)
     {
         operation = UnwrapConversionsAndParentheses(operation);
 
         if (operation is IParameterReferenceOperation parameter)
         {
-            return SymbolEqualityComparer.Default.Equals(
-                parameter.Parameter,
-                requirements);
+            return SymbolEqualityComparer.Default.Equals(parameter.Parameter, requirements);
         }
 
-        if (operation is not ILocalReferenceOperation local ||
-            !visited.Add(local.Local))
+        if (operation is not ILocalReferenceOperation local || !visited.Add(local.Local))
         {
             return false;
         }
 
-        return ReachingLocalValues(
-                local.Local,
-                controlFlowGraph,
-                local.Syntax.SpanStart)
-            .Any(value =>
-                ReferencesRequirementsValue(
-                    value,
-                    CopyVisitedSymbols(visited)));
+        return ReachingLocalValues(local.Local, controlFlowGraph, local.Syntax.SpanStart)
+            .Any(value => ReferencesRequirementsValue(value, CopyVisitedSymbols(visited)));
     }
 
     /// <summary>operation が要求能力 parameter を直接参照するかの判定</summary>
@@ -231,9 +231,7 @@ internal sealed class RequirementsParameterProvenance(
     {
         var current = UnwrapConversionsAndParentheses(operation);
 
-        return current is IParameterReferenceOperation reference &&
-            SymbolEqualityComparer.Default.Equals(
-                reference.Parameter,
-                requirements);
+        return current is IParameterReferenceOperation reference
+            && SymbolEqualityComparer.Default.Equals(reference.Parameter, requirements);
     }
 }

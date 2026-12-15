@@ -16,15 +16,13 @@ public sealed class EffectEnvironmentGenerator : IIncrementalGenerator
             EffectEnvironmentDescriptionBuilder.AttributeMetadataName,
             predicate: static (node, _) => node is TypeDeclarationSyntax,
             transform: static (attributeContext, cancellationToken) =>
-                EffectEnvironmentDescriptionBuilder.Describe(
-                    attributeContext,
-                    cancellationToken));
+                EffectEnvironmentDescriptionBuilder.Describe(attributeContext, cancellationToken)
+        );
 
         context.RegisterSourceOutput(
             descriptions.Where(static description => description is not null),
             static (production, description) =>
-                EffectEnvironmentSourceEmitter.Produce(
-                    production,
-                    description!));
+                EffectEnvironmentSourceEmitter.Produce(production, description!)
+        );
     }
 }

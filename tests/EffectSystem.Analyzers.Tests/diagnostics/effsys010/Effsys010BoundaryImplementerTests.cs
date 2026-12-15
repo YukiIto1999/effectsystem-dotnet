@@ -16,7 +16,8 @@ public sealed class Effsys010BoundaryImplementerTests
     [Test]
     public async Task Effsys010_prohibits_constructor_injected_port_material_in_pure_layer_implementers()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -41,12 +42,14 @@ public sealed class Effsys010BoundaryImplementerTests
                     return local.Next();
                 }
             }
-            """);
+            """
+        );
 
         var declarations = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS010")
-            .Select(diagnostic => diagnostic.Location.SourceTree!.GetText()
-                .ToString(diagnostic.Location.SourceSpan))
+            .Select(diagnostic =>
+                diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
+            )
             .ToArray();
         await Assert.That(declarations).IsEquivalentTo(["_inner", "inner", "local"]);
     }
@@ -55,7 +58,8 @@ public sealed class Effsys010BoundaryImplementerTests
     [Test]
     public async Task Effsys010_allows_port_implementers_at_composition_boundaries()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe
@@ -95,8 +99,11 @@ public sealed class Effsys010BoundaryImplementerTests
                     public Effect<NoRequirements, string, int> Next() => _inner.Next();
                 }
             }
-            """);
+            """
+        );
 
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS010")).IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS010"))
+            .IsEqualTo(0);
     }
 }

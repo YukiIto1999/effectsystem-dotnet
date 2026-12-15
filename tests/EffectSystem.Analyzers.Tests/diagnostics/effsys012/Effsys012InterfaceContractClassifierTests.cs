@@ -12,7 +12,8 @@ public sealed class Effsys012InterfaceContractClassifierTests
     [Test]
     public async Task Effsys012_checks_mutable_pure_policy_storage()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain;
 
             internal interface IScorePolicy
@@ -42,14 +43,15 @@ public sealed class Effsys012InterfaceContractClassifierTests
                     System.Collections.Generic.IEnumerable<IPort[]> next) =>
                     nestedCarrier = next;
             }
-            """);
+            """
+        );
 
         var diagnostics012 = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS012")
             .ToArray();
         await Assert.That(diagnostics012.Length).IsEqualTo(1);
-        await Assert.That(await DiagnosticSourceAsync(
-            diagnostics012[0],
-            CancellationToken.None)).IsEqualTo("policy");
+        await Assert
+            .That(await DiagnosticSourceAsync(diagnostics012[0], CancellationToken.None))
+            .IsEqualTo("policy");
     }
 }

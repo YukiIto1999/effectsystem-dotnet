@@ -20,46 +20,46 @@ internal static class RequirementInterfaceCollector
         INamedTypeSymbol type,
         Compilation compilation,
         INamedTypeSymbol requirementsMarker,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var requirements = new List<INamedTypeSymbol>();
-        var visited =
-            new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
-        var syntaxTreeOrder = compilation.SyntaxTrees
-            .Select((tree, index) => (tree, index))
+        var visited = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
+        var syntaxTreeOrder = compilation
+            .SyntaxTrees.Select((tree, index) => (tree, index))
             .ToDictionary(item => item.tree, item => item.index);
 
-        foreach (var syntaxReference in type.DeclaringSyntaxReferences
-                     .OrderBy(reference =>
-                         syntaxTreeOrder[reference.SyntaxTree])
-                     .ThenBy(reference => reference.Span.Start))
+        foreach (
+            var syntaxReference in type
+                .DeclaringSyntaxReferences.OrderBy(reference =>
+                    syntaxTreeOrder[reference.SyntaxTree]
+                )
+                .ThenBy(reference => reference.Span.Start)
+        )
         {
-            if (syntaxReference.GetSyntax(cancellationToken) is not
-                    TypeDeclarationSyntax declaration ||
-                declaration.BaseList is null)
+            if (
+                syntaxReference.GetSyntax(cancellationToken)
+                    is not TypeDeclarationSyntax declaration
+                || declaration.BaseList is null
+            )
             {
                 continue;
             }
 
-            var semanticModel =
-                compilation.GetSemanticModel(declaration.SyntaxTree);
+            var semanticModel = compilation.GetSemanticModel(declaration.SyntaxTree);
             foreach (var baseType in declaration.BaseList.Types)
             {
-                if (semanticModel.GetTypeInfo(
-                        baseType.Type,
-                        cancellationToken).Type is not
-                        INamedTypeSymbol candidate ||
-                    candidate.TypeKind != TypeKind.Interface ||
-                    !IsRequirementInterface(candidate, requirementsMarker))
+                if (
+                    semanticModel.GetTypeInfo(baseType.Type, cancellationToken).Type
+                        is not INamedTypeSymbol candidate
+                    || candidate.TypeKind != TypeKind.Interface
+                    || !IsRequirementInterface(candidate, requirementsMarker)
+                )
                 {
                     continue;
                 }
 
-                AppendHierarchy(
-                    candidate,
-                    requirementsMarker,
-                    visited,
-                    requirements);
+                AppendHierarchy(candidate, requirementsMarker, visited, requirements);
             }
         }
 
@@ -75,7 +75,8 @@ internal static class RequirementInterfaceCollector
         INamedTypeSymbol candidate,
         INamedTypeSymbol requirementsMarker,
         HashSet<INamedTypeSymbol> visited,
-        List<INamedTypeSymbol> requirements)
+        List<INamedTypeSymbol> requirements
+    )
     {
         if (!visited.Add(candidate))
             return;
@@ -85,11 +86,7 @@ internal static class RequirementInterfaceCollector
 
         foreach (var inherited in candidate.Interfaces)
         {
-            AppendHierarchy(
-                inherited,
-                requirementsMarker,
-                visited,
-                requirements);
+            AppendHierarchy(inherited, requirementsMarker, visited, requirements);
         }
     }
 
@@ -99,11 +96,10 @@ internal static class RequirementInterfaceCollector
     /// <returns>要求能力の命名規則と基底契約を満たせば true</returns>
     private static bool IsRequirementInterface(
         INamedTypeSymbol candidate,
-        INamedTypeSymbol requirementsMarker) =>
-        candidate.Name.StartsWith("IRequire", StringComparison.Ordinal) &&
-        candidate.AllInterfaces.Any(
-            implemented =>
-                SymbolEqualityComparer.Default.Equals(
-                    implemented,
-                    requirementsMarker));
+        INamedTypeSymbol requirementsMarker
+    ) =>
+        candidate.Name.StartsWith("IRequire", StringComparison.Ordinal)
+        && candidate.AllInterfaces.Any(implemented =>
+            SymbolEqualityComparer.Default.Equals(implemented, requirementsMarker)
+        );
 }

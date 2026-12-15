@@ -20,15 +20,14 @@ internal static class UnsafeSyntaxPrimitiveClassifier
     /// <returns>違反 primitive 名</returns>
     internal static string? ExpressionPrimitive(
         IOperation? operation,
-        ExpressionSyntax expression) =>
+        ExpressionSyntax expression
+    ) =>
         operation switch
         {
             IAddressOfOperation => "address-of",
-            _ when expression.IsKind(
-                SyntaxKind.PointerIndirectionExpression) =>
+            _ when expression.IsKind(SyntaxKind.PointerIndirectionExpression) =>
                 "pointer-indirection",
-            _ when expression.IsKind(
-                SyntaxKind.PointerMemberAccessExpression) =>
+            _ when expression.IsKind(SyntaxKind.PointerMemberAccessExpression) =>
                 "pointer-member-access",
             _ => null,
         };

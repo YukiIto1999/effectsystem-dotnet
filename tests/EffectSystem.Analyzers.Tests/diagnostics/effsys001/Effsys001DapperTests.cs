@@ -16,7 +16,8 @@ public sealed class Effsys001DapperTests
     [Test]
     public async Task Effsys001_detects_dapper_sql_mapper_extension_methods_in_pure_layers()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Dapper
             {
                 internal static class SqlMapper
@@ -44,7 +45,8 @@ public sealed class Effsys001DapperTests
                         Dapper.SqlMapper.ExecuteAsync(connection, "update records");
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS001", "EFFSYS001");
     }
@@ -53,7 +55,8 @@ public sealed class Effsys001DapperTests
     [Test]
     public async Task Effsys001_allows_dapper_in_adapters_and_unrelated_extension_methods()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Dapper
             {
                 internal static class SqlMapper
@@ -87,7 +90,8 @@ public sealed class Effsys001DapperTests
                         connection.ExecuteAsync("update records");
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics);
     }

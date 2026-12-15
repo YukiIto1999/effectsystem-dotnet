@@ -16,7 +16,8 @@ public sealed class Effsys003SwitchPatternTests
     [Test]
     public async Task Effsys003_prohibits_switch_pattern_dependency_interface_recovery_from_runtime_types()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Application;
 
             internal interface ICounterPort
@@ -70,7 +71,8 @@ public sealed class Effsys003SwitchPatternTests
                         _ => 0,
                     };
             }
-            """);
+            """
+        );
 
         await AssertCounts(diagnostics, ("EFFSYS003", 6));
     }
@@ -79,7 +81,8 @@ public sealed class Effsys003SwitchPatternTests
     [Test]
     public async Task Effsys003_prohibits_switch_statement_recursive_pattern_dependency_interface_recovery()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Application;
 
             internal interface ICounterPort
@@ -100,7 +103,8 @@ public sealed class Effsys003SwitchPatternTests
                     }
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS003");
     }

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
@@ -8,13 +9,13 @@ namespace EffectSystem.Analysis.Tests;
 /// <summary>EffectSystem.Analysis.props を Directory.Build.props から取り込む利用側 repository の一時 fixture</summary>
 internal sealed partial class ConsumerFixture : IDisposable
 {
-    /// <summary>fixture の build に共通の引数。node と compiler server を残さず、audit の通信を避ける</summary>
+    /// <summary>fixture の build に共通の引数。node を残さず、compile はこの走行の compiler server に任せ、audit の通信を避ける</summary>
     private static readonly string[] BuildArguments =
     [
         "-nologo",
         "-v:m",
         "-nodeReuse:false",
-        "-p:UseSharedCompilation=false",
+        $"-p:SharedCompilationId={CompilerServer.PipeName}",
         "-p:NuGetAudit=false",
     ];
 
@@ -94,6 +95,10 @@ internal sealed partial class ConsumerFixture : IDisposable
     internal ConsumerFixture(string? checkout = null)
     {
         Checkout = checkout ?? CurrentCheckout();
+        TypeModelingCheckout = checkout is null
+            ? CurrentTypeModelingCheckout()
+            : Path.GetFullPath(Path.Combine(checkout, "..", "typemodeling-dotnet"));
+        TypeModelingCheckoutVariable = checkout is null ? TypeModelingCheckout : null;
         Directory.CreateDirectory(Path.Combine(_root, "consumer"));
         File.WriteAllText(
             Path.Combine(_root, "Directory.Build.props"),
@@ -110,21 +115,24 @@ internal sealed partial class ConsumerFixture : IDisposable
     /// <summary>取り込む EffectSystem の checkout の root</summary>
     internal string Checkout { get; }
 
+    /// <summary>取り込んだ checkout が参照する TypeModeling の checkout の root</summary>
+    /// <remarks>この test が属する checkout なら、その build が解決した TypeModeling。写しなら、写しの隣の typemodeling-dotnet</remarks>
+    internal string TypeModelingCheckout { get; }
+
+    /// <summary>fixture の build に渡す環境変数 TypeModelingCheckout。null なら外し、写しの置き場の既定と宣言に任せる</summary>
+    private string? TypeModelingCheckoutVariable { get; }
+
     /// <summary>取り込んだ checkout の EffectSystem の analyzer project の絶対 path</summary>
     internal string AnalyzerProject =>
         Path.Combine(Checkout, "src", "EffectSystem.Analyzers", "EffectSystem.Analyzers.csproj");
 
-    /// <summary>取り込んだ checkout の隣にある TypeModeling の analyzer project の絶対 path</summary>
+    /// <summary>取り込んだ checkout が参照する TypeModeling の analyzer project の絶対 path</summary>
     internal string TypeModelingAnalyzerProject =>
-        Path.GetFullPath(
-            Path.Combine(
-                Checkout,
-                "..",
-                "typemodeling-dotnet",
-                "src",
-                "TypeModeling.Analyzers",
-                "TypeModeling.Analyzers.csproj"
-            )
+        Path.Combine(
+            TypeModelingCheckout,
+            "src",
+            "TypeModeling.Analyzers",
+            "TypeModeling.Analyzers.csproj"
         );
 
     /// <summary>利用側の project を書く</summary>
@@ -168,7 +176,12 @@ internal sealed partial class ConsumerFixture : IDisposable
     /// <param name="arguments">dotnet build に足す引数</param>
     /// <returns>終了 code と、build が報告した error</returns>
     internal Task<BuildResult> BuildAsync(params string[] arguments) =>
-        RunAsync(Path.Combine(_root, "consumer"), "Consumer.csproj", arguments);
+        RunAsync(
+            Path.Combine(_root, "consumer"),
+            "Consumer.csproj",
+            arguments,
+            TypeModelingCheckoutVariable
+        );
 
     /// <summary>一時 repository の削除</summary>
     public void Dispose() => Directory.Delete(_root, recursive: true);
@@ -178,6 +191,16 @@ internal sealed partial class ConsumerFixture : IDisposable
     /// <returns>checkout の root</returns>
     internal static string CurrentCheckout([CallerFilePath] string sourcePath = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourcePath)!, "..", ".."));
+
+    /// <summary>この test が属する checkout の build が TypeModelingCheckout から解決した TypeModeling の checkout の root</summary>
+    /// <returns>checkout の root</returns>
+    internal static string CurrentTypeModelingCheckout() =>
+        Path.GetFullPath(
+            typeof(ConsumerFixture)
+                .Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .Single(attribute => attribute.Key == "TypeModelingCheckout")
+                .Value!
+        );
 
     /// <summary>build が報告する error の行</summary>
     /// <returns>error の ID と message を取る正規表現</returns>
@@ -195,20 +218,18 @@ internal sealed partial class ConsumerFixture : IDisposable
             )
             .Replace(
                 "{TypeModelingProps}",
-                Path.GetFullPath(
-                    Path.Combine(
-                        Checkout,
-                        "..",
-                        "typemodeling-dotnet",
-                        "TypeModeling.Analysis.props"
-                    )
-                ),
+                Path.Combine(TypeModelingCheckout, "TypeModeling.Analysis.props"),
                 StringComparison.Ordinal
             )
             .Replace("{Analyzer}", AnalyzerProject, StringComparison.Ordinal);
 
     /// <summary>dotnet host の実行 path の解決</summary>
     /// <returns>dotnet host の path。見つからなければ PATH で引く名前</returns>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "ApiDesign",
+        "RS0030:Do not use banned APIs",
+        Justification = "子の dotnet を起動する host の慣習の変数で、設定の値ではない"
+    )]
     private static string DotnetExecutable()
     {
         var configured = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");

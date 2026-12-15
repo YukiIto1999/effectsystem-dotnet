@@ -53,10 +53,15 @@ public sealed class Effsys001KnownMutableReferenceTests
                     internal static object Property() => External.JsonFormats.Property;
                 }
             }
-            """);
+            """
+        );
 
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS001")).IsEqualTo(0);
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS012")).IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS001"))
+            .IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS012"))
+            .IsEqualTo(0);
     }
 
     /// <summary>既知の可変参照型を返す純粋核 member への EFFSYS001 発火</summary>
@@ -95,9 +100,14 @@ public sealed class Effsys001KnownMutableReferenceTests
                     internal static object Read() => Json;
                 }
             }
-            """);
+            """
+        );
 
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS001")).IsEqualTo(4);
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS012")).IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS001"))
+            .IsEqualTo(4);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS012"))
+            .IsEqualTo(0);
     }
 }

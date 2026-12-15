@@ -15,21 +15,18 @@ internal static class CapabilityPatternMaterialMatcher
     /// <returns>依存関係を提供する値を新しく宣言する場合は <c>true</c></returns>
     internal static bool ContainsDeclaredMaterial(
         IOperation operation,
-        InterfaceContractClassifier classifier)
+        InterfaceContractClassifier classifier
+    )
     {
-        if (DeclaredPatternLocal(operation) is { } local &&
-            IsCapabilityMaterialType(local.Type, classifier) &&
-            !IsSanctionedCapabilityMaterial(
-                local,
-                local.Type,
-                classifier))
+        if (
+            DeclaredPatternLocal(operation) is { } local
+            && IsCapabilityMaterialType(local.Type, classifier)
+            && !IsSanctionedCapabilityMaterial(local, local.Type, classifier)
+        )
         {
             return true;
         }
 
-        return operation.ChildOperations.Any(
-            child => ContainsDeclaredMaterial(
-                child,
-                classifier));
+        return operation.ChildOperations.Any(child => ContainsDeclaredMaterial(child, classifier));
     }
 }

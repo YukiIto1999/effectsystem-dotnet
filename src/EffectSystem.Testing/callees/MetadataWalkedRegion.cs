@@ -27,7 +27,8 @@ internal static class MetadataWalkedRegion
     /// <returns>origin として method body を観測する TypeDef</returns>
     internal static IEnumerable<TypeDefinitionHandle> Types(
         MetadataReader reader,
-        MetadataCalleeScan scan)
+        MetadataCalleeScan scan
+    )
     {
         foreach (var handle in reader.TypeDefinitions)
         {

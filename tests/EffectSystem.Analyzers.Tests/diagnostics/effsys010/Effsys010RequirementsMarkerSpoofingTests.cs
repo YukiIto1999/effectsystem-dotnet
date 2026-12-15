@@ -33,15 +33,16 @@ public sealed class Effsys010RequirementsMarkerSpoofingTests
                     }
                 }
             }
-            """);
+            """
+        );
 
         var diagnostics010 = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS010")
             .ToArray();
         await Assert.That(diagnostics010.Length).IsEqualTo(1);
-        await Assert.That(await DiagnosticSourceAsync(
-            diagnostics010[0],
-            CancellationToken.None)).IsEqualTo("spoofedMarker");
+        await Assert
+            .That(await DiagnosticSourceAsync(diagnostics010[0], CancellationToken.None))
+            .IsEqualTo("spoofedMarker");
     }
 
     /// <summary>consumer が参照する正規 marker 自体は能力として報告しないこと</summary>
@@ -61,17 +62,20 @@ public sealed class Effsys010RequirementsMarkerSpoofingTests
                 {
                 }
             }
-            """);
+            """
+        );
 
-        await Assert.That(diagnostics.Count(
-            diagnostic => diagnostic.Id == "EFFSYS010")).IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS010"))
+            .IsEqualTo(0);
     }
 
     /// <summary>EffectSystem 本体を解析するときだけの本体 source marker の受理</summary>
     [Test]
     public async Task Effsys010_accepts_definition_source_requirements_marker()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Domain;
@@ -82,9 +86,11 @@ public sealed class Effsys010RequirementsMarkerSpoofingTests
                 {
                 }
             }
-            """);
+            """
+        );
 
-        await Assert.That(diagnostics.Count(
-            diagnostic => diagnostic.Id == "EFFSYS010")).IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS010"))
+            .IsEqualTo(0);
     }
 }

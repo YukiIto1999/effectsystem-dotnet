@@ -18,6 +18,7 @@ public static class ReflectionTerminationConformance
 
         var source = PureCoreSourceCompilation.Create(scan);
         return PureCoreSourceViolation.StableDisplays(
-            ReflectionTerminationScanner.Scan(source, scan));
+            ReflectionTerminationScanner.Scan(source, scan)
+        );
     }
 }

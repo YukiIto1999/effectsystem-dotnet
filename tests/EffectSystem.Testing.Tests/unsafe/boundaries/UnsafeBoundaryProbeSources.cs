@@ -4,8 +4,7 @@ namespace EffectSystem.Testing.Tests.Unsafe.Boundaries;
 internal static class UnsafeTerminationProbeSources
 {
     /// <summary>escaped nameof 経由の native method group source</summary>
-    internal const string EscapedNameOf =
-        """
+    internal const string EscapedNameOf = """
         using System;
         using System.Runtime.InteropServices;
 
@@ -43,8 +42,7 @@ internal static class UnsafeTerminationProbeSources
         """;
 
     /// <summary>Infrastructure unsafe primitive の非発火 source</summary>
-    internal const string InfrastructureUnsafePrimitives =
-        """
+    internal const string InfrastructureUnsafePrimitives = """
         using System;
         using System.Runtime.CompilerServices;
         using System.Runtime.InteropServices;

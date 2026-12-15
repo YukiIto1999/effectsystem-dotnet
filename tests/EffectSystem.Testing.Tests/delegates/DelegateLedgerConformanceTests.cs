@@ -28,7 +28,8 @@ public sealed class DelegateLedgerConformanceTests
                 "Parameter::Probe.Application.Seam::.ctor`0(4)::Nested",
                 "Parameter::Probe.Application.Seam::.ctor`0(4)::Undeclared",
                 "Property::Probe.Application.SignatureSeams::Item",
-            ]);
+            ]
+        );
 
         await Assert.That(violations).IsEmpty();
     }
@@ -52,7 +53,8 @@ public sealed class DelegateLedgerConformanceTests
                 ["Property::Probe.Infrastructure.ExternalSeams::PredicateProperty"] =
                     "値返し property",
                 ["Property::System.Lazy`1::Value"] = "遅延値の実行境界",
-            });
+            }
+        );
 
         await Assert.That(violations).IsEmpty();
     }
@@ -93,15 +95,19 @@ public sealed class DelegateLedgerConformanceTests
     [Test]
     public async Task Additional_pure_namespaces_include_flat_namespace_declarations()
     {
-        using var outside = new DelegateLedgerProbe(DelegateLedgerProbeSources.AdditionalPureNamespace);
+        using var outside = new DelegateLedgerProbe(
+            DelegateLedgerProbeSources.AdditionalPureNamespace
+        );
         using var included = new DelegateLedgerProbe(
             DelegateLedgerProbeSources.AdditionalPureNamespace,
-            ["Probe.Flat"]);
+            ["Probe.Flat"]
+        );
 
         var outsideViolations = DelegateLedgerConformance.DeclarationViolations(outside.Scan, []);
         var includedViolations = DelegateLedgerConformance.DeclarationViolations(
             included.Scan,
-            ["Property::Probe.Flat.FlatSeam::Predicate"]);
+            ["Property::Probe.Flat.FlatSeam::Predicate"]
+        );
 
         await Assert.That(outsideViolations).IsEmpty();
         await Assert.That(includedViolations).IsEmpty();
@@ -111,20 +117,21 @@ public sealed class DelegateLedgerConformanceTests
     [Test]
     public async Task Use_site_violations_apply_constructed_generic_type_substitutions()
     {
-        using var probe = new DelegateLedgerProbe(DelegateLedgerProbeSources.ConstructedGenericUseSites);
+        using var probe = new DelegateLedgerProbe(
+            DelegateLedgerProbeSources.ConstructedGenericUseSites
+        );
 
         var violations = DelegateLedgerConformance.UseSiteViolations(
             probe.Scan,
             new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["Field::Probe.Infrastructure.GenericSeams`1::Field"] = "constructed field",
-                ["Method::Probe.Infrastructure.GenericFactory::Make`1(0)"] =
-                    "constructed factory",
-                ["Property::Probe.Infrastructure.GenericSeams`1::Item"] =
-                    "constructed indexer",
+                ["Method::Probe.Infrastructure.GenericFactory::Make`1(0)"] = "constructed factory",
+                ["Property::Probe.Infrastructure.GenericSeams`1::Item"] = "constructed indexer",
                 ["Property::Probe.Infrastructure.GenericSeams`1::Property"] =
                     "constructed property",
-            });
+            }
+        );
 
         await Assert.That(violations).IsEmpty();
     }
@@ -141,7 +148,8 @@ public sealed class DelegateLedgerConformanceTests
             {
                 ["Field::Probe.Infrastructure.EscapedNameOfSeam::PredicateField"] =
                     "escaped nameof callee",
-            });
+            }
+        );
 
         await Assert.That(violations).IsEmpty();
     }
@@ -150,7 +158,9 @@ public sealed class DelegateLedgerConformanceTests
     [Test]
     public async Task Use_site_violations_exclude_only_top_level_Task_and_ValueTask_arities()
     {
-        using var probe = new DelegateLedgerProbe(DelegateLedgerProbeSources.TaskNameImpostorUseSites);
+        using var probe = new DelegateLedgerProbe(
+            DelegateLedgerProbeSources.TaskNameImpostorUseSites
+        );
 
         var violations = DelegateLedgerConformance.UseSiteViolations(
             probe.Scan,
@@ -160,9 +170,9 @@ public sealed class DelegateLedgerConformanceTests
                     "framework 型と arity が異なる値",
                 ["Method::Probe.Infrastructure.TaskNameImpostorSeams::FakeNestedTask`0(0)"] =
                     "framework 型と包含型が異なる値",
-            });
+            }
+        );
 
         await Assert.That(violations).IsEmpty();
     }
-
 }

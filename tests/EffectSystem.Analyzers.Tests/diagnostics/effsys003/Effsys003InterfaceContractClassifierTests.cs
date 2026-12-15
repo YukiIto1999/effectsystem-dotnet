@@ -12,7 +12,8 @@ public sealed class Effsys003InterfaceContractClassifierTests
     [Test]
     public async Task Effsys003_reports_only_capability_contract_recovery()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain;
 
             internal interface IScorePolicy
@@ -36,7 +37,8 @@ public sealed class Effsys003InterfaceContractClassifierTests
                     _ = (System.Collections.Generic.IEnumerable<IPort[]>)source;
                 }
             }
-            """);
+            """
+        );
 
         var diagnostics003 = diagnostics
             .Where(diagnostic => diagnostic.Id == "EFFSYS003")
@@ -44,14 +46,14 @@ public sealed class Effsys003InterfaceContractClassifierTests
         var sources = new List<string>();
         foreach (var diagnostic in diagnostics003)
         {
-            sources.Add(await DiagnosticSourceAsync(
-                diagnostic,
-                CancellationToken.None));
+            sources.Add(await DiagnosticSourceAsync(diagnostic, CancellationToken.None));
         }
 
         sources.Sort(StringComparer.Ordinal);
-        await Assert.That(string.Join(",", sources)).IsEqualTo(
-            "(IPort)source," +
-            "(System.Collections.Generic.IEnumerable<IPort[]>)source");
+        await Assert
+            .That(string.Join(",", sources))
+            .IsEqualTo(
+                "(IPort)source," + "(System.Collections.Generic.IEnumerable<IPort[]>)source"
+            );
     }
 }

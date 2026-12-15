@@ -16,7 +16,8 @@ public sealed class Effsys001StaticEventTests
     [Test]
     public async Task Effsys001_detects_static_event_subscription_as_mutable_global()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Application;
 
             internal static class GlobalEventSubscription
@@ -31,7 +32,8 @@ public sealed class Effsys001StaticEventTests
                     System.EventHandler<System.Threading.Tasks.UnobservedTaskExceptionEventArgs> handler) =>
                     System.Threading.Tasks.TaskScheduler.UnobservedTaskException += handler;
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics, "EFFSYS001", "EFFSYS001", "EFFSYS001");
     }
@@ -40,7 +42,8 @@ public sealed class Effsys001StaticEventTests
     [Test]
     public async Task Effsys001_does_not_detect_instance_event_subscription()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain;
 
             internal sealed class LocalPublisher
@@ -56,10 +59,60 @@ public sealed class Effsys001StaticEventTests
                     publisher.Changed -= handler;
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics);
     }
+
+    /// <summary>Effect 定義 namespace で static event を購読する probe</summary>
+    private const string EffectDefinitionSubscriptionSource = """
+        using System;
+
+        namespace EffectSystem.Domain;
+
+        internal static class Subscriptions
+        {
+            internal static void Subscribe(ConsoleCancelEventHandler handler) =>
+                Console.CancelKeyPress += handler;
+        }
+        """;
+
+    /// <summary>Infrastructure と Composition の namespace で static event を購読する probe</summary>
+    private const string AdapterSubscriptionSource = """
+        using System;
+
+        namespace Probe.Infrastructure.Domain
+        {
+            internal static class Adapter
+            {
+                internal static void Subscribe(ConsoleCancelEventHandler handler) =>
+                    Console.CancelKeyPress += handler;
+            }
+        }
+
+        namespace Probe.Composition.Application
+        {
+            internal static class Wiring
+            {
+                internal static void Subscribe(ConsoleCancelEventHandler handler) =>
+                    Console.CancelKeyPress += handler;
+            }
+        }
+        """;
+
+    /// <summary>利用側の純粋核で static event を購読する probe</summary>
+    private const string PureConsumerSubscriptionSource = """
+        using System;
+
+        namespace Probe.Application;
+
+        internal static class Subscriptions
+        {
+            internal static void Subscribe(ConsoleCancelEventHandler handler) =>
+                Console.CancelKeyPress += handler;
+        }
+        """;
 
     /// <summary>静的 event 購読に適用される原始効果 layer 境界</summary>
     [Test]
@@ -68,58 +121,29 @@ public sealed class Effsys001StaticEventTests
         // static event 購読は primitive-effect(可変グローバル変異)ゆえ IsMutableStaticProperty と同一 scope
         // = IsPureCore のみで判定する。delegate material 規則(EFFSYS010/011/013)の Effect 定義 namespace・
         // test project 除外は適用しない。非発火は Infrastructure/Composition segment を含む純粋核外だけ。
-        const string effectDefinitionSource = """
-            using System;
-
-            namespace EffectSystem.Domain;
-
-            internal static class Subscriptions
-            {
-                internal static void Subscribe(ConsoleCancelEventHandler handler) =>
-                    Console.CancelKeyPress += handler;
-            }
-            """;
-        const string adapterSource = """
-            using System;
-
-            namespace Probe.Infrastructure.Domain
-            {
-                internal static class Adapter
-                {
-                    internal static void Subscribe(ConsoleCancelEventHandler handler) =>
-                        Console.CancelKeyPress += handler;
-                }
-            }
-
-            namespace Probe.Composition.Application
-            {
-                internal static class Wiring
-                {
-                    internal static void Subscribe(ConsoleCancelEventHandler handler) =>
-                        Console.CancelKeyPress += handler;
-                }
-            }
-            """;
-        const string pureConsumerSource = """
-            using System;
-
-            namespace Probe.Application;
-
-            internal static class Subscriptions
-            {
-                internal static void Subscribe(ConsoleCancelEventHandler handler) =>
-                    Console.CancelKeyPress += handler;
-            }
-            """;
-
-        var effectDefinitionDiagnostics = await RunAnalyzerWithEffectSystemReference("EffectSystem", effectDefinitionSource);
-        var adapterDiagnostics = await RunAnalyzerWithEffectSystemReference("Probe.Consumer", adapterSource);
-        var pureConsumerDiagnostics = await RunAnalyzerWithEffectSystemReference("Probe.Consumer", pureConsumerSource);
+        var effectDefinitionDiagnostics = await RunAnalyzerWithEffectSystemReference(
+            "EffectSystem",
+            EffectDefinitionSubscriptionSource
+        );
+        var adapterDiagnostics = await RunAnalyzerWithEffectSystemReference(
+            "Probe.Consumer",
+            AdapterSubscriptionSource
+        );
+        var pureConsumerDiagnostics = await RunAnalyzerWithEffectSystemReference(
+            "Probe.Consumer",
+            PureConsumerSubscriptionSource
+        );
 
         // Effect 定義 namespace は .Domain=純粋核ゆえ primitive-effect 規則は発火する(IsMutableStaticProperty と同一)。
-        await Assert.That(effectDefinitionDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS001")).IsEqualTo(1);
+        await Assert
+            .That(effectDefinitionDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS001"))
+            .IsEqualTo(1);
         // Infrastructure/Composition segment を含む namespace は純粋核でない=非発火。
-        await Assert.That(adapterDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS001")).IsEqualTo(0);
-        await Assert.That(pureConsumerDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS001")).IsEqualTo(1);
+        await Assert
+            .That(adapterDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS001"))
+            .IsEqualTo(0);
+        await Assert
+            .That(pureConsumerDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS001"))
+            .IsEqualTo(1);
     }
 }

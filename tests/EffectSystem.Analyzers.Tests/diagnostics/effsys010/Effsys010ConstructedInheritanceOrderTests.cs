@@ -12,7 +12,8 @@ public sealed class Effsys010ConstructedInheritanceOrderTests
     [Test]
     public async Task Effsys010_checks_each_constructed_base_independently()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe.Domain;
 
             internal interface IPort
@@ -41,19 +42,18 @@ public sealed class Effsys010ConstructedInheritanceOrderTests
                 {
                 }
             }
-            """);
+            """
+        );
 
         var sources = new List<string>();
-        foreach (var diagnostic in diagnostics.Where(
-            candidate => candidate.Id == "EFFSYS010"))
+        foreach (var diagnostic in diagnostics.Where(candidate => candidate.Id == "EFFSYS010"))
         {
-            sources.Add(await DiagnosticSourceAsync(
-                diagnostic,
-                CancellationToken.None));
+            sources.Add(await DiagnosticSourceAsync(diagnostic, CancellationToken.None));
         }
 
         sources.Sort(StringComparer.Ordinal);
-        await Assert.That(string.Join(",", sources)).IsEqualTo(
-            "capabilityThenSafe,safeThenCapability");
+        await Assert
+            .That(string.Join(",", sources))
+            .IsEqualTo("capabilityThenSafe,safeThenCapability");
     }
 }

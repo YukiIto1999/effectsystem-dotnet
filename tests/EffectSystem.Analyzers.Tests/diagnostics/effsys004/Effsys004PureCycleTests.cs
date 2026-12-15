@@ -16,7 +16,8 @@ public sealed class Effsys004PureCycleTests
     [Test]
     public async Task Effsys004_allows_pure_helper_chains_and_recursive_pure_cycles()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -37,7 +38,8 @@ public sealed class Effsys004PureCycleTests
 
                 private static int RecursiveB() => RecursiveA();
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics);
     }

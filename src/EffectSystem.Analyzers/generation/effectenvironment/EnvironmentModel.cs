@@ -13,4 +13,5 @@ internal sealed record EnvironmentModel(
     IReadOnlyList<TypeDeclarationModel> Containers,
     TypeDeclarationModel Environment,
     IReadOnlyList<EnvironmentProperty> Properties,
-    string HintName);
+    string HintName
+);

@@ -83,5 +83,62 @@ public sealed class EffectFailureHandlingContract
             .IsTrue();
     }
 
+    /// <summary>失敗しない handler による Never への失敗型の変更</summary>
+    [Test]
+    public async Task Recover_with_a_never_failing_handler_changes_the_failure_type_to_never()
+    {
+        Effect<NoRequirements, Never, int> recovered = new EffectContext<NoRequirements, string>()
+            .Fail<int>("abc")
+            .Recover(failure => new EffectContext<NoRequirements, Never>().Succeed(failure.Length));
+
+        var exit = await Run(recovered);
+
+        await Assert.That(exit is EffectExit<Never, int>.Succeeded { Value: 3 }).IsTrue();
+    }
+
+    /// <summary>handler の失敗型への想定内の失敗の置き換え</summary>
+    [Test]
+    public async Task Recover_returns_the_failure_of_the_handler_in_its_failure_type()
+    {
+        var exit = await Run(
+            new EffectContext<NoRequirements, string>()
+                .Fail<int>("abc")
+                .Recover(failure =>
+                    new EffectContext<NoRequirements, int>().Fail<int>(failure.Length)
+                )
+        );
+
+        await Assert.That(exit is EffectExit<int, int>.Failed { Failure: 3 }).IsTrue();
+    }
+
+    /// <summary>失敗型を変える Recover での成功値と欠陥参照の保持</summary>
+    [Test]
+    public async Task Recover_keeps_a_success_and_the_same_defect_when_the_failure_type_changes()
+    {
+        var handlerCalls = 0;
+        Effect<NoRequirements, Never, int> Handler(string failure)
+        {
+            handlerCalls++;
+            return new EffectContext<NoRequirements, Never>().Succeed(failure.Length);
+        }
+
+        var defect = new InvalidOperationException("bug");
+        var succeeded = await Run(
+            new EffectContext<NoRequirements, string>().Succeed(7).Recover(Handler)
+        );
+        var defected = await Run(
+            new EffectContext<NoRequirements, string>().Defect<int>(defect).Recover(Handler)
+        );
+
+        await Assert.That(succeeded is EffectExit<Never, int>.Succeeded { Value: 7 }).IsTrue();
+        await Assert
+            .That(
+                defected is EffectExit<Never, int>.Defected { Exception: var thrown }
+                    && ReferenceEquals(thrown, defect)
+            )
+            .IsTrue();
+        await Assert.That(handlerCalls).IsEqualTo(0);
+    }
+
     private sealed class RequirementsOne : IEffectRequirements;
 }

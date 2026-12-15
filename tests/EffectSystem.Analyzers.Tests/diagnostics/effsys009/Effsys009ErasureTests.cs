@@ -16,7 +16,8 @@ public sealed class Effsys009ErasureTests
     [Test]
     public async Task Effsys009_detects_explicit_and_implicit_effect_erasure_and_recovery_in_pure_layers()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -47,7 +48,8 @@ public sealed class Effsys009ErasureTests
                     System.ValueType hidden) =>
                     (Effect<NoRequirements, string, int>)hidden;
             }
-            """);
+            """
+        );
 
         await AssertIds(
             diagnostics,
@@ -58,14 +60,18 @@ public sealed class Effsys009ErasureTests
             "EFFSYS009",
             "EFFSYS009",
             "EFFSYS009",
-            "EFFSYS009");
+            "EFFSYS009"
+        );
 
-        foreach (var descriptor in diagnostics
-            .Where(candidate => candidate.Id == "EFFSYS009")
-            .Select(diagnostic => diagnostic.Descriptor))
+        foreach (
+            var descriptor in diagnostics
+                .Where(candidate => candidate.Id == "EFFSYS009")
+                .Select(diagnostic => diagnostic.Descriptor)
+        )
         {
             await Assert.That(descriptor.Category).IsEqualTo("Effect.EarlyWarning");
-            await Assert.That(descriptor.Title.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            await Assert
+                .That(descriptor.Title.ToString(System.Globalization.CultureInfo.InvariantCulture))
                 .Contains("早期警告");
         }
     }
@@ -74,7 +80,8 @@ public sealed class Effsys009ErasureTests
     [Test]
     public async Task Effsys009_allows_type_safe_effect_usage_and_adapter_layer_casts()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application
@@ -107,7 +114,8 @@ public sealed class Effsys009ErasureTests
                         (object)effect;
                 }
             }
-            """);
+            """
+        );
 
         await AssertIds(diagnostics);
     }

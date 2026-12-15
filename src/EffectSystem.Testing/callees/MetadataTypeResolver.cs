@@ -12,15 +12,24 @@ internal static class MetadataTypeResolver
     internal static MetadataDeclaringType? Resolve(MetadataReader reader, EntityHandle handle) =>
         handle.Kind switch
         {
-            HandleKind.MethodDefinition =>
-                FromTypeDefinition(reader, reader.GetMethodDefinition((MethodDefinitionHandle)handle).GetDeclaringType()),
-            HandleKind.FieldDefinition =>
-                FromTypeDefinition(reader, reader.GetFieldDefinition((FieldDefinitionHandle)handle).GetDeclaringType()),
-            HandleKind.MemberReference =>
-                ResolveMemberReferenceParent(reader, reader.GetMemberReference((MemberReferenceHandle)handle).Parent),
-            HandleKind.MethodSpecification =>
-                Resolve(reader, reader.GetMethodSpecification((MethodSpecificationHandle)handle).Method),
-            HandleKind.TypeDefinition or HandleKind.TypeReference or HandleKind.TypeSpecification => null,
+            HandleKind.MethodDefinition => FromTypeDefinition(
+                reader,
+                reader.GetMethodDefinition((MethodDefinitionHandle)handle).GetDeclaringType()
+            ),
+            HandleKind.FieldDefinition => FromTypeDefinition(
+                reader,
+                reader.GetFieldDefinition((FieldDefinitionHandle)handle).GetDeclaringType()
+            ),
+            HandleKind.MemberReference => ResolveMemberReferenceParent(
+                reader,
+                reader.GetMemberReference((MemberReferenceHandle)handle).Parent
+            ),
+            HandleKind.MethodSpecification => Resolve(
+                reader,
+                reader.GetMethodSpecification((MethodSpecificationHandle)handle).Method
+            ),
+            HandleKind.TypeDefinition or HandleKind.TypeReference or HandleKind.TypeSpecification =>
+                null,
             _ => Unresolved,
         };
 
@@ -31,14 +40,19 @@ internal static class MetadataTypeResolver
     internal static string MemberName(MetadataReader reader, EntityHandle handle) =>
         handle.Kind switch
         {
-            HandleKind.MethodDefinition =>
-                reader.GetString(reader.GetMethodDefinition((MethodDefinitionHandle)handle).Name),
-            HandleKind.FieldDefinition =>
-                reader.GetString(reader.GetFieldDefinition((FieldDefinitionHandle)handle).Name),
-            HandleKind.MemberReference =>
-                reader.GetString(reader.GetMemberReference((MemberReferenceHandle)handle).Name),
-            HandleKind.MethodSpecification =>
-                MemberName(reader, reader.GetMethodSpecification((MethodSpecificationHandle)handle).Method),
+            HandleKind.MethodDefinition => reader.GetString(
+                reader.GetMethodDefinition((MethodDefinitionHandle)handle).Name
+            ),
+            HandleKind.FieldDefinition => reader.GetString(
+                reader.GetFieldDefinition((FieldDefinitionHandle)handle).Name
+            ),
+            HandleKind.MemberReference => reader.GetString(
+                reader.GetMemberReference((MemberReferenceHandle)handle).Name
+            ),
+            HandleKind.MethodSpecification => MemberName(
+                reader,
+                reader.GetMethodSpecification((MethodSpecificationHandle)handle).Method
+            ),
             _ => throw new BadImageFormatException("member 名を持たない metadata token"),
         };
 
@@ -48,7 +62,8 @@ internal static class MetadataTypeResolver
     /// <returns>assembly、namespace、nested 名を含む宣言型</returns>
     internal static MetadataDeclaringType FromTypeDefinition(
         MetadataReader reader,
-        TypeDefinitionHandle handle)
+        TypeDefinitionHandle handle
+    )
     {
         var names = new List<string>();
         var visited = new HashSet<TypeDefinitionHandle>();
@@ -89,7 +104,8 @@ internal static class MetadataTypeResolver
     /// <returns>resolution scope、namespace、nested 名を含む宣言型</returns>
     internal static MetadataDeclaringType FromTypeReference(
         MetadataReader reader,
-        TypeReferenceHandle handle)
+        TypeReferenceHandle handle
+    )
     {
         var names = new List<string>();
         var visited = new HashSet<TypeReferenceHandle>();
@@ -113,11 +129,10 @@ internal static class MetadataTypeResolver
             if (scope.Kind == HandleKind.AssemblyReference)
             {
                 assembly = reader.GetString(
-                    reader.GetAssemblyReference(
-                        (AssemblyReferenceHandle)scope).Name);
+                    reader.GetAssemblyReference((AssemblyReferenceHandle)scope).Name
+                );
             }
-            else if (scope.IsNil ||
-                scope.Kind == HandleKind.ModuleDefinition)
+            else if (scope.IsNil || scope.Kind == HandleKind.ModuleDefinition)
             {
                 assembly = SelfAssembly(reader);
             }
@@ -147,16 +162,19 @@ internal static class MetadataTypeResolver
     /// <returns>親 handle が指す宣言型</returns>
     private static MetadataDeclaringType? ResolveMemberReferenceParent(
         MetadataReader reader,
-        EntityHandle parent) =>
+        EntityHandle parent
+    ) =>
         parent.Kind switch
         {
             HandleKind.TypeReference => FromTypeReference(reader, (TypeReferenceHandle)parent),
             HandleKind.TypeDefinition => FromTypeDefinition(reader, (TypeDefinitionHandle)parent),
-            HandleKind.TypeSpecification => reader.GetTypeSpecification((TypeSpecificationHandle)parent)
+            HandleKind.TypeSpecification => reader
+                .GetTypeSpecification((TypeSpecificationHandle)parent)
                 .DecodeSignature(new MetadataNamedTypeSignatureProvider(), genericContext: null),
             HandleKind.MethodDefinition => FromTypeDefinition(
                 reader,
-                reader.GetMethodDefinition((MethodDefinitionHandle)parent).GetDeclaringType()),
+                reader.GetMethodDefinition((MethodDefinitionHandle)parent).GetDeclaringType()
+            ),
             _ => Unresolved,
         };
 

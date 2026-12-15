@@ -17,8 +17,8 @@ In plain C#, a method signature does not show which dependencies it reaches, whi
 
 ## Requirements and distribution
 
-The runtime and the Testing API target .NET 10; the analyzers target `netstandard2.0`. The current release is `v0.5.0`. The library is not published to a package registry: check out the release tag into the same workspace as the consuming repository and reference it with `ProjectReference`.
-Use TypeModeling `v0.4.0` in the adjacent `typemodeling-dotnet` checkout, or in another place named by `TypeModelingCheckout` (see [Placing TypeModeling under another name](#placing-typemodeling-under-another-name)).
+The runtime and the Testing API target .NET 10; the analyzers target `netstandard2.0`. The current release is `v0.6.0`. The library is not published to a package registry: check out the release tag into the same workspace as the consuming repository and reference it with `ProjectReference`.
+Use TypeModeling `v0.5.0` in the adjacent `typemodeling-dotnet` checkout, or in another place named by `TypeModelingCheckout` (see [Placing TypeModeling under another name](#placing-typemodeling-under-another-name)).
 
 ## Installation
 
@@ -208,6 +208,15 @@ Effect<NoRequirements, string, int> widened =
 
 `WidenFailure` changes neither the requirement type nor the execution timing. The `EffectContext` argument only lets C# infer the widened failure type.
 
+In the opposite direction, `Recover` returns an effect with the failure type of its handler. A handler that handles every failure returns an effect whose failure type is `Never`:
+
+```csharp
+var context = new EffectContext<NoRequirements, string>();
+Effect<NoRequirements, Never, int> recovered =
+    context.Fail<int>("missing").Recover(failure =>
+        new EffectContext<NoRequirements, Never>().Succeed(failure.Length));
+```
+
 ## Deadlines and cancellation
 
 Construct one `Deadline` at the request, message, or job boundary with `Deadline.FromBudget(timeProvider, budget)`, or supply an existing absolute instant through `new Deadline(at)`.
@@ -338,7 +347,30 @@ The verification entries, the one that decides acceptance, the separate mutation
 The architecture standard is at `/home/nixos/environment/architecture-standard`.
 Conformance is always judged against the current text of the standard.
 Application follows the four rules of application and the usage procedures in the standard's README.
-Decision records are kept in `docs/decisions/`, outside version control.
+
+### System properties (architecture-standard vocabulary)
+
+The values use the vocabulary of the standard's README.
+
+- 利用者: 不特定
+- 権限の差: なし
+- 成果物の流通: 主体の外へ配る
+- 到達範囲: 同じ計算機
+- 呼び出し元: 同じプロセスだけ
+- 永続データ: なし
+- 保持の義務: なし
+- 個人情報: なし
+- 法令や契約の要求: なし
+- 外の利用側: いる
+- 寿命: 継続する
+
+EffectSystem is a library without a process of its own; it runs inside the consumer's process and is distributed as release tags of this public repository.
+
+### Deviations from the defaults
+
+Each entry was written by an agent without the owner's confirmation and is a proposal.
+
+- Test method naming: the default limits the naming suppression to test entry methods. Instead, each test project suppresses CA1707 as a whole, and the names of non-entry test methods are checked in review. Reason: neither this repository nor its dependencies provide a suppressor that selects test entry methods. Revisit when the TypeModeling or EffectSystem analyzers provide one.
 
 ## License
 

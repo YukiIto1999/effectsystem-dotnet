@@ -16,14 +16,17 @@ internal sealed class DelegateLedgerProbe : IDisposable
     internal DelegateLedgerProbe(
         string source,
         IEnumerable<string>? additionalPureNamespaces = null,
-        string relativeSourcePath = "probe/DelegateSeam.cs")
+        string relativeSourcePath = "probe/DelegateSeam.cs"
+    )
     {
         repoRoot = Path.Combine(
             Path.GetTempPath(),
-            $"EffectSystem.Testing.DelegateLedgerProbe.{Guid.NewGuid():N}");
+            $"EffectSystem.Testing.DelegateLedgerProbe.{Guid.NewGuid():N}"
+        );
         var sourcePath = Path.Combine(repoRoot, relativeSourcePath);
-        var sourceRoot = Path.GetDirectoryName(sourcePath) ??
-            throw new InvalidOperationException("probe source directory が見つからない");
+        var sourceRoot =
+            Path.GetDirectoryName(sourcePath)
+            ?? throw new InvalidOperationException("probe source directory が見つからない");
         Directory.CreateDirectory(sourceRoot);
         File.WriteAllText(sourcePath, source);
 
@@ -32,7 +35,8 @@ internal sealed class DelegateLedgerProbe : IDisposable
             [sourceRoot],
             ["bin", "obj"],
             [typeof(Effect<,,>).Assembly.Location],
-            additionalPureNamespaces);
+            additionalPureNamespaces
+        );
     }
 
     /// <summary>probe に対応する source 走査指定</summary>

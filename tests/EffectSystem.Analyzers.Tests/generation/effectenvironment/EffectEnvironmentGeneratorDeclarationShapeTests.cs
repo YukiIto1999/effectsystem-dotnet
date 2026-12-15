@@ -17,7 +17,8 @@ public sealed class EffectEnvironmentGeneratorDeclarationShapeTests
     [Test]
     public async Task Record_struct_environment_generates_valid_partial_code()
     {
-        var result = RunGenerator("""
+        var result = RunGenerator(
+            """
             using EffectSystem.Domain;
 
             namespace Probe;
@@ -30,10 +31,13 @@ public sealed class EffectEnvironmentGeneratorDeclarationShapeTests
 
             [EffectEnvironment]
             internal readonly partial record struct Environment : IRequirePort;
-            """);
+            """
+        );
 
         await Assert.That(result.GeneratorDiagnostics).IsEmpty();
-        await Assert.That(GeneratedEnvironmentSource(result)).DoesNotContain("sealed partial record struct");
+        await Assert
+            .That(GeneratedEnvironmentSource(result))
+            .DoesNotContain("sealed partial record struct");
         await Assert.That(CompilationErrors(result.Compilation)).IsEmpty();
     }
 
@@ -41,7 +45,8 @@ public sealed class EffectEnvironmentGeneratorDeclarationShapeTests
     [Test]
     public async Task Requirement_base_list_can_be_declared_in_another_partial_part()
     {
-        var result = RunGenerator("""
+        var result = RunGenerator(
+            """
             using EffectSystem.Domain;
 
             namespace Probe;
@@ -56,7 +61,8 @@ public sealed class EffectEnvironmentGeneratorDeclarationShapeTests
             internal sealed partial record Environment;
 
             internal sealed partial record Environment : IRequirePort;
-            """);
+            """
+        );
 
         await Assert.That(result.GeneratorDiagnostics).IsEmpty();
         await Assert.That(GeneratedEnvironmentSource(result)).Contains("global::Probe.IPort port");
@@ -67,7 +73,8 @@ public sealed class EffectEnvironmentGeneratorDeclarationShapeTests
     [Test]
     public async Task All_partial_containing_types_generate_nested_environment()
     {
-        var result = RunGenerator("""
+        var result = RunGenerator(
+            """
             using EffectSystem.Domain;
 
             namespace Probe;
@@ -86,7 +93,8 @@ public sealed class EffectEnvironmentGeneratorDeclarationShapeTests
                     internal sealed partial record Environment : IRequirePort;
                 }
             }
-            """);
+            """
+        );
 
         await Assert.That(result.GeneratorDiagnostics).IsEmpty();
         await Assert.That(GeneratedEnvironmentSource(result)).Contains("partial class Middle");

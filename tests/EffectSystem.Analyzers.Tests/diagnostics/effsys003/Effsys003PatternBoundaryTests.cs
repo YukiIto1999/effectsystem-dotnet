@@ -12,76 +12,75 @@ namespace EffectSystem.Analyzers.Tests.Diagnostics.Effsys003;
 /// <summary>pattern 能力復元の対象型判別</summary>
 public sealed class Effsys003PatternBoundaryTests
 {
-    private const string SwitchStatementBoundaryProbeSource =
-        """
-            namespace Probe
+    private const string SwitchStatementBoundaryProbeSource = """
+        namespace Probe
+        {
+            internal interface ICounterPort
             {
-                internal interface ICounterPort
-                {
-                    int Next { get; }
-                }
-
-                internal sealed class Counter : ICounterPort
-                {
-                    public int Next => 1;
-                }
-
-                internal sealed class DataValue
-                {
-                    internal int Value => 1;
-                }
+                int Next { get; }
             }
 
-            namespace Probe.Application
+            internal sealed class Counter : ICounterPort
             {
-                internal static class AllowedPatterns
+                public int Next => 1;
+            }
+
+            internal sealed class DataValue
+            {
+                internal int Value => 1;
+            }
+        }
+
+        namespace Probe.Application
+        {
+            internal static class AllowedPatterns
+            {
+                internal static int FromData(object source)
                 {
-                    internal static int FromData(object source)
+                    switch (source)
                     {
-                        switch (source)
-                        {
-                            case DataValue { Value: var value }:
-                                return value;
-                            default:
-                                return 0;
-                        }
+                        case DataValue { Value: var value }:
+                            return value;
+                        default:
+                            return 0;
                     }
+                }
 
-                    internal static int FromImplementation(Counter source)
+                internal static int FromImplementation(Counter source)
+                {
+                    switch (source)
                     {
-                        switch (source)
-                        {
-                            case ICounterPort { Next: var value }:
-                                return value;
-                            default:
-                                return 0;
-                        }
+                        case ICounterPort { Next: var value }:
+                            return value;
+                        default:
+                            return 0;
                     }
+                }
 
-                    internal static int FromMaterialDeclaration(object source)
+                internal static int FromMaterialDeclaration(object source)
+                {
+                    switch (source)
                     {
-                        switch (source)
-                        {
-                            case ICounterPort capability:
-                                return capability.Next;
-                            default:
-                                return 0;
-                        }
+                        case ICounterPort capability:
+                            return capability.Next;
+                        default:
+                            return 0;
                     }
+                }
 
-                    internal static int FromLogicalMaterialDeclaration(object source)
+                internal static int FromLogicalMaterialDeclaration(object source)
+                {
+                    switch (source)
                     {
-                        switch (source)
-                        {
-                            case not null and ICounterPort capability:
-                                return capability.Next;
-                            default:
-                                return 0;
-                        }
+                        case not null and ICounterPort capability:
+                            return capability.Next;
+                        default:
+                            return 0;
                     }
                 }
             }
-            """;
+        }
+        """;
 
     /// <summary>switch pattern の source 型に基づく能力復元境界</summary>
     [Test]
@@ -96,7 +95,8 @@ public sealed class Effsys003PatternBoundaryTests
     [Test]
     public async Task Effsys003_allows_switch_patterns_for_data_and_statically_implemented_types()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             namespace Probe
             {
                 internal interface ICounterPort
@@ -148,8 +148,11 @@ public sealed class Effsys003PatternBoundaryTests
                         };
                 }
             }
-            """);
+            """
+        );
 
-        await Assert.That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS003")).IsEqualTo(0);
+        await Assert
+            .That(diagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS003"))
+            .IsEqualTo(0);
     }
 }

@@ -8,8 +8,7 @@ namespace EffectSystem.Analyzers.Tests.Diagnostics.Effsys010;
 /// <summary>参照を公開する delegate 方針 contract の分類診断</summary>
 public sealed class Effsys010ByRefDelegatePolicyTests
 {
-    private const string ProbeSource =
-        """
+    private const string ProbeSource = """
         namespace Probe.Domain;
 
         internal delegate ref int RefReturnDelegate(int value);
@@ -70,17 +69,17 @@ public sealed class Effsys010ByRefDelegatePolicyTests
         var diagnostics = await RunAnalyzer(ProbeSource);
 
         var sources = new List<string>();
-        foreach (var diagnostic in diagnostics.Where(
-            candidate => candidate.Id == "EFFSYS010"))
+        foreach (var diagnostic in diagnostics.Where(candidate => candidate.Id == "EFFSYS010"))
         {
-            sources.Add(await DiagnosticSourceAsync(
-                diagnostic,
-                CancellationToken.None));
+            sources.Add(await DiagnosticSourceAsync(diagnostic, CancellationToken.None));
         }
 
         sources.Sort(StringComparer.Ordinal);
-        await Assert.That(string.Join(",", sources)).IsEqualTo(
-            "inDelegate,outDelegate,refDelegate," +
-            "refReadonlyReturnDelegate,refReturnDelegate");
+        await Assert
+            .That(string.Join(",", sources))
+            .IsEqualTo(
+                "inDelegate,outDelegate,refDelegate,"
+                    + "refReadonlyReturnDelegate,refReturnDelegate"
+            );
     }
 }

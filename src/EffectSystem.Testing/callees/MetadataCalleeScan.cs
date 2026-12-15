@@ -13,15 +13,17 @@ public sealed record MetadataCalleeScan
     public MetadataCalleeScan(
         IEnumerable<string> artifactPaths,
         IEnumerable<string> scanSetAssemblies,
-        IEnumerable<string>? additionalWalkedNamespaces = null)
+        IEnumerable<string>? additionalWalkedNamespaces = null
+    )
     {
         ArgumentNullException.ThrowIfNull(artifactPaths);
         ArgumentNullException.ThrowIfNull(scanSetAssemblies);
 
         ArtifactPaths = new ReadOnlyCollection<string>(artifactPaths.ToArray());
         ScanSetAssemblies = scanSetAssemblies.ToFrozenSet(StringComparer.Ordinal);
-        AdditionalWalkedNamespaces = (additionalWalkedNamespaces ?? [])
-            .ToFrozenSet(StringComparer.Ordinal);
+        AdditionalWalkedNamespaces = (additionalWalkedNamespaces ?? []).ToFrozenSet(
+            StringComparer.Ordinal
+        );
     }
 
     /// <summary>検査する PE ファイルのパス</summary>

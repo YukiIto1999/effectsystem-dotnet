@@ -19,60 +19,49 @@ internal static class UnsafeExpressionScanner
         SyntaxTree tree,
         SemanticModel model,
         PureCoreSourceScan scan,
-        UnsafeTerminationSymbols symbols)
+        UnsafeTerminationSymbols symbols
+    )
     {
-        foreach (var expression in
-                 root.DescendantNodes().OfType<ExpressionSyntax>())
+        foreach (var expression in root.DescendantNodes().OfType<ExpressionSyntax>())
         {
-            if (!PureCoreSyntaxPolicy.Includes(model, expression, scan) ||
-                PureCoreExpressionReferences.IsWithinNameOf(
-                    expression,
-                    model))
+            if (
+                !PureCoreSyntaxPolicy.Includes(model, expression, scan)
+                || PureCoreExpressionReferences.IsWithinNameOf(expression, model)
+            )
             {
                 continue;
             }
 
             var operation = model.GetOperation(expression);
-            var expressionTypePrimitive =
-                UnsafeTypePrimitiveClassifier.Primitive(
-                    model.GetTypeInfo(expression).Type,
-                    symbols);
+            var expressionTypePrimitive = UnsafeTypePrimitiveClassifier.Primitive(
+                model.GetTypeInfo(expression).Type,
+                symbols
+            );
             if (expressionTypePrimitive is not null)
             {
                 yield return PureCoreSourceViolation.At(
                     scan,
                     tree,
                     expression,
-                    expressionTypePrimitive);
+                    expressionTypePrimitive
+                );
             }
 
-            var operationPrimitive =
-                UnsafeSyntaxPrimitiveClassifier.ExpressionPrimitive(
-                    operation,
-                    expression);
+            var operationPrimitive = UnsafeSyntaxPrimitiveClassifier.ExpressionPrimitive(
+                operation,
+                expression
+            );
             if (operationPrimitive is not null)
             {
-                yield return PureCoreSourceViolation.At(
-                    scan,
-                    tree,
-                    expression,
-                    operationPrimitive);
+                yield return PureCoreSourceViolation.At(scan, tree, expression, operationPrimitive);
             }
 
-            foreach (var method in
-                     UnsafeImplicitInvocationMethods.Resolve(operation))
+            foreach (var method in UnsafeImplicitInvocationMethods.Resolve(operation))
             {
-                var primitive =
-                    UnsafeMethodPrimitiveClassifier.Primitive(
-                        method,
-                        symbols);
+                var primitive = UnsafeMethodPrimitiveClassifier.Primitive(method, symbols);
                 if (primitive is not null)
                 {
-                    yield return PureCoreSourceViolation.At(
-                        scan,
-                        tree,
-                        expression,
-                        primitive);
+                    yield return PureCoreSourceViolation.At(scan, tree, expression, primitive);
                 }
             }
         }

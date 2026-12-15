@@ -16,7 +16,8 @@ public sealed class Effsys003ErasureInteractionTests
     [Test]
     public async Task Effsys003_ignores_unused_laundering_while_effsys009_prohibits_the_cast()
     {
-        var diagnostics = await RunAnalyzer("""
+        var diagnostics = await RunAnalyzer(
+            """
             using EffectSystem.Domain;
 
             namespace Probe.Application;
@@ -50,73 +51,77 @@ public sealed class Effsys003ErasureInteractionTests
                         return Clock.Now<TRequirements>();
                     });
             }
-            """);
+            """
+        );
 
         await AssertCounts(diagnostics, ("EFFSYS009", 2));
     }
+
+    /// <summary>型安全な合成と、dynamic で要求から Effect を取り出す合成を並べた probe</summary>
+    private const string TypeSafeAndDynamicSource = """
+        using EffectSystem.Domain;
+
+        namespace Probe.Application;
+
+        internal interface IClock
+        {
+            Effect<NoRequirements, string, int> Now();
+        }
+
+        internal interface IRequireClock : IEffectRequirements
+        {
+            IClock Clock { get; }
+        }
+
+        internal static class Clock
+        {
+            internal static Effect<TRequirements, string, int> Now<TRequirements>()
+                where TRequirements : IRequireClock => new Effect<TRequirements, string, int>(true);
+        }
+
+        internal static class Composition
+        {
+            internal static Effect<TRequirements, string, int> SameRequirements<TRequirements>()
+                where TRequirements : IRequireClock =>
+                Clock.Now<TRequirements>().Bind(_ => Clock.Now<TRequirements>());
+
+            internal static Effect<NoRequirements, string, int> LocallyProvided<TRequirements>(
+                TRequirements requirements)
+                where TRequirements : IRequireClock =>
+                Clock.Now<TRequirements>()
+                    .Provide(requirements)
+                    .Bind(_ => new EffectContext<NoRequirements, string>().Sync(() => 0));
+
+            internal static Effect<TRequirements, string, int> DeclaredConstraint<TRequirements>()
+                where TRequirements : IRequireClock =>
+                new EffectContext<TRequirements, string>().Access(requirements => requirements.Clock.Now());
+
+            internal static Effect<TRequirements, string, int> RedundantDeclaredCast<TRequirements>()
+                where TRequirements : IRequireClock =>
+                new EffectContext<TRequirements, string>().Access(requirements =>
+                    ((IRequireClock)requirements).Clock.Now());
+
+            internal static Effect<TRequirements, string, int> DeclaredDynamicMember<TRequirements>()
+                where TRequirements : IRequireClock =>
+                new EffectContext<TRequirements, string>().Access<int>(requirements =>
+                {
+                    dynamic hidden = requirements;
+                    return hidden.Clock.Now();
+                });
+
+            internal static Effect<TRequirements, string, int> ObjectMember<TRequirements>()
+                where TRequirements : IRequireClock =>
+                new EffectContext<TRequirements, string>().Access(requirements =>
+                    new EffectContext<NoRequirements, string>().Sync<int>(
+                        () => ((dynamic)requirements).ToString().Length));
+        }
+        """;
 
     /// <summary>dynamic 経由 Effect 復元に限定した EFFSYS009 発火</summary>
     [Test]
     public async Task Effsys003_allows_type_safe_paths_while_effsys009_rejects_dynamic_effect_recovery()
     {
-        var diagnostics = await RunAnalyzer("""
-            using EffectSystem.Domain;
-
-            namespace Probe.Application;
-
-            internal interface IClock
-            {
-                Effect<NoRequirements, string, int> Now();
-            }
-
-            internal interface IRequireClock : IEffectRequirements
-            {
-                IClock Clock { get; }
-            }
-
-            internal static class Clock
-            {
-                internal static Effect<TRequirements, string, int> Now<TRequirements>()
-                    where TRequirements : IRequireClock => new Effect<TRequirements, string, int>(true);
-            }
-
-            internal static class Composition
-            {
-                internal static Effect<TRequirements, string, int> SameRequirements<TRequirements>()
-                    where TRequirements : IRequireClock =>
-                    Clock.Now<TRequirements>().Bind(_ => Clock.Now<TRequirements>());
-
-                internal static Effect<NoRequirements, string, int> LocallyProvided<TRequirements>(
-                    TRequirements requirements)
-                    where TRequirements : IRequireClock =>
-                    Clock.Now<TRequirements>()
-                        .Provide(requirements)
-                        .Bind(_ => new EffectContext<NoRequirements, string>().Sync(() => 0));
-
-                internal static Effect<TRequirements, string, int> DeclaredConstraint<TRequirements>()
-                    where TRequirements : IRequireClock =>
-                    new EffectContext<TRequirements, string>().Access(requirements => requirements.Clock.Now());
-
-                internal static Effect<TRequirements, string, int> RedundantDeclaredCast<TRequirements>()
-                    where TRequirements : IRequireClock =>
-                    new EffectContext<TRequirements, string>().Access(requirements =>
-                        ((IRequireClock)requirements).Clock.Now());
-
-                internal static Effect<TRequirements, string, int> DeclaredDynamicMember<TRequirements>()
-                    where TRequirements : IRequireClock =>
-                    new EffectContext<TRequirements, string>().Access<int>(requirements =>
-                    {
-                        dynamic hidden = requirements;
-                        return hidden.Clock.Now();
-                    });
-
-                internal static Effect<TRequirements, string, int> ObjectMember<TRequirements>()
-                    where TRequirements : IRequireClock =>
-                    new EffectContext<TRequirements, string>().Access(requirements =>
-                        new EffectContext<NoRequirements, string>().Sync<int>(
-                            () => ((dynamic)requirements).ToString().Length));
-            }
-            """);
+        var diagnostics = await RunAnalyzer(TypeSafeAndDynamicSource);
 
         await AssertCounts(diagnostics, ("EFFSYS009", 1));
     }

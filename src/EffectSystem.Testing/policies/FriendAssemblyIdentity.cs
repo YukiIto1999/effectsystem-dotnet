@@ -9,22 +9,19 @@ internal static class FriendAssemblyIdentity
     internal static bool MatchesDeclaration(
         AssemblyName owner,
         string declaration,
-        AssemblyName candidate) =>
-        !DeclaresQualifier(declaration, "PublicKeyToken") &&
-        Matches(owner, new AssemblyName(declaration), candidate);
+        AssemblyName candidate
+    ) =>
+        !DeclaresQualifier(declaration, "PublicKeyToken")
+        && Matches(owner, new AssemblyName(declaration), candidate);
 
     /// <summary>friend 宣言が owner と候補 assembly の署名条件を満たすかの判定</summary>
-    internal static bool Matches(
-        AssemblyName owner,
-        AssemblyName friend,
-        AssemblyName candidate)
+    internal static bool Matches(AssemblyName owner, AssemblyName friend, AssemblyName candidate)
     {
-        if (!string.Equals(
-                friend.Name,
-                candidate.Name,
-                StringComparison.OrdinalIgnoreCase) ||
-            friend.Version is not null ||
-            friend.CultureName is not null)
+        if (
+            !string.Equals(friend.Name, candidate.Name, StringComparison.OrdinalIgnoreCase)
+            || friend.Version is not null
+            || friend.CultureName is not null
+        )
         {
             return false;
         }
@@ -32,25 +29,28 @@ internal static class FriendAssemblyIdentity
         var friendKey = friend.GetPublicKey();
         if (HasStrongName(owner))
         {
-            return friendKey is { Length: > 0 } &&
-                candidate.GetPublicKey() is { Length: > 0 } candidateKey &&
-                friendKey.AsSpan().SequenceEqual(candidateKey);
+            return friendKey is { Length: > 0 }
+                && candidate.GetPublicKey() is { Length: > 0 } candidateKey
+                && friendKey.AsSpan().SequenceEqual(candidateKey);
         }
 
-        return friendKey is not { Length: > 0 } &&
-            friend.GetPublicKeyToken() is not { Length: > 0 };
+        return friendKey is not { Length: > 0 }
+            && friend.GetPublicKeyToken() is not { Length: > 0 };
     }
 
     private static bool HasStrongName(AssemblyName identity) =>
-        identity.GetPublicKey() is { Length: > 0 } ||
-        identity.GetPublicKeyToken() is { Length: > 0 };
+        identity.GetPublicKey() is { Length: > 0 }
+        || identity.GetPublicKeyToken() is { Length: > 0 };
 
-    private static bool DeclaresQualifier(
-        string declaration,
-        string qualifier) =>
-        declaration.Split(',').Skip(1).Any(component =>
-            string.Equals(
-                component.Split('=', 2)[0].Trim(),
-                qualifier,
-                StringComparison.OrdinalIgnoreCase));
+    private static bool DeclaresQualifier(string declaration, string qualifier) =>
+        declaration
+            .Split(',')
+            .Skip(1)
+            .Any(component =>
+                string.Equals(
+                    component.Split('=', 2)[0].Trim(),
+                    qualifier,
+                    StringComparison.OrdinalIgnoreCase
+                )
+            );
 }

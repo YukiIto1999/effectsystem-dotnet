@@ -3,22 +3,19 @@ namespace EffectSystem.Testing.Tests.Policies;
 /// <summary>派生方針 interface の implementer assembly source</summary>
 internal static class PurePolicyDerivedInterfaceProbeSources
 {
-    internal const string Application =
-        """
+    internal const string Application = """
         namespace Probe.Application;
 
         internal interface IImpurePolicy : Probe.Domain.IBasePolicy;
         """;
 
-    internal const string Infrastructure =
-        """
+    internal const string Infrastructure = """
         namespace Probe.Infrastructure;
 
         internal interface IImpurePolicy : Probe.Domain.IBasePolicy;
         """;
 
-    internal const string DomainWithMetadataFriend =
-        """
+    internal const string DomainWithMetadataFriend = """
         using System.Runtime.CompilerServices;
 
         [assembly: InternalsVisibleTo("Probe.Policy.TransitiveMetadata")]
@@ -28,8 +25,7 @@ internal static class PurePolicyDerivedInterfaceProbeSources
         internal interface IDerivedPolicy : IBasePolicy;
         """;
 
-    internal const string ConstructedSurfaces =
-        """
+    internal const string ConstructedSurfaces = """
         namespace Probe.Application
         {
             internal interface IApplicationPort
@@ -93,8 +89,7 @@ internal static class PurePolicyDerivedInterfaceProbeSources
         }
         """;
 
-    internal const string ZeroArgumentCapabilityParameter =
-        """
+    internal const string ZeroArgumentCapabilityParameter = """
         namespace Probe.Domain
         {
             internal interface IPort

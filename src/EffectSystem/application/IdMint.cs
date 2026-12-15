@@ -28,6 +28,7 @@ public static class IdMint
     /// <returns>実行するまで識別子を生成しない <c>Effect</c></returns>
     public static Effect<TRequirements, TFailure, SequentialId> Mint<TRequirements, TFailure>()
         where TRequirements : IRequireIdMint =>
-        new EffectContext<TRequirements, TFailure>().Access(
-            requirements => new EffectContext<NoRequirements, TFailure>().Succeed(requirements.IdMint.Mint()));
+        new EffectContext<TRequirements, TFailure>().Access(requirements =>
+            new EffectContext<NoRequirements, TFailure>().Succeed(requirements.IdMint.Mint())
+        );
 }

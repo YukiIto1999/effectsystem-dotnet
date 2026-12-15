@@ -1,6 +1,6 @@
+using EffectSystem.Testing.Scanning;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using EffectSystem.Testing.Scanning;
 
 namespace EffectSystem.Testing.Reflection;
 
@@ -13,7 +13,8 @@ internal static class ReflectionTerminationScanner
     /// <returns>source 位置を保持する reflection 違反</returns>
     internal static IReadOnlyList<PureCoreSourceViolation> Scan(
         PureCoreSourceCompilation source,
-        PureCoreSourceScan scan)
+        PureCoreSourceScan scan
+    )
     {
         var symbols = ReflectionTerminationSymbols.Resolve(source.Compilation);
         var violations = new List<PureCoreSourceViolation>();
@@ -23,23 +24,22 @@ internal static class ReflectionTerminationScanner
             var model = source.Compilation.GetSemanticModel(tree);
             var root = tree.GetRoot();
 
-            foreach (var (expression, primitive) in
-                     DynamicBindingTerminationRule.Operations(root, model))
+            foreach (
+                var (expression, primitive) in DynamicBindingTerminationRule.Operations(root, model)
+            )
             {
                 if (PureCoreSyntaxPolicy.Includes(model, expression, scan))
                 {
-                    violations.Add(PureCoreSourceViolation.At(
-                        scan,
-                        tree,
-                        expression,
-                        primitive));
+                    violations.Add(PureCoreSourceViolation.At(scan, tree, expression, primitive));
                 }
             }
 
             foreach (var reference in PureCoreExpressionReferences.Enumerate(root, model))
             {
-                if (!PureCoreSyntaxPolicy.Includes(model, reference, scan) ||
-                    model.GetSymbolInfo(reference).Symbol is not IMethodSymbol method)
+                if (
+                    !PureCoreSyntaxPolicy.Includes(model, reference, scan)
+                    || model.GetSymbolInfo(reference).Symbol is not IMethodSymbol method
+                )
                 {
                     continue;
                 }
@@ -48,16 +48,13 @@ internal static class ReflectionTerminationScanner
                 var receiverType = ReflectionTerminationRule.ReceiverDeclaredType(
                     reference,
                     model,
-                    target);
+                    target
+                );
                 if (!ReflectionTerminationRule.IsInvocationApi(target, receiverType, symbols))
                     continue;
 
                 var primitive = $"{target.ContainingType.ToDisplayString()}.{target.Name}";
-                violations.Add(PureCoreSourceViolation.At(
-                    scan,
-                    tree,
-                    reference,
-                    primitive));
+                violations.Add(PureCoreSourceViolation.At(scan, tree, reference, primitive));
             }
         }
 

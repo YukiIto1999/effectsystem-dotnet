@@ -13,8 +13,8 @@ public static class PurePolicyConformance
         "純粋核が参照する走査外 policy と comparer seam を理由付き台帳と一致させること。";
 
     private const string AssemblyIdentityMessage =
-        "純粋方針台帳には実 assembly identity が必要なため、" +
-        "assemblyName を受け取る PureCoreSourceScan constructor を使うこと。";
+        "純粋方針台帳には実 assembly identity が必要なため、"
+        + "assemblyName を受け取る PureCoreSourceScan constructor を使うこと。";
 
     /// <summary>読み込んだソリューション内の値変換インターフェース、派生インターフェース、実装型、friend assembly の検査</summary>
     /// <remarks>
@@ -26,40 +26,45 @@ public static class PurePolicyConformance
     /// <returns>許可リストにないインターフェース、ソリューション外の friend assembly や実装、対象名前空間外の実装、空の理由、未使用のキー。重複を除いた序数順</returns>
     public static IReadOnlyList<string> ContractViolations(
         LoadedSolutionClosure closure,
-        IReadOnlyDictionary<string, string> allowedContractJustifications)
+        IReadOnlyDictionary<string, string> allowedContractJustifications
+    )
     {
         ArgumentNullException.ThrowIfNull(closure);
         ArgumentNullException.ThrowIfNull(allowedContractJustifications);
 
         var scan = PurePolicyContractScanner.Scan(closure);
-        var contractKeys = scan.Contracts
-            .Select(contract => contract.Key)
+        var contractKeys = scan
+            .Contracts.Select(contract => contract.Key)
             .ToHashSet(StringComparer.Ordinal);
-        var allowedKeys = allowedContractJustifications.Keys
-            .ToHashSet(StringComparer.Ordinal);
-        var violations = scan.Violations
-            .Concat(contractKeys
-                .Except(allowedKeys, StringComparer.Ordinal)
-                .Select(key =>
-                    $"純粋方針 contract を明示台帳と一致させること。台帳外: {key}"))
-            .Concat(allowedKeys
-                .Except(contractKeys, StringComparer.Ordinal)
-                .Where(scan.KnownTypeKeys.Contains)
-                .Select(key =>
-                    $"純粋方針 contract でない型を許可しないこと。過剰台帳: {key}"))
-            .Concat(allowedKeys
-                .Except(contractKeys, StringComparer.Ordinal)
-                .Where(key => !scan.KnownTypeKeys.Contains(key))
-                .Select(key =>
-                    $"純粋方針 contract を明示台帳と一致させること。未使用台帳: {key}"))
-            .Concat(allowedContractJustifications
-                .Where(entry => string.IsNullOrWhiteSpace(entry.Value))
-                .Select(entry =>
-                    $"純粋方針 contract 台帳に review 根拠を記すこと。根拠なし: {entry.Key}"));
-        return violations
-            .Distinct(StringComparer.Ordinal)
-            .Order(StringComparer.Ordinal)
-            .ToArray();
+        var allowedKeys = allowedContractJustifications.Keys.ToHashSet(StringComparer.Ordinal);
+        var violations = scan
+            .Violations.Concat(
+                contractKeys
+                    .Except(allowedKeys, StringComparer.Ordinal)
+                    .Select(key => $"純粋方針 contract を明示台帳と一致させること。台帳外: {key}")
+            )
+            .Concat(
+                allowedKeys
+                    .Except(contractKeys, StringComparer.Ordinal)
+                    .Where(scan.KnownTypeKeys.Contains)
+                    .Select(key => $"純粋方針 contract でない型を許可しないこと。過剰台帳: {key}")
+            )
+            .Concat(
+                allowedKeys
+                    .Except(contractKeys, StringComparer.Ordinal)
+                    .Where(key => !scan.KnownTypeKeys.Contains(key))
+                    .Select(key =>
+                        $"純粋方針 contract を明示台帳と一致させること。未使用台帳: {key}"
+                    )
+            )
+            .Concat(
+                allowedContractJustifications
+                    .Where(entry => string.IsNullOrWhiteSpace(entry.Value))
+                    .Select(entry =>
+                        $"純粋方針 contract 台帳に review 根拠を記すこと。根拠なし: {entry.Key}"
+                    )
+            );
+        return violations.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
     }
 
     /// <summary>ソースコード内で、比較や値変換を行う型を保持する宣言の、許可リストとの照合</summary>
@@ -69,7 +74,8 @@ public static class PurePolicyConformance
     /// <returns>許可リストにない宣言、衝突したキー、空の理由、未使用のキー。重複を除いた序数順</returns>
     public static IReadOnlyList<string> DeclarationViolations(
         PureCoreSourceScan scan,
-        IReadOnlyDictionary<string, string> allowedDeclarationJustifications)
+        IReadOnlyDictionary<string, string> allowedDeclarationJustifications
+    )
     {
         ArgumentNullException.ThrowIfNull(scan);
         ArgumentNullException.ThrowIfNull(allowedDeclarationJustifications);
@@ -80,7 +86,8 @@ public static class PurePolicyConformance
         return PurePolicySourceLedger.Violations(
             PurePolicyDeclarationScanner.Scan(source, scan),
             allowedDeclarationJustifications,
-            DeclarationMessage);
+            DeclarationMessage
+        );
     }
 
     /// <summary>検査対象ソースの外で宣言された比較や値変換の型を参照する箇所の、許可リストとの照合</summary>
@@ -90,7 +97,8 @@ public static class PurePolicyConformance
     /// <returns>許可リストにない参照、衝突したキー、空の理由、未使用のキー。重複を除いた序数順</returns>
     public static IReadOnlyList<string> UseSiteViolations(
         PureCoreSourceScan scan,
-        IReadOnlyDictionary<string, string> allowedUseSiteJustifications)
+        IReadOnlyDictionary<string, string> allowedUseSiteJustifications
+    )
     {
         ArgumentNullException.ThrowIfNull(scan);
         ArgumentNullException.ThrowIfNull(allowedUseSiteJustifications);
@@ -101,6 +109,7 @@ public static class PurePolicyConformance
         return PurePolicySourceLedger.Violations(
             PurePolicyUseSiteScanner.Scan(source, scan),
             allowedUseSiteJustifications,
-            UseSiteMessage);
+            UseSiteMessage
+        );
     }
 }

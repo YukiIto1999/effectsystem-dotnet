@@ -18,7 +18,8 @@ public sealed class Effsys005Tests
     [Test]
     public async Task Non_partial_environment_reports_effsys005_with_help_link()
     {
-        var result = RunGenerator("""
+        var result = RunGenerator(
+            """
             using EffectSystem.Domain;
 
             namespace Probe;
@@ -31,7 +32,8 @@ public sealed class Effsys005Tests
 
             [EffectEnvironment]
             internal sealed record Environment : IRequirePort;
-            """);
+            """
+        );
 
         await AssertDiagnostic(result.GeneratorDiagnostics, "EFFSYS005");
     }
@@ -40,7 +42,8 @@ public sealed class Effsys005Tests
     [Test]
     public async Task Outermost_non_partial_containing_type_reports_effsys005_before_generation()
     {
-        var result = RunGenerator("""
+        var result = RunGenerator(
+            """
             using EffectSystem.Domain;
 
             namespace Probe;
@@ -59,28 +62,31 @@ public sealed class Effsys005Tests
                     internal sealed partial record Environment : IRequirePort;
                 }
             }
-            """);
+            """
+        );
 
         var diagnostic = result.GeneratorDiagnostics.Single(item => item.Id == "EFFSYS005");
-        var source = await DiagnosticSourceAsync(
-            diagnostic,
-            CancellationToken.None);
-        await Assert.That(source)
-            .IsEqualTo("Outer");
-        await Assert.That(diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture))
+        var source = await DiagnosticSourceAsync(diagnostic, CancellationToken.None);
+        await Assert.That(source).IsEqualTo("Outer");
+        await Assert
+            .That(diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture))
             .IsEqualTo(
-                "[EffectEnvironment] を付ける型と、その型を含むすべての型は partial で宣言する。" +
-                "型 Outer は partial ではない。");
+                "[EffectEnvironment] を付ける型と、その型を含むすべての型は partial で宣言する。"
+                    + "型 Outer は partial ではない。"
+            );
         await Assert.That(diagnostic.Descriptor.HelpLinkUri).IsNotNull().And.IsNotEmpty();
         await Assert.That(result.GeneratedSources).IsEmpty();
-        await Assert.That(CompilationErrors(result.Compilation).Any(item => item.Id == "CS0260")).IsFalse();
+        await Assert
+            .That(CompilationErrors(result.Compilation).Any(item => item.Id == "CS0260"))
+            .IsFalse();
     }
 
     /// <summary>containing type の non-partial 宣言部を指す生成前 EFFSYS005</summary>
     [Test]
     public async Task Non_partial_part_of_containing_type_reports_effsys005_before_generation()
     {
-        var result = RunGenerator("""
+        var result = RunGenerator(
+            """
             using EffectSystem.Domain;
 
             namespace Probe;
@@ -100,23 +106,18 @@ public sealed class Effsys005Tests
                 [EffectEnvironment]
                 internal sealed partial record Environment : IRequirePort;
             }
-            """);
+            """
+        );
 
         var diagnostic = result.GeneratorDiagnostics.Single(item => item.Id == "EFFSYS005");
-        var source = await DiagnosticSourceAsync(
-            diagnostic,
-            CancellationToken.None);
-        await Assert.That(source)
-            .IsEqualTo("Outer");
-        var sourceTree = diagnostic.Location.SourceTree ??
-            throw new InvalidOperationException(
-                "診断位置に source tree がない。");
-        var root = await sourceTree
-            .GetRootAsync(CancellationToken.None);
-        var diagnosedDeclaration = root
-            .FindToken(diagnostic.Location.SourceSpan.Start)
-            .Parent!
-            .AncestorsAndSelf()
+        var source = await DiagnosticSourceAsync(diagnostic, CancellationToken.None);
+        await Assert.That(source).IsEqualTo("Outer");
+        var sourceTree =
+            diagnostic.Location.SourceTree
+            ?? throw new InvalidOperationException("診断位置に source tree がない。");
+        var root = await sourceTree.GetRootAsync(CancellationToken.None);
+        var diagnosedDeclaration = root.FindToken(diagnostic.Location.SourceSpan.Start)
+            .Parent!.AncestorsAndSelf()
             .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax>()
             .First();
         await Assert.That(diagnosedDeclaration.Modifiers.Any(SyntaxKind.PartialKeyword)).IsFalse();

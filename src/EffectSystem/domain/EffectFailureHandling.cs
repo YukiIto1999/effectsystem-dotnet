@@ -114,30 +114,56 @@ public static class EffectFailureHandling
     }
 
     /// <summary>想定内の失敗が返された場合だけの、別の <c>Effect</c> の実行</summary>
+    /// <remarks>
+    /// 処理後の失敗型は <paramref name="handler"/> が返す <c>Effect</c> の失敗型。
+    /// 全ての失敗を失敗しない <c>Effect</c> で処理すれば、失敗型は <see cref="Never"/> になる。
+    /// </remarks>
     /// <typeparam name="TRequirements">実行に必要な依存関係を提供する型</typeparam>
-    /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
+    /// <typeparam name="TFailure">処理する想定内の失敗の型</typeparam>
+    /// <typeparam name="TFailureRecovered">処理後の想定内の失敗の型</typeparam>
     /// <typeparam name="TValue">成功の値の型</typeparam>
     /// <param name="effect">失敗を処理する <c>Effect</c></param>
     /// <param name="handler">想定内の失敗から次に実行する <c>Effect</c> を作る関数</param>
-    /// <returns>成功、例外、キャンセルはそのまま返し、想定内の失敗だけを <paramref name="handler"/> で処理する <c>Effect</c></returns>
+    /// <returns>成功、例外、キャンセルは失敗型だけを変えて返し、想定内の失敗だけを <paramref name="handler"/> で処理する <c>Effect</c></returns>
     /// <exception cref="UninitializedEffectException"><paramref name="effect"/> に実行関数が設定されていない場合</exception>
-    public static Effect<TRequirements, TFailure, TValue> Recover<TRequirements, TFailure, TValue>(
+    public static Effect<TRequirements, TFailureRecovered, TValue> Recover<
+        TRequirements,
+        TFailure,
+        TFailureRecovered,
+        TValue
+    >(
         this Effect<TRequirements, TFailure, TValue> effect,
-        Func<TFailure, Effect<TRequirements, TFailure, TValue>> handler
+        Func<TFailure, Effect<TRequirements, TFailureRecovered, TValue>> handler
     )
         where TRequirements : IEffectRequirements
     {
         var run = effect.RequireRun();
-        return new Effect<TRequirements, TFailure, TValue>(
+        return new Effect<TRequirements, TFailureRecovered, TValue>(
             async (requirements, deadline, cancellationToken) =>
             {
                 var exit = await run(requirements, deadline, cancellationToken)
                     .ConfigureAwait(false);
-                return exit is EffectExit<TFailure, TValue>.Failed failed
-                    ? await handler(failed.Failure)
+                return exit switch
+                {
+                    EffectExit<TFailure, TValue>.Failed failed => await handler(failed.Failure)
                         .Run(requirements, deadline, cancellationToken)
-                        .ConfigureAwait(false)
-                    : exit;
+                        .ConfigureAwait(false),
+                    EffectExit<TFailure, TValue>.Succeeded succeeded => new EffectExit<
+                        TFailureRecovered,
+                        TValue
+                    >.Succeeded(succeeded.Value),
+                    EffectExit<TFailure, TValue>.Defected defected => new EffectExit<
+                        TFailureRecovered,
+                        TValue
+                    >.Defected(defected.Exception),
+                    EffectExit<TFailure, TValue>.Canceled canceled => new EffectExit<
+                        TFailureRecovered,
+                        TValue
+                    >.Canceled
+                    {
+                        Thrown = canceled.Thrown,
+                    },
+                };
             }
         );
     }

@@ -4,8 +4,7 @@ namespace EffectSystem.Testing.Tests.Reflection.Boundaries;
 internal static class ReflectionTerminationProbeSources
 {
     /// <summary>reflection producer の非発火 source</summary>
-    internal const string Factories =
-        """
+    internal const string Factories = """
         using System;
         using System.Linq.Expressions;
         using System.Reflection;
@@ -44,8 +43,7 @@ internal static class ReflectionTerminationProbeSources
         """;
 
     /// <summary>escaped nameof 経由の reflection method group source</summary>
-    internal const string EscapedNameOf =
-        """
+    internal const string EscapedNameOf = """
         using System;
         using System.Reflection;
 

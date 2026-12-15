@@ -45,11 +45,18 @@ public sealed class Effsys011ScopeTests
             }
             """;
 
-        var definitionDiagnostics = await RunAnalyzerWithEffectSystemReference("EffectSystem", definitionSource);
+        var definitionDiagnostics = await RunAnalyzerWithEffectSystemReference(
+            "EffectSystem",
+            definitionSource
+        );
         var testDiagnostics = await RunAnalyzerWithEffectSystemReference("Probe.Tests", testSource);
 
-        await Assert.That(definitionDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS011")).IsEqualTo(0);
-        await Assert.That(testDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS011")).IsEqualTo(0);
+        await Assert
+            .That(definitionDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS011"))
+            .IsEqualTo(0);
+        await Assert
+            .That(testDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS011"))
+            .IsEqualTo(0);
     }
 
     /// <summary>assembly identity に基づく EFFSYS011 適用境界</summary>
@@ -100,12 +107,18 @@ public sealed class Effsys011ScopeTests
 
         var spoofedDiagnostics = await RunAnalyzerWithEffectSystemReference(
             "Probe.Consumer",
-            spoofedDefinitionNamespace);
+            spoofedDefinitionNamespace
+        );
         var adapterDiagnostics = await RunAnalyzerWithEffectSystemReference(
             "Probe.Consumer",
-            adapterNamespaces);
+            adapterNamespaces
+        );
 
-        await Assert.That(spoofedDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS011")).IsEqualTo(2);
-        await Assert.That(adapterDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS011")).IsEqualTo(0);
+        await Assert
+            .That(spoofedDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS011"))
+            .IsEqualTo(2);
+        await Assert
+            .That(adapterDiagnostics.Count(diagnostic => diagnostic.Id == "EFFSYS011"))
+            .IsEqualTo(0);
     }
 }

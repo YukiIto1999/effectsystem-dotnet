@@ -8,8 +8,7 @@ namespace EffectSystem.Analyzers.Tests.Diagnostics.Effsys010;
 /// <summary>参照を公開する方針 contract の分類診断</summary>
 public sealed class Effsys010ByRefPolicyTests
 {
-    private const string ProbeSource =
-        """
+    private const string ProbeSource = """
         namespace Probe.Domain;
 
         internal interface IRefParameterPolicy
@@ -78,17 +77,17 @@ public sealed class Effsys010ByRefPolicyTests
         var diagnostics = await RunAnalyzer(ProbeSource);
 
         var sources = new List<string>();
-        foreach (var diagnostic in diagnostics.Where(
-            candidate => candidate.Id == "EFFSYS010"))
+        foreach (var diagnostic in diagnostics.Where(candidate => candidate.Id == "EFFSYS010"))
         {
-            sources.Add(await DiagnosticSourceAsync(
-                diagnostic,
-                CancellationToken.None));
+            sources.Add(await DiagnosticSourceAsync(diagnostic, CancellationToken.None));
         }
 
         sources.Sort(StringComparer.Ordinal);
-        await Assert.That(string.Join(",", sources)).IsEqualTo(
-            "inParameter,outParameter,refParameter,refProperty," +
-            "refReadonlyProperty,refReadonlyReturn,refReturn");
+        await Assert
+            .That(string.Join(",", sources))
+            .IsEqualTo(
+                "inParameter,outParameter,refParameter,refProperty,"
+                    + "refReadonlyProperty,refReadonlyReturn,refReturn"
+            );
     }
 }
