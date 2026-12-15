@@ -19,17 +19,17 @@
     "mutation-dotnet": {
       "flake": false,
       "locked": {
-        "lastModified": 1794822319,
-        "narHash": "sha256-Ly4Al2DRRSZz4CX6pXwe5Co7AGFHvUvtw/MChyDS3SQ=",
+        "lastModified": 1797330597,
+        "narHash": "sha256-mVu7xdMqfOUXi6gxeqjrJ9FHyV71FWXMPEYaKeW8LM8=",
         "owner": "YukiIto1999",
         "repo": "mutation-dotnet",
-        "rev": "171247a32d3f2534d95dda6e964693b38b9f4004",
+        "rev": "1032d578a7f35bc95c4be7476186dd73c1e6cd10",
         "type": "github"
       },
       "original": {
         "owner": "YukiIto1999",
         "repo": "mutation-dotnet",
-        "rev": "171247a32d3f2534d95dda6e964693b38b9f4004",
+        "rev": "1032d578a7f35bc95c4be7476186dd73c1e6cd10",
         "type": "github"
       }
     },
