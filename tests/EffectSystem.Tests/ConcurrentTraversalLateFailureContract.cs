@@ -16,7 +16,12 @@ public sealed class ConcurrentTraversalLateFailureContract
         using var caller = new CancellationTokenSource();
         var run = probe.Start(
             2,
-            index => probe.Gated(index, index, whenCanceled: new EffectExit<string, int>.Failed($"late{index}")),
+            index =>
+                probe.Gated(
+                    index,
+                    index,
+                    whenCanceled: new EffectExit<string, int>.Failed($"late{index}")
+                ),
             caller.Token
         );
         await ExecutionBarrier.WaitFor(probe.Arrivals[0].Task, run);
@@ -37,7 +42,8 @@ public sealed class ConcurrentTraversalLateFailureContract
         using var caller = new CancellationTokenSource();
         var run = probe.Start(
             2,
-            index => probe.Gated(index, index, whenCanceled: new EffectExit<string, int>.Failed("late")),
+            index =>
+                probe.Gated(index, index, whenCanceled: new EffectExit<string, int>.Failed("late")),
             caller.Token
         );
         await ExecutionBarrier.WaitFor(probe.Arrivals[0].Task, run);
