@@ -229,12 +229,12 @@ Long deadlines are rearmed in native-timer-sized slices without changing the abs
 Deadline and parent notifications both use that source's owned `CancelAsync` task, so a throwing effect callback never reaches the caller of the parent's `Cancel` or `CancelAsync`, nor the native timer thread that delivers its `CancelAfter`.
 Runtime teardown stops relaying the parent token and waits for owned notifications and resource release before returning. A callback fault is returned as `Defected(ResourceReleaseException<TFailure, TValue>)`, whose `UseOutcome` retains the original exit.
 Parent cancellation requested after teardown begins does not notify the completed effect.
-Clock and timer operations run outside the owner's lock; a scheduling fault stops the effect as a defect, not as an expired deadline.
+Clock and timer operations run outside the owner's lock; a scheduling fault stops the effect as a defect, not as an expired deadline, and stays a defect even when the parent is also canceled.
 All combinators forward that same deadline.
 `Try` receives `(requirements, deadline, cancellationToken)` and returns a `ValueTask<TValue>`; it checks cancellation before calling the body and leaves thrown `OperationCanceledException` for runtime attribution.
 Adapters must classify dependency-local time limits themselves rather than treating every cancellation exception as caller cancellation.
 
-For canceled exits or thrown cancellation exceptions, a canceled parent wins even when the deadline also expired.
+For canceled exits or thrown cancellation exceptions, a scheduling fault of the runtime wins as `Defected` with the original exception; otherwise a canceled parent wins even when the deadline also expired.
 Otherwise the runtime maps its own deadline cancellation to `Failed(onDeadlineExceeded(deadline))`.
 If neither source requested cancellation, the result is `Defected(UnattributedCancellationException)`, retaining the original exception when one was thrown.
 A returned `Succeeded`, `Failed`, or `Defected` is not replaced by a late cancellation or expiry; completion beyond the deadline is reported through `RecordOverrun`.
@@ -281,7 +281,7 @@ As soon as a child ends with anything but success, the traversal starts no furth
 It returns only after every child it started has ended, and then decides its exit in this order:
 
 1. `Defected` if a child defected, with that exception, or with an `AggregateException` of every such exception in input order.
-2. Otherwise `Canceled` if the token the traversal received was canceled and a child was interrupted; the runtime attributes it to the caller or to the deadline, as for any other effect.
+2. Otherwise `Canceled` if the token the traversal received was canceled before the first child that ended without success stopped its siblings, and a child was interrupted; the runtime attributes it to the caller or to the deadline, as for any other effect. A cancellation received after the siblings were stopped interrupts no child, so it does not count children that the stop left unstarted or canceled.
 3. Otherwise, if a child did not succeed, the exit of the first child that ended without success, which a later failure of a canceled sibling does not replace.
 4. Otherwise `Succeeded` with every value in input order.
 

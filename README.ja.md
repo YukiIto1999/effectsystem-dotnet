@@ -233,13 +233,14 @@ runtime が期限用の timer と Effect が観測する唯一の取り消し元
 runtime は親の token の中継を止め、所有する通知の完了と資源の解放を待ってから返す。
 callback の欠陥は、元の終了を `UseOutcome` に保持する `Defected(ResourceReleaseException<TFailure, TValue>)` として返る。
 解放の開始後に要求された親の取り消しは、完了した Effect へ通知しない。
-時計の観測と timer の操作は所有者の排他区間外で実行し、再設定の欠陥による停止を期限超過とは分類しない。
+時計の観測と timer の操作は所有者の排他区間外で実行し、再設定の欠陥による停止を期限超過とは分類せず、親の取り消しと重なっても欠陥とする。
 全ての combinator は同じ絶対期限を下流へ渡す。
 `Try` の body は `(requirements, deadline, cancellationToken)` を受け取って `ValueTask<TValue>` を返す。
 body の呼び出し前に取り消しを確認し、送出された `OperationCanceledException` の帰属判定は runtime に委ねる。
 依存先ごとの時間上限は adapter 自身で分類し、全ての取り消し例外を呼び出し側の取り消しとみなさない。
 
-取り消し終了か取り消し例外では、親の token が取り消されていれば期限超過と重なっても親を優先する。
+取り消し終了か取り消し例外では、runtime の再設定の欠陥があれば元の例外の `Defected` を返す。
+それがなく親の token が取り消されていれば、期限超過と重なっても親を優先する。
 親が取り消されていない場合だけ、runtime が所有する期限の取り消しを `Failed(onDeadlineExceeded(deadline))` へ写す。
 どちらの取り消し元にも帰属しなければ `Defected(UnattributedCancellationException)` を返し、例外が送出されていれば元のインスタンスを保持する。
 返却済みの `Succeeded`・`Failed`・`Defected` は後から観測した取り消しや期限超過で置き換えず、終了時の超過を `RecordOverrun` で記録する。
@@ -291,7 +292,8 @@ Effect<NoRequirements, string, IReadOnlyList<int>> doubled =
 
 1. 欠陥で終えた子があれば `Defected` を返す。
    例外はその子の例外で、複数なら全ての例外を入力順に持つ `AggregateException` である。
-2. 走査が受け取った token が取り消され、中断した子があれば `Canceled` を返す。
+2. 成功以外で最初に終えた子が兄弟を止める前に走査が受け取った token が取り消され、中断した子があれば `Canceled` を返す。
+   兄弟を止めた後に届いた取り消しはどの子も中断させていないため、その停止で始めなかった子や取り消された子を数えない。
    runtime は他の Effect と同じく、それを呼び出し側か期限に帰属させる。
 3. それ以外で成功しなかった子があれば、成功以外で最初に終えた子の終了を返す。
    取り消された兄弟が後から返した失敗では置き換えない。
