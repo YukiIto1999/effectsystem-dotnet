@@ -10,7 +10,7 @@ public sealed class DeadlineSchedulingFaultContract
 {
     /// <summary>Cooperative work cancellation after a failed timer wakeup</summary>
     /// <param name="fault">Clock exception change exception or rejected change</param>
-    /// <param name="cancelParent">Parent cancellation before effect completion</param>
+    /// <param name="cancelParent">Parent cancellation after the stop and before effect completion</param>
     /// <returns>Completion of cooperative attribution assertions</returns>
     [Test]
     [Arguments(0, false)]
@@ -66,50 +66,20 @@ public sealed class DeadlineSchedulingFaultContract
 
         await Assert.That(mapped).IsEqualTo(0);
         await Assert.That(timer.IsDisposed).IsTrue();
-        await AssertSchedulingExit(exit, fault, cancelParent, failure);
+        await AssertSchedulingExit(exit, fault, failure);
     }
 
-    /// <summary>Scheduling defect attribution with preservation of parent cancellation</summary>
+    /// <summary>Scheduling defect attribution that a concurrent parent cancellation does not replace</summary>
     /// <param name="exit">Observed runtime exit</param>
     /// <param name="fault">Clock exception change exception or rejected change</param>
-    /// <param name="cancelParent">Parent cancellation before completion</param>
     /// <param name="failure">Original injected exception</param>
     /// <returns>Completion of attribution and exception identity assertions</returns>
     private static async Task AssertSchedulingExit(
         EffectExit<string, int> exit,
         int fault,
-        bool cancelParent,
         Exception failure
     )
     {
-        if (cancelParent)
-        {
-            await Assert
-                .That(
-                    exit
-                        is EffectExit<string, int>.Defected
-                        {
-                            Exception: ResourceReleaseException<string, int>
-                            {
-                                UseOutcome: ResourceUseOutcome<string, int>.Returned
-                                {
-                                    Exit: EffectExit<string, int>.Canceled
-                                },
-                            },
-                        }
-                )
-                .IsTrue();
-            if (fault != 2)
-                await Assert
-                    .That(
-                        ReferenceEquals(
-                            ((EffectExit<string, int>.Defected)exit).Exception.InnerException,
-                            failure
-                        )
-                    )
-                    .IsTrue();
-            return;
-        }
         await Assert.That(exit is EffectExit<string, int>.Defected).IsTrue();
         var actual = ((EffectExit<string, int>.Defected)exit).Exception;
         if (fault == 2)

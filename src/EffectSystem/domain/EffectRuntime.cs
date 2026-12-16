@@ -31,7 +31,7 @@ public sealed class EffectRuntime<TRequirements>
 
     /// <summary>絶対期限を下流へ渡す効果の実行</summary>
     /// <remarks>
-    /// 親の取り消しを優先する中断原因の帰属
+    /// 所有者の欠陥を親の取り消しより、親の取り消しを期限より優先する中断原因の帰属
     /// 期限超過後も書き換えない確定済みの成功・想定内失敗・欠陥
     /// 期限超過後も完了まで待機する非取消の後始末
     /// 親の取り消しによる callback の欠陥を要求元へ漏らさない単一通知元の非同期中継
@@ -131,14 +131,14 @@ public sealed class EffectRuntime<TRequirements>
             : exit;
     }
 
-    /// <summary>親を優先した取り消し原因の終了への対応付け</summary>
+    /// <summary>所有者の欠陥、親、期限の順に優先した取り消し原因の終了への対応付け</summary>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <typeparam name="TValue">成功の値の型</typeparam>
     /// <param name="deadline">この境界の絶対期限</param>
     /// <param name="onDeadlineExceeded">期限超過時の失敗を作る関数</param>
     /// <param name="owner">期限の通知状態を所有する値</param>
     /// <param name="canceled">返された取り消し終了か、送出された取り消し例外を運ぶ取り消し終了</param>
-    /// <param name="cancellationToken">優先して判定する親の取り消し</param>
+    /// <param name="cancellationToken">期限より優先して判定する親の取り消し</param>
     /// <returns>原因の帰属に従う終了</returns>
     private static EffectExit<TFailure, TValue> ResolveCancellation<TFailure, TValue>(
         Deadline deadline,
@@ -148,11 +148,11 @@ public sealed class EffectRuntime<TRequirements>
         CancellationToken cancellationToken
     )
     {
-        if (cancellationToken.IsCancellationRequested)
-            return canceled.Thrown is null ? canceled : new EffectExit<TFailure, TValue>.Canceled();
-
         if (owner.Failure is { } failure)
             return new EffectExit<TFailure, TValue>.Defected(failure);
+
+        if (cancellationToken.IsCancellationRequested)
+            return canceled.Thrown is null ? canceled : new EffectExit<TFailure, TValue>.Canceled();
 
         return owner.IsDeadlineExceeded
             ? new EffectExit<TFailure, TValue>.Failed(onDeadlineExceeded(deadline))
