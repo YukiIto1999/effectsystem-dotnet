@@ -26,9 +26,32 @@ public sealed class ConcurrentTraversalCancellationContract
         await Assert.That(probe.Running).IsEqualTo(0);
     }
 
-    /// <summary>組の終了を決める前に呼び出し側が取り消し、中断した子があれば、最初の失敗より取り消しが優先すること</summary>
+    /// <summary>呼び出し側の取り消しが子を中断させた後に失敗した子があっても、組は取り消しで終えること</summary>
     [Test]
-    public async Task Caller_cancellation_before_the_exit_is_decided_wins_over_the_first_failure()
+    public async Task Caller_cancellation_that_interrupted_the_children_first_wins_over_a_later_failure()
+    {
+        var probe = new ConcurrentTraversalProbe(2);
+        using var caller = new CancellationTokenSource();
+        var run = probe.Start(
+            2,
+            index =>
+                index == 0
+                    ? probe.Gated(0, 0, whenCanceled: new EffectExit<string, int>.Failed("late"))
+                    : probe.Gated(1, 1),
+            caller.Token
+        );
+        await ExecutionBarrier.WaitFor(probe.Arrivals[0].Task, run);
+        await ExecutionBarrier.WaitFor(probe.Arrivals[1].Task, run);
+
+        await caller.CancelAsync();
+        var exit = await run;
+
+        await Assert.That(exit is EffectExit<string, IReadOnlyList<int>>.Canceled).IsTrue();
+    }
+
+    /// <summary>最初の失敗が兄弟を中断させた後に届いた呼び出し側の取り消しは、組の終了を最初の失敗から変えないこと</summary>
+    [Test]
+    public async Task Caller_cancellation_after_the_first_failure_stopped_the_siblings_keeps_the_failure()
     {
         var probe = new ConcurrentTraversalProbe(2);
         var cleanup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -47,7 +70,44 @@ public sealed class ConcurrentTraversalCancellationContract
         cleanup.SetResult();
         var exit = await run;
 
-        await Assert.That(exit is EffectExit<string, IReadOnlyList<int>>.Canceled).IsTrue();
+        await Assert
+            .That(exit is EffectExit<string, IReadOnlyList<int>>.Failed { Failure: "first" })
+            .IsTrue();
+    }
+
+    /// <summary>兄弟の停止だけで始めなかった子は、後から届いた呼び出し側の取り消しで中断した子に数えないこと</summary>
+    [Test]
+    public async Task A_child_left_unstarted_by_the_first_failure_is_not_counted_as_interrupted()
+    {
+        var probe = new ConcurrentTraversalProbe(3);
+        var cleanup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var caller = new CancellationTokenSource();
+        var run = probe.Start(
+            2,
+            index =>
+                index switch
+                {
+                    0 => probe.EndsAfter(0, 1, new EffectExit<string, int>.Failed("first")),
+                    1 => probe.Gated(
+                        1,
+                        1,
+                        cleanup.Task,
+                        whenCanceled: new EffectExit<string, int>.Failed("second")
+                    ),
+                    _ => probe.Gated(2, 2),
+                },
+            caller.Token
+        );
+        await ExecutionBarrier.WaitFor(probe.Cancellations[1].Task, run);
+
+        await caller.CancelAsync();
+        cleanup.SetResult();
+        var exit = await run;
+
+        await Assert
+            .That(exit is EffectExit<string, IReadOnlyList<int>>.Failed { Failure: "first" })
+            .IsTrue();
+        await Assert.That(probe.Started.Order().SequenceEqual([0, 1])).IsTrue();
     }
 
     /// <summary>期限の超過は、子を取り消しで終えさせ、期限を設けた境界でだけ想定内の失敗になること</summary>

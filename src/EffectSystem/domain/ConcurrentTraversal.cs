@@ -42,6 +42,10 @@ internal sealed class ConcurrentTraversal<TRequirements, TFailure, TItem, TValue
     /// <summary>成功以外で終えた子の位置。終えた順</summary>
     private readonly List<int> _unsuccessful = [];
 
+    /// <summary>受け取った取り消しが届く前に成功以外で終えて兄弟を止めた子の位置。終えた順</summary>
+    /// <remarks>空でなければ、後から届いた受け取った取り消しはどの子も中断させていない</remarks>
+    private readonly List<int> _unsuccessfulBeforeReceived = [];
+
     /// <summary>一回の実行の並行の走査の準備</summary>
     /// <param name="items">実行時に一度だけ列挙した要素</param>
     /// <param name="body">要素から子の <c>Effect</c> を作る関数</param>
@@ -188,14 +192,18 @@ internal sealed class ConcurrentTraversal<TRequirements, TFailure, TItem, TValue
             return;
 
         lock (_gate)
+        {
+            if (!_received.IsCancellationRequested)
+                _unsuccessfulBeforeReceived.Add(index);
             _unsuccessful.Add(index);
+        }
         _siblings.Cancel();
     }
 
     /// <summary>全ての子を観測した後の組の終了の決定</summary>
     /// <remarks>
     /// 欠陥で終えた子があれば欠陥。複数なら入力順の <see cref="AggregateException"/>
-    /// なければ、受け取った取り消しが成り立ち中断した子があれば取り消し
+    /// なければ、兄弟の停止より先に受け取った取り消しが成り立ち中断した子があれば取り消し
     /// なければ、最初に成功以外で終えた子の終了。全て成功なら入力順の成功値
     /// </remarks>
     /// <returns>組の終了。帰属しない取り消しで終える組では、最初に成功以外で終えた子が送出した取り消し例外を運ぶ</returns>
@@ -221,7 +229,11 @@ internal sealed class ConcurrentTraversal<TRequirements, TFailure, TItem, TValue
             );
         }
 
-        if (interrupted && _received.IsCancellationRequested)
+        if (
+            interrupted
+            && _received.IsCancellationRequested
+            && _unsuccessfulBeforeReceived.Count == 0
+        )
             return new EffectExit<TFailure, IReadOnlyList<TValue>>.Canceled();
 
         if (_unsuccessful.Count == 0)

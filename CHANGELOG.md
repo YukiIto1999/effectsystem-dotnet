@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.6.1] - 2026-12-17
+
+### Fixed
+
+- `EffectRuntime.Run` returns `Defected` with the original exception when a scheduling fault of its deadline timer stopped the effect and the parent token is also canceled, instead of reporting the cancellation and keeping the fault only in a `ResourceReleaseException`.
+- `TraverseConcurrent` returns the exit of the first child that ended without success when the token it received is canceled only after that child stopped its siblings. It no longer reports `Canceled` because of children that the stop left unstarted or canceled.
+
 ## [0.6.0] - 2026-12-15
 
 ### Changed
