@@ -261,6 +261,17 @@ body の呼び出し前に取り消しを確認し、送出された `OperationC
 診断用の outcome は解放が失敗した場合だけ生成し、資源の後始末では送出された取り消し例外を別の終了へ変換しない。
 例外の型引数は `AcquireRelease` 呼び出し時点の型であり、後続の `Map` や `MapFailure` が外側の Effect の型を変えても変化しない。
 
+domain と application のコードがこの形で範囲を開いてよいのは、資源が `IAsyncDisposable` の要求で、解放が `resource.DisposeAsync()` を返すだけで、使用が範囲の中で働く Effect の `Provide` へ資源を渡すだけの場合である。
+
+```csharp
+fx.AcquireRelease(
+    requirements.Scopes.Open(),
+    static (scope, _) => scope.DisposeAsync(),
+    scope => SaveAndCommit(order).Provide(scope));
+```
+
+それ以外の `AcquireRelease`（EFFSYS011）、その解放の delegate（EFFSYS013）、能力を持つ callback の引数（EFFSYS010）は、そのコードでは引き続き報告される。
+
 runtime が所有する期限用 timer や取り消し通知の解放に失敗した場合も、同じ例外を使う。
 この場合の型引数は `Run` の型であり、`UseOutcome.Returned` に実行の終了を保持する。
 通知と解放で独立した欠陥が重なった場合は `AggregateException` にまとめ、callback が送出した例外も元のインスタンスのまま保持する。

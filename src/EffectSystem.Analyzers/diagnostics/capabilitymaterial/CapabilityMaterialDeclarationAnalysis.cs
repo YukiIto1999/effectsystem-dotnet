@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using EffectSystem.Analyzers.Facts;
 using EffectSystem.Analyzers.Facts.RequirementType;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -101,6 +102,7 @@ internal sealed class CapabilityMaterialDeclarationAnalysis(
     }
 
     /// <summary>function parameter 宣言候補の記録</summary>
+    /// <remarks>資源の範囲を開く形の <c>AcquireRelease</c> の解放と使用が受ける資源の引数は記録しない</remarks>
     /// <param name="context">function operation の解析文脈</param>
     internal void RecordFunctionParameters(OperationAnalysisContext context)
     {
@@ -118,6 +120,10 @@ internal sealed class CapabilityMaterialDeclarationAnalysis(
             if (
                 !IsCapabilityMaterialType(parameter.Type, classifier)
                 || IsSanctionedCapabilityMaterial(parameter, parameter.Type, classifier)
+                || (
+                    context.Operation is IAnonymousFunctionOperation anonymous
+                    && ScopedResourceFacts.IsScopedResourceParameter(anonymous, parameter)
+                )
             )
             {
                 continue;

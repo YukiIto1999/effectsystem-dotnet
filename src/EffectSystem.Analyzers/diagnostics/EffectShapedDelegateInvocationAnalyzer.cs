@@ -7,7 +7,10 @@ using Microsoft.CodeAnalysis.Operations;
 namespace EffectSystem.Analyzers.Diagnostics;
 
 /// <summary>副作用を実行できるデリゲートの使用の、Domain および Application のコードでの検査</summary>
-/// <remarks>戻り値が <c>void</c>、<c>Task</c>、<c>ValueTask</c> などのデリゲートを呼び出した場合、またはメソッドやコンストラクターへ渡した場合の EFFSYS013 の報告</remarks>
+/// <remarks>
+/// 戻り値が <c>void</c>、<c>Task</c>、<c>ValueTask</c> などのデリゲートを呼び出した場合、またはメソッドやコンストラクターへ渡した場合の EFFSYS013 の報告。
+/// 資源の <c>DisposeAsync</c> だけを返す <c>AcquireRelease</c> の解放は、資源の範囲を開く形として報告しない。
+/// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EffectShapedDelegateInvocationAnalyzer : DiagnosticAnalyzer
 {
@@ -138,6 +141,7 @@ public sealed class EffectShapedDelegateInvocationAnalyzer : DiagnosticAnalyzer
 
         foreach (
             var argumentValue in arguments
+                .Where(argument => !ScopedResourceFacts.IsScopedResourceReleaseArgument(argument))
                 .Select(argument => argument.Value)
                 .Where(value =>
                     value.Type is { } type
