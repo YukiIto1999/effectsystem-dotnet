@@ -254,6 +254,17 @@ Its `InnerException` is the release exception.
 The diagnostic outcome is allocated only when release fails; resource handling does not reinterpret a thrown cancellation exception.
 The exception's type arguments are those at the `AcquireRelease` call, even if a later `Map` or `MapFailure` changes the enclosing effect's types.
 
+Domain and application code may open a scope this way when the resource is an `IAsyncDisposable` requirement, the release only returns `resource.DisposeAsync()`, and the use only passes the resource to `Provide` of the effect that works within the scope:
+
+```csharp
+fx.AcquireRelease(
+    requirements.Scopes.Open(),
+    static (scope, _) => scope.DisposeAsync(),
+    scope => SaveAndCommit(order).Provide(scope));
+```
+
+The analyzers report any other `AcquireRelease` in that code (EFFSYS011), its release delegate (EFFSYS013), and its callback parameters that hold a capability (EFFSYS010).
+
 The runtime uses the same exception for failures while releasing its owned deadline timer or cancellation notification.
 Here the type arguments come from `Run`, and `UseOutcome.Returned` preserves the completed execution exit.
 Independent notification and disposal faults are retained together in an `AggregateException`; callback exceptions remain the original instances within that aggregate.

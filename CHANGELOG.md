@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Domain and application code can open a resource scope with `AcquireRelease` without diagnostics when the release only returns `resource.DisposeAsync()` (the `IAsyncDisposable` implementation) and the use only passes the resource to `Provide` of the effect that works within the scope, as in `fx.AcquireRelease(scopes.Open(), static (scope, _) => scope.DisposeAsync(), scope => work.Provide(scope))`. EFFSYS011 no longer reports that call, EFFSYS013 no longer reports its release, and EFFSYS010 no longer reports the resource parameter of its release and use. Any other release or use, a `Provide` that is not EffectSystem's, or a resource captured by another callback in the use stays reported.
+
 ## [0.6.1] - 2026-12-17
 
 ### Fixed
