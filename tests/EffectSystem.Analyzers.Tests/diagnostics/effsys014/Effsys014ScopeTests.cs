@@ -200,7 +200,7 @@ public sealed class Effsys014ScopeTests
                     if (deadline.Remaining(clock) <= TimeSpan.Zero)
                         return;
                     Console.WriteLine(deadline.Remaining(clock));
-                    Console.WriteLine($"{deadline.At:O} {deadline.Remaining(clock)}");
+                    Console.WriteLine($"{deadline.Budget} {deadline.Remaining(clock)}");
                 }
 
                 private static Task Wait(TimeSpan timeout, CancellationToken token) => Task.Delay(timeout, token);

@@ -18,7 +18,7 @@ internal static class EffectResourceRelease
     /// <typeparam name="TValue">成功したときに返す値の型</typeparam>
     /// <param name="requirements">使用の <c>Effect</c> へ渡す依存関係</param>
     /// <param name="resource">使用と解放の対象にする資源</param>
-    /// <param name="deadline">解放まで保持する境界の絶対期限</param>
+    /// <param name="deadline">解放まで保持する境界の期限</param>
     /// <param name="release">使用の終了後に一回呼び出して待機する解放処理</param>
     /// <param name="use">資源から使用の <c>Effect</c> を作る関数</param>
     /// <param name="cancellationToken">使用だけへ渡す取り消しの通知</param>
@@ -64,7 +64,7 @@ internal static class EffectResourceRelease
     /// <typeparam name="TResource">解放する資源の型</typeparam>
     /// <param name="release">呼び出して待機する解放処理</param>
     /// <param name="resource">解放する資源</param>
-    /// <param name="deadline">解放の取り消しには使わない元の絶対期限</param>
+    /// <param name="deadline">解放の取り消しには使わない元の期限</param>
     /// <returns>解放の成功時に null となる解放例外</returns>
     private static async ValueTask<Exception?> Release<TResource>(
         Func<TResource, Deadline, ValueTask> release,

@@ -28,7 +28,7 @@ public sealed class Effsys014EntryOwnershipTests
 
             internal async Task Copied(TimeProvider clock, CancellationToken token)
             {
-                var copy = new Deadline(_incoming.At);
+                var copy = _incoming with { };
                 await Task.Delay(copy.Remaining(clock), token);
             }
 

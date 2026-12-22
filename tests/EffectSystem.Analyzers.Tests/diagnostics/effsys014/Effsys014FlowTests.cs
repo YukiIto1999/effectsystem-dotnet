@@ -5,13 +5,13 @@ using static EffectSystem.Analyzers.Tests.Diagnostics.Effsys014.DeadlineAnalyzer
 
 namespace EffectSystem.Analyzers.Tests.Diagnostics.Effsys014;
 
-/// <summary>Remaining と At から導く遅延の式の流れ</summary>
+/// <summary>Remaining と Budget から導く遅延の式の流れ</summary>
 public sealed class Effsys014FlowTests
 {
     /// <summary>別名、算術、変換、選択、最小と最大を経た遅延に対する診断</summary>
     /// <returns>診断位置の比較完了</returns>
     [Test]
-    public async Task Effsys014_tracks_remaining_and_at_through_aliases_arithmetic_and_selection()
+    public async Task Effsys014_tracks_remaining_and_budget_through_aliases_arithmetic_and_selection()
     {
         var diagnostics = await RunConsumer(
             """
@@ -35,9 +35,9 @@ public sealed class Effsys014FlowTests
                     var longest = TimeSpan.FromMilliseconds(Math.Max(own.TotalMilliseconds, aliased.TotalMilliseconds));
                     var chosen = token.IsCancellationRequested ? aliased : own;
                     var coalesced = (TimeSpan?)aliased ?? own;
-                    var absolute = deadline.At - clock.GetUtcNow();
-                    var atLocal = deadline.At;
-                    var viaAt = atLocal - clock.GetUtcNow();
+                    var budget = deadline.Budget - clock.GetElapsedTime(0);
+                    var budgetLocal = deadline.Budget;
+                    var viaBudget = budgetLocal / 2;
                     await Task.Delay(aliased, token);
                     await Task.Delay(reassigned, token);
                     await Task.Delay(halved, token);
@@ -46,8 +46,8 @@ public sealed class Effsys014FlowTests
                     await Task.Delay(longest, token);
                     await Task.Delay(chosen, token);
                     await Task.Delay(coalesced, token);
-                    await Task.Delay(absolute, token);
-                    await Task.Delay(viaAt, token);
+                    await Task.Delay(budget, token);
+                    await Task.Delay(viaBudget, token);
                 }
             }
             """
@@ -64,8 +64,8 @@ public sealed class Effsys014FlowTests
             "Task.Delay(longest, token)",
             "Task.Delay(chosen, token)",
             "Task.Delay(coalesced, token)",
-            "Task.Delay(absolute, token)",
-            "Task.Delay(viaAt, token)"
+            "Task.Delay(budget, token)",
+            "Task.Delay(viaBudget, token)"
         );
     }
 

@@ -12,7 +12,7 @@
 ; EFFSYS011: EffectContextの低水準な生成APIと、実行delegateを受け取るEffect constructorの利用を検出
 ; EFFSYS012: field、property、event、primary constructorによる可変状態の保持を検出
 ; EFFSYS013: 副作用を実行できるdelegateの呼び出しと、別のmethodへの受け渡しを検出
-; EFFSYS014: Deadlineのremainingとatから導いた遅延でtimeoutを作る箇所を、全ての非test層で、同じcompilationのsourceの到達する定義とhelperの引数、戻り値、memberへの書込み、既知のdelegateまで追って検出
+; EFFSYS014: DeadlineのremainingとBudgetから導いた遅延でtimeoutを作る箇所を、全ての非test層で、同じcompilationのsourceの到達する定義とhelperの引数、戻り値、memberへの書込み、既知のdelegateまで追って検出
 ; EFFSYS015: 受け取ったDeadlineを下流へ渡すとき、構築、default、with、別の値、相対時間からの再構築、引数への再代入とhelperの戻り値で置き換える箇所を検出
 
 ### New Rules

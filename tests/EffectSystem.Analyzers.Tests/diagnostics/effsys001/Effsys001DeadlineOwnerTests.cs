@@ -22,10 +22,10 @@ public sealed class Effsys001DeadlineOwnerTests
             public readonly partial record struct Deadline
             {
                 public static Deadline FromBudget(TimeProvider timeProvider, TimeSpan budget) =>
-                    new(timeProvider.GetUtcNow() + budget);
+                    new(timeProvider.GetTimestamp(), budget);
 
                 public TimeSpan Remaining(TimeProvider timeProvider) =>
-                    At - timeProvider.GetUtcNow();
+                    Budget - TimeSpan.FromTicks(timeProvider.GetTimestamp() - _startTimestamp);
             }
 
             internal sealed class DeadlineCancellation
@@ -66,10 +66,10 @@ public sealed class Effsys001DeadlineOwnerTests
 
             public readonly partial record struct Deadline
             {
-                public static DateTimeOffset FromBudget(TimeProvider provider) => provider.GetUtcNow();
-                public DateTimeOffset Remaining(TimeProvider provider, bool extra) => provider.GetUtcNow();
+                public static long FromBudget(TimeProvider provider) => provider.GetTimestamp();
+                public TimeSpan Remaining(TimeProvider provider, bool extra) => TimeSpan.FromTicks(provider.GetTimestamp());
                 public static long Timestamp(TimeProvider provider) => provider.GetTimestamp();
-                public static Func<DateTimeOffset> Capture(TimeProvider provider) => provider.GetUtcNow;
+                public static Func<long> Capture(TimeProvider provider) => provider.GetTimestamp;
             }
 
             internal sealed class DeadlineCancellation
@@ -107,11 +107,12 @@ public sealed class Effsys001DeadlineOwnerTests
 
             namespace EffectSystem.Domain;
 
-            public readonly record struct Deadline(DateTimeOffset At)
+            public readonly record struct Deadline(long StartTimestamp, TimeSpan Budget)
             {
                 public static Deadline FromBudget(TimeProvider timeProvider, TimeSpan budget) =>
-                    new(timeProvider.GetUtcNow() + budget);
-                public TimeSpan Remaining(TimeProvider timeProvider) => At - timeProvider.GetUtcNow();
+                    new(timeProvider.GetTimestamp(), budget);
+                public TimeSpan Remaining(TimeProvider timeProvider) =>
+                    Budget - TimeSpan.FromTicks(timeProvider.GetTimestamp() - StartTimestamp);
             }
 
             internal sealed class DeadlineCancellation
@@ -144,18 +145,18 @@ public sealed class Effsys001DeadlineOwnerTests
             {
                 public static Deadline FromBudget(TimeProvider provider, TimeSpan budget)
                 {
-                    Func<DateTimeOffset> lambda = () => provider.GetUtcNow();
-                    DateTimeOffset Local() => provider.GetUtcNow();
-                    Func<DateTimeOffset> reference = provider.GetUtcNow;
+                    Func<long> lambda = () => provider.GetTimestamp();
+                    long Local() => provider.GetTimestamp();
+                    Func<long> reference = provider.GetTimestamp;
                     _ = lambda;
                     _ = reference;
-                    return new(Local() + budget);
+                    return new(Local(), budget);
                 }
 
                 public TimeSpan Remaining(TimeProvider provider)
                 {
-                    _ = provider.GetTimestamp();
-                    return At - provider.GetUtcNow();
+                    _ = provider.GetUtcNow();
+                    return Budget - TimeSpan.FromTicks(provider.GetTimestamp() - _startTimestamp);
                 }
             }
 

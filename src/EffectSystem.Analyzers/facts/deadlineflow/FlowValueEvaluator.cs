@@ -194,11 +194,11 @@ internal sealed partial class FlowValueEvaluator(DeadlineFlowModel model, Deadli
 
     /// <summary>property 参照の値の由来の評価</summary>
     /// <param name="reference">評価する property 参照</param>
-    /// <returns><c>Deadline.At</c>・nullable の値・framework の値型の member・書込みで由来を得た property・getter の要約に従う由来</returns>
+    /// <returns><c>Deadline.Budget</c>・nullable の値・framework の値型の member・書込みで由来を得た property・getter の要約に従う由来</returns>
     private FlowValue EvaluateProperty(IPropertyReferenceOperation reference)
     {
         var property = reference.Property;
-        if (model.Symbols.IsAt(property))
+        if (model.Symbols.IsBudget(property))
             return Evaluate(reference.Instance).AsDerived();
 
         if (FrameworkCallFacts.IsNullable(property.ContainingType) && property.Name == "Value")

@@ -72,17 +72,17 @@ internal sealed class DeadlineSymbols
     internal bool IsRemaining(IMethodSymbol method) =>
         method is { Name: "Remaining", IsStatic: false } && IsDeadline(method.ContainingType);
 
-    /// <summary>絶対期限を作る <c>Deadline.FromBudget</c> の判定</summary>
+    /// <summary>期限を作る <c>Deadline.FromBudget</c> の判定</summary>
     /// <param name="method">判定する method</param>
     /// <returns><c>Deadline.FromBudget</c> なら true</returns>
     internal bool IsFromBudget(IMethodSymbol method) =>
         method is { Name: "FromBudget", IsStatic: true } && IsDeadline(method.ContainingType);
 
-    /// <summary>絶対時刻を返す <c>Deadline.At</c> の判定</summary>
+    /// <summary>境界で割り当てた時間枠を返す <c>Deadline.Budget</c> の判定</summary>
     /// <param name="property">判定する property</param>
-    /// <returns><c>Deadline.At</c> なら true</returns>
-    internal bool IsAt(IPropertySymbol property) =>
-        property.Name == "At" && IsDeadline(property.ContainingType);
+    /// <returns><c>Deadline.Budget</c> なら true</returns>
+    internal bool IsBudget(IPropertySymbol property) =>
+        property.Name == "Budget" && IsDeadline(property.ContainingType);
 
     /// <summary>型が Deadline か型引数を結果に持つ待機の判定</summary>
     /// <param name="type">判定する型</param>

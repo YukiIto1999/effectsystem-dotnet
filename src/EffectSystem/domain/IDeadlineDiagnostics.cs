@@ -4,7 +4,7 @@ namespace EffectSystem.Domain;
 public interface IDeadlineDiagnostics
 {
     /// <summary>処理の終了時に観測した期限超過の記録</summary>
-    /// <param name="deadline">処理の開始時から引き継いだ絶対期限</param>
+    /// <param name="deadline">処理の開始時から引き継いだ期限</param>
     /// <param name="overrun">期限から終了の観測までの正の経過時間</param>
     void RecordOverrun(Deadline deadline, TimeSpan overrun);
 }

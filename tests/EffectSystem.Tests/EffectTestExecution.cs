@@ -5,11 +5,12 @@ namespace EffectSystem.Tests;
 /// <summary>Deterministic execution for contracts unrelated to elapsed time</summary>
 internal static class EffectTestExecution
 {
-    /// <summary>Unexpired deadline for the fixed test clock</summary>
-    /// <value>One hour after the test clock origin</value>
-    internal static Deadline Deadline => new(ManualTimeProvider.Origin.AddHours(1));
+    /// <summary>Unexpired deadline for direct <c>Effect.Run</c> calls, where no runtime reads a clock</summary>
+    /// <value>One hour budget from the monotonic origin of a fresh test clock</value>
+    internal static Deadline Deadline =>
+        Deadline.FromBudget(new ManualTimeProvider(), TimeSpan.FromHours(1));
 
-    /// <summary>Execution with an isolated clock and recorded overruns</summary>
+    /// <summary>Execution with an isolated clock, an unexpired one hour deadline on that clock, and recorded overruns</summary>
     /// <typeparam name="TRequirements">Requirements supplied to the effect</typeparam>
     /// <typeparam name="TFailure">Expected failure type</typeparam>
     /// <typeparam name="TValue">Success value type</typeparam>
@@ -22,10 +23,18 @@ internal static class EffectTestExecution
         TRequirements requirements,
         CancellationToken cancellationToken
     )
-        where TRequirements : IEffectRequirements =>
-        new EffectRuntime<TRequirements>(
+        where TRequirements : IEffectRequirements
+    {
+        var clock = new ManualTimeProvider();
+        return new EffectRuntime<TRequirements>(
             requirements,
-            new ManualTimeProvider(),
+            clock,
             new RecordingDeadlineDiagnostics()
-        ).Run(effect, Deadline, _ => throw new InvalidOperationException(), cancellationToken);
+        ).Run(
+            effect,
+            Deadline.FromBudget(clock, TimeSpan.FromHours(1)),
+            _ => throw new InvalidOperationException(),
+            cancellationToken
+        );
+    }
 }

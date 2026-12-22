@@ -16,37 +16,37 @@ public sealed class Effsys015ComposedBindingTests
 
         internal static class Gateway
         {
-            internal static DateTimeOffset ComposedRebuilt(Deadline deadline)
+            internal static TimeSpan ComposedRebuilt(Deadline deadline)
             {
                 Mapper apply = (map, value) => map(value);
-                return Next(Outer(apply, value => new Deadline(value.At), deadline));
+                return Next(Outer(apply, value => new Deadline(), deadline));
             }
 
-            internal static DateTimeOffset LiteralKept(Deadline deadline)
+            internal static TimeSpan LiteralKept(Deadline deadline)
             {
                 Mapper apply = (map, value) => map(value);
                 return Next(KeepOuter(apply, deadline));
             }
 
-            internal static DateTimeOffset LiteralRebuilt(Deadline deadline)
+            internal static TimeSpan LiteralRebuilt(Deadline deadline)
             {
                 Mapper apply = (map, value) => map(value);
                 return Next(RebuildOuter(apply, deadline));
             }
 
-            internal static DateTimeOffset FirstKept(Deadline deadline)
+            internal static TimeSpan FirstKept(Deadline deadline)
             {
                 Mapper apply = (map, value) => map(value);
-                return Next(WrapFirst(apply, value => value, value => new Deadline(value.At), deadline));
+                return Next(WrapFirst(apply, value => value, value => new Deadline(), deadline));
             }
 
-            internal static DateTimeOffset SecondKept(Deadline deadline)
+            internal static TimeSpan SecondKept(Deadline deadline)
             {
                 Mapper apply = (map, value) => map(value);
-                return Next(WrapSecond(apply, value => value, value => new Deadline(value.At), deadline));
+                return Next(WrapSecond(apply, value => value, value => new Deadline(), deadline));
             }
 
-            private static DateTimeOffset Next(Deadline deadline) => deadline.At;
+            private static TimeSpan Next(Deadline deadline) => deadline.Budget;
 
             private static Deadline Outer(Mapper run, Func<Deadline, Deadline> map, Deadline input) => Middle(run, map, input);
 
@@ -60,7 +60,7 @@ public sealed class Effsys015ComposedBindingTests
 
             private static Deadline RebuildOuter(Mapper run, Deadline input) => RebuildInner(run, input);
 
-            private static Deadline RebuildInner(Mapper run, Deadline input) => run(item => new Deadline(item.At), input);
+            private static Deadline RebuildInner(Mapper run, Deadline input) => run(item => new Deadline(), input);
 
             private static Deadline WrapFirst(
                 Mapper run,
@@ -107,9 +107,9 @@ public sealed class Effsys015ComposedBindingTests
         await AssertSites(
             diagnostics,
             "EFFSYS015",
-            "Outer(apply, value => new Deadline(value.At), deadline)",
+            "Outer(apply, value => new Deadline(), deadline)",
             "RebuildOuter(apply, deadline)",
-            "WrapSecond(apply, value => value, value => new Deadline(value.At), deadline)"
+            "WrapSecond(apply, value => value, value => new Deadline(), deadline)"
         );
     }
 }

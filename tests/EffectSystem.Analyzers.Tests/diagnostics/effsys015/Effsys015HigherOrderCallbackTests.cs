@@ -20,9 +20,9 @@ public sealed class Effsys015HigherOrderCallbackTests
 
             internal static class Host
             {
-                internal static DateTimeOffset Next(Deadline deadline) => deadline.At;
+                internal static TimeSpan Next(Deadline deadline) => deadline.Budget;
 
-                internal static DateTimeOffset Forward(Deadline deadline)
+                internal static TimeSpan Forward(Deadline deadline)
                 {
                     Func<Func<Deadline, Deadline>, Deadline, Deadline> apply = (map, value) => map(value);
                     return Next(apply(value => value, deadline));

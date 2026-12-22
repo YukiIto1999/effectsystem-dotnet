@@ -6,7 +6,7 @@ using TypeModeling.Domain;
 
 namespace EffectSystem.Tests;
 
-/// <summary>Original absolute deadline through effect composition</summary>
+/// <summary>Original deadline through effect composition</summary>
 public sealed class DeadlinePropagationContract
 {
     /// <summary>Original deadline through successful value composition</summary>
@@ -70,7 +70,7 @@ public sealed class DeadlinePropagationContract
         await AssertDeadlines(observed, deadline, 1);
     }
 
-    /// <summary>One absolute deadline across a sequential collection</summary>
+    /// <summary>One deadline across a sequential collection</summary>
     [Test]
     public async Task Traverse_forwards_the_original_deadline_to_every_element()
     {
@@ -90,7 +90,7 @@ public sealed class DeadlinePropagationContract
         await AssertDeadlines(observed, deadline, 3);
     }
 
-    /// <summary>One absolute deadline across a concurrent collection</summary>
+    /// <summary>One deadline across a concurrent collection</summary>
     [Test]
     public async Task TraverseConcurrent_forwards_the_original_deadline_to_every_element()
     {

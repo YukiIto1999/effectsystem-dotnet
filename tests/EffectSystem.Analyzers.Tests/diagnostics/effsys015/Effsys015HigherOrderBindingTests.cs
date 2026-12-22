@@ -17,34 +17,34 @@ public sealed class Effsys015HigherOrderBindingTests
 
         internal static class Gateway
         {
-            internal static DateTimeOffset Rebuilt(Deadline deadline)
+            internal static TimeSpan Rebuilt(Deadline deadline)
             {
                 Func<Func<Deadline, Deadline>, Deadline, Deadline> apply = (map, value) => map(value);
-                return Next(apply(value => new Deadline(value.At), deadline));
+                return Next(apply(value => new Deadline(), deadline));
             }
 
-            internal static DateTimeOffset Captured(Deadline deadline, Deadline other)
+            internal static TimeSpan Captured(Deadline deadline, Deadline other)
             {
                 Func<Func<Deadline, Deadline>, Deadline, Deadline> apply = (map, value) => map(value);
                 return Next(apply(_ => deadline, other));
             }
 
-            internal static DateTimeOffset RelayedKept(Deadline deadline) =>
+            internal static TimeSpan RelayedKept(Deadline deadline) =>
                 Next(Relay((map, value) => map(value), value => value, deadline));
 
-            internal static DateTimeOffset RelayedRebuilt(Deadline deadline) =>
-                Next(Relay((map, value) => map(value), value => new Deadline(value.At), deadline));
+            internal static TimeSpan RelayedRebuilt(Deadline deadline) =>
+                Next(Relay((map, value) => map(value), value => new Deadline(), deadline));
 
-            internal static DateTimeOffset GenericKept(Deadline deadline) =>
+            internal static TimeSpan GenericKept(Deadline deadline) =>
                 Next(Pass<Deadline>((map, value) => map(value), value => value, deadline));
 
-            internal static DateTimeOffset GenericRebuilt(Deadline deadline) =>
-                Next(Pass<Deadline>((map, value) => map(value), value => new Deadline(value.At), deadline));
+            internal static TimeSpan GenericRebuilt(Deadline deadline) =>
+                Next(Pass<Deadline>((map, value) => map(value), value => new Deadline(), deadline));
 
-            internal static DateTimeOffset Unknown(Deadline deadline, Func<Deadline, Deadline> unknownMap) =>
+            internal static TimeSpan Unknown(Deadline deadline, Func<Deadline, Deadline> unknownMap) =>
                 Next(Relay((map, value) => map(value), unknownMap, deadline));
 
-            private static DateTimeOffset Next(Deadline deadline) => deadline.At;
+            private static TimeSpan Next(Deadline deadline) => deadline.Budget;
 
             private static Deadline Relay(
                 Func<Func<Deadline, Deadline>, Deadline, Deadline> run,
@@ -65,9 +65,9 @@ public sealed class Effsys015HigherOrderBindingTests
         await AssertSites(
             diagnostics,
             "EFFSYS015",
-            "apply(value => new Deadline(value.At), deadline)",
-            "Relay((map, value) => map(value), value => new Deadline(value.At), deadline)",
-            "Pass<Deadline>((map, value) => map(value), value => new Deadline(value.At), deadline)",
+            "apply(value => new Deadline(), deadline)",
+            "Relay((map, value) => map(value), value => new Deadline(), deadline)",
+            "Pass<Deadline>((map, value) => map(value), value => new Deadline(), deadline)",
             "Relay((map, value) => map(value), unknownMap, deadline)"
         );
     }

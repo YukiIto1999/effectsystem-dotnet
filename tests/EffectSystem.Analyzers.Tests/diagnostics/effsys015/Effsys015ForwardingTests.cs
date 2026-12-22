@@ -81,11 +81,11 @@ public sealed class Effsys015ForwardingTests
 
                 internal async Task Replaced(Deadline deadline, TimeProvider clock, CancellationToken token)
                 {
-                    await Next(new Deadline(deadline.At), token);
+                    await Next(new Deadline(), token);
                     await Next(Deadline.FromBudget(clock, TimeSpan.FromSeconds(1)), token);
                     await Next(Deadline.FromBudget(clock, deadline.Remaining(clock)), token);
                     await Next(default, token);
-                    await Next(deadline with { At = deadline.At.AddSeconds(-1) }, token);
+                    await Next(deadline with { }, token);
                     await Next(_stored, token);
                     await Next(Fixed(clock), token);
                 }
@@ -111,11 +111,11 @@ public sealed class Effsys015ForwardingTests
         await AssertSites(
             diagnostics,
             "EFFSYS015",
-            "new Deadline(deadline.At)",
+            "new Deadline()",
             "Deadline.FromBudget(clock, TimeSpan.FromSeconds(1))",
             "Deadline.FromBudget(clock, deadline.Remaining(clock))",
             "default",
-            "deadline with { At = deadline.At.AddSeconds(-1) }",
+            "deadline with { }",
             "_stored",
             "Fixed(clock)",
             "Deadline.FromBudget(clock, TimeSpan.FromSeconds(1))"

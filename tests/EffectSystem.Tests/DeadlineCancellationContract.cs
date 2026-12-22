@@ -17,6 +17,7 @@ public sealed class DeadlineCancellationContract
     [Arguments(-1L, true)]
     [Arguments(0L, true)]
     [Arguments(1L, true)]
+    [Arguments(long.MinValue, false)]
     public async Task Expired_or_parent_canceled_runs_start_no_work(
         long budgetTicks,
         bool cancelParent
