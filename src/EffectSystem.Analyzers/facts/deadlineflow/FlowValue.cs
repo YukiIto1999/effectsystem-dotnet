@@ -27,7 +27,7 @@ internal sealed record FlowValue
     /// <value>field か property に保存された Deadline 由来の値</value>
     internal static FlowValue DerivedForeign { get; } = new() { Derived = true, Foreign = true };
 
-    /// <summary>Deadline の Remaining か At を通った遅延か時刻を含む真偽</summary>
+    /// <summary>Deadline の Remaining か Budget を通った遅延を含む真偽</summary>
     /// <value>Deadline 由来の遅延を含めば true</value>
     internal bool Derived { get; init; }
 

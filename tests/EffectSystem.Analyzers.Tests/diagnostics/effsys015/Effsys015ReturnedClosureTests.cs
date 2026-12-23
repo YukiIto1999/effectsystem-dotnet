@@ -14,7 +14,7 @@ public sealed class Effsys015ReturnedClosureTests
         "Func<Func<Deadline, Deadline>, Func<Deadline, Func<Deadline>>> curry = selected => input => () => apply(selected, input); return curry(map)(value);"
     )]
     [Arguments(
-        "Func<Func<Deadline, Deadline>, Deadline, Func<Deadline>> bind = (selected, input) => () => apply(selected, input); Func<Deadline, Deadline> keep = current => current; return value.At > DateTimeOffset.MinValue ? bind(keep, value) : bind(map, value);"
+        "Func<Func<Deadline, Deadline>, Deadline, Func<Deadline>> bind = (selected, input) => () => apply(selected, input); Func<Deadline, Deadline> keep = current => current; return value.Budget > TimeSpan.MinValue ? bind(keep, value) : bind(map, value);"
     )]
     public async Task Effsys015_binds_closures_returned_by_nested_and_alternative_delegate_calls(
         string factoryBody
@@ -28,16 +28,16 @@ public sealed class Effsys015ReturnedClosureTests
             namespace Probe.Infrastructure;
             internal static class Host
             {
-                private static DateTimeOffset Next(Deadline deadline) => deadline.At;
+                private static TimeSpan Next(Deadline deadline) => deadline.Budget;
                 private static Func<Deadline> Factory(Mapper apply, Func<Deadline, Deadline> map, Deadline value)
                 {
                     {{factoryBody}}
                 }
-                internal static DateTimeOffset Forward(Deadline deadline)
+                internal static TimeSpan Forward(Deadline deadline)
                 {
                     Mapper apply = (map, value) => map(value);
                     var kept = Factory(apply, value => value, deadline);
-                    var rebuilt = Factory(apply, value => new Deadline(value.At), deadline);
+                    var rebuilt = Factory(apply, value => new Deadline(), deadline);
                     _ = Next(kept());
                     return Next(rebuilt());
                 }

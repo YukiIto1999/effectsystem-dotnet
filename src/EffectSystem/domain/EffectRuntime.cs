@@ -1,6 +1,6 @@
 namespace EffectSystem.Domain;
 
-/// <summary>絶対期限を所有する実行境界での <c>Effect</c> の解釈</summary>
+/// <summary>期限を所有する実行境界での <c>Effect</c> の解釈</summary>
 /// <typeparam name="TRequirements">実行する処理に必要な依存関係を提供する型</typeparam>
 public sealed class EffectRuntime<TRequirements>
     where TRequirements : IEffectRequirements
@@ -29,7 +29,7 @@ public sealed class EffectRuntime<TRequirements>
         _diagnostics = diagnostics;
     }
 
-    /// <summary>絶対期限を下流へ渡す効果の実行</summary>
+    /// <summary>期限を下流へ渡す効果の実行</summary>
     /// <remarks>
     /// 所有者の欠陥を親の取り消しより、親の取り消しを期限より優先する中断原因の帰属
     /// 期限超過後も書き換えない確定済みの成功・想定内失敗・欠陥
@@ -39,7 +39,7 @@ public sealed class EffectRuntime<TRequirements>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <typeparam name="TValue">成功の値の型</typeparam>
     /// <param name="effect">実行する効果</param>
-    /// <param name="deadline">境界で確定した絶対期限</param>
+    /// <param name="deadline">境界で確定した期限</param>
     /// <param name="onDeadlineExceeded">この境界の期限超過を想定内の失敗へ写す関数</param>
     /// <param name="cancellationToken">親が通知する取り消し</param>
     /// <returns>中断の帰属を判定した四つの終了のいずれか</returns>
@@ -99,7 +99,7 @@ public sealed class EffectRuntime<TRequirements>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <typeparam name="TValue">成功の値の型</typeparam>
     /// <param name="effect">実行する効果</param>
-    /// <param name="deadline">下流へ渡す絶対期限</param>
+    /// <param name="deadline">下流へ渡す期限</param>
     /// <param name="onDeadlineExceeded">期限超過時の失敗を作る関数</param>
     /// <param name="owner">この境界の期限と親の取り消しを集約する通知元</param>
     /// <param name="parentToken">親の取り消しの状態</param>
@@ -134,7 +134,7 @@ public sealed class EffectRuntime<TRequirements>
     /// <summary>所有者の欠陥、親、期限の順に優先した取り消し原因の終了への対応付け</summary>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <typeparam name="TValue">成功の値の型</typeparam>
-    /// <param name="deadline">この境界の絶対期限</param>
+    /// <param name="deadline">この境界の期限</param>
     /// <param name="onDeadlineExceeded">期限超過時の失敗を作る関数</param>
     /// <param name="owner">期限の通知状態を所有する値</param>
     /// <param name="canceled">返された取り消し終了か、送出された取り消し例外を運ぶ取り消し終了</param>
@@ -165,7 +165,7 @@ public sealed class EffectRuntime<TRequirements>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <typeparam name="TValue">成功の値の型</typeparam>
     /// <param name="exit">既に確定した終了</param>
-    /// <param name="deadline">処理の開始時から保持した絶対期限</param>
+    /// <param name="deadline">処理の開始時から保持した期限</param>
     /// <returns>診断の成否を反映して元の終了を保持する結果</returns>
     private EffectExit<TFailure, TValue> ObserveOverrun<TFailure, TValue>(
         EffectExit<TFailure, TValue> exit,

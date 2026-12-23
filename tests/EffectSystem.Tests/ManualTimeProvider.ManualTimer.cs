@@ -1,6 +1,6 @@
 namespace EffectSystem.Tests;
 
-/// <summary>Explicit wall clock movement and synchronous timer delivery</summary>
+/// <summary>Independent monotonic and wall clock movement with synchronous timer delivery</summary>
 internal sealed partial class ManualTimeProvider
 {
     /// <summary>Recorded timer delivery with awaited lifecycle completion</summary>
@@ -16,8 +16,8 @@ internal sealed partial class ManualTimeProvider
         /// <summary>Schedule state synchronization</summary>
         private readonly object gate = new();
 
-        /// <summary>Next eligible wall clock instant</summary>
-        private DateTimeOffset? next;
+        /// <summary>Next eligible monotonic timestamp</summary>
+        private long? next;
 
         /// <summary>Requested recurring interval</summary>
         private TimeSpan period;
@@ -71,23 +71,26 @@ internal sealed partial class ManualTimeProvider
                     return false;
                 Schedules.Add((dueTime, period));
                 this.period = period;
-                next = dueTime == Timeout.InfiniteTimeSpan ? null : clock.GetUtcNow() + dueTime;
+                next =
+                    dueTime == Timeout.InfiniteTimeSpan
+                        ? null
+                        : clock.GetTimestamp() + dueTime.Ticks;
                 return true;
             }
         }
 
-        /// <summary>Delivery only after the scheduled wall clock instant</summary>
+        /// <summary>Delivery only after the scheduled monotonic timestamp</summary>
         internal void FireIfDue()
         {
             lock (gate)
             {
-                if (IsDisposed || next is null || next > clock.GetUtcNow())
+                if (IsDisposed || next is null || next > clock.GetTimestamp())
                     return;
             }
             FireEarly();
         }
 
-        /// <summary>Explicit wakeup independent of wall clock eligibility</summary>
+        /// <summary>Explicit wakeup independent of monotonic clock eligibility</summary>
         internal void FireEarly()
         {
             TaskCompletionSource current;
@@ -95,7 +98,7 @@ internal sealed partial class ManualTimeProvider
             {
                 if (IsDisposed)
                     return;
-                next = period > TimeSpan.Zero ? clock.GetUtcNow() + period : null;
+                next = period > TimeSpan.Zero ? clock.GetTimestamp() + period.Ticks : null;
                 current = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 delivery = current;
             }

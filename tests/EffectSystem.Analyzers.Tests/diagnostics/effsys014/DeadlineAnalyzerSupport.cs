@@ -20,10 +20,10 @@ internal static class DeadlineAnalyzerSupport
         public readonly partial record struct Deadline
         {
             public static Deadline FromBudget(TimeProvider timeProvider, TimeSpan budget) =>
-                new(timeProvider.GetUtcNow() + budget);
+                new(timeProvider.GetTimestamp(), budget);
 
             public TimeSpan Remaining(TimeProvider timeProvider) =>
-                At - timeProvider.GetUtcNow();
+                Budget - TimeSpan.FromTicks(timeProvider.GetTimestamp() - _startTimestamp);
         }
         """;
 

@@ -15,13 +15,13 @@ public sealed class Effsys015OperatorTests
 
         namespace Shop.Infrastructure;
 
-        internal readonly struct Carrier(DateTimeOffset at)
+        internal readonly struct Carrier(TimeSpan span)
         {
-            internal DateTimeOffset At => at;
+            internal TimeSpan Span => span;
 
-            public static explicit operator Carrier(Deadline deadline) => new(deadline.At);
+            public static explicit operator Carrier(Deadline deadline) => new(deadline.Budget);
 
-            public static explicit operator Deadline(Carrier carrier) => new(carrier.At);
+            public static explicit operator Deadline(Carrier carrier) => new();
         }
 
         internal readonly struct Budget(TimeProvider clock, TimeSpan limit)
