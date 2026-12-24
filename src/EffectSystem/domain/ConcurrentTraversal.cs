@@ -24,7 +24,7 @@ internal sealed class ConcurrentTraversal<TRequirements, TFailure, TItem, TValue
     /// <summary>全ての子へ渡す依存関係</summary>
     private readonly TRequirements _requirements;
 
-    /// <summary>全ての子へそのまま渡す境界の絶対期限</summary>
+    /// <summary>全ての子へそのまま渡す境界の期限</summary>
     private readonly Deadline _deadline;
 
     /// <summary>組が受け取った取り消し</summary>
@@ -50,7 +50,7 @@ internal sealed class ConcurrentTraversal<TRequirements, TFailure, TItem, TValue
     /// <param name="items">実行時に一度だけ列挙した要素</param>
     /// <param name="body">要素から子の <c>Effect</c> を作る関数</param>
     /// <param name="requirements">全ての子へ渡す依存関係</param>
-    /// <param name="deadline">全ての子へそのまま渡す境界の絶対期限</param>
+    /// <param name="deadline">全ての子へそのまま渡す境界の期限</param>
     /// <param name="siblings">受け取った取り消しと兄弟の失敗を全ての子へ届ける通知元</param>
     /// <param name="received">組が受け取った取り消し</param>
     private ConcurrentTraversal(
@@ -76,7 +76,7 @@ internal sealed class ConcurrentTraversal<TRequirements, TFailure, TItem, TValue
     /// <param name="maxConcurrency">同時に走らせる子の数の上限。1 以上</param>
     /// <param name="body">要素から子の <c>Effect</c> を作る関数</param>
     /// <param name="requirements">全ての子へ渡す依存関係</param>
-    /// <param name="deadline">全ての子へそのまま渡す境界の絶対期限</param>
+    /// <param name="deadline">全ての子へそのまま渡す境界の期限</param>
     /// <param name="cancellationToken">組が受け取った取り消し</param>
     /// <returns>全ての子を観測し、子へ伝えた取り消しの通知を回収した後の組の終了。受け取った取り消しにも組にも帰属しない取り消しは、最初に成功以外で終えた子が送出した取り消し例外を運ぶ</returns>
     internal static async ValueTask<EffectExit<TFailure, IReadOnlyList<TValue>>> Run(

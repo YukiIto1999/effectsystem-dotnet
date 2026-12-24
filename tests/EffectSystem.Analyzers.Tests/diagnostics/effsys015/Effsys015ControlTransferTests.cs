@@ -18,10 +18,10 @@ public sealed class Effsys015ControlTransferTests
             namespace Probe.Infrastructure;
             internal static class Host
             {
-                internal static DateTimeOffset Next(Deadline deadline) => deadline.At;
-                internal static DateTimeOffset Forward(Deadline deadline, bool skip, bool repeat)
+                internal static TimeSpan Next(Deadline deadline) => deadline.Budget;
+                internal static TimeSpan Forward(Deadline deadline, bool skip, bool repeat)
                 {
-                    var value = new Deadline(deadline.At.AddMinutes(1));
+                    var value = new Deadline();
                     do
                     {
                         if (skip) break;
@@ -47,15 +47,15 @@ public sealed class Effsys015ControlTransferTests
             namespace Probe.Infrastructure;
             internal static class Host
             {
-                internal static DateTimeOffset Next(Deadline deadline) => deadline.At;
-                internal static DateTimeOffset Forward(Deadline deadline, bool repeat)
+                internal static TimeSpan Next(Deadline deadline) => deadline.Budget;
+                internal static TimeSpan Forward(Deadline deadline, bool repeat)
                 {
                     var value = deadline;
-                    DateTimeOffset last;
+                    TimeSpan last;
                     do
                     {
                         last = Next(value);
-                        value = new Deadline(deadline.At.AddMinutes(1));
+                        value = new Deadline();
                     } while (repeat);
                     return last;
                 }

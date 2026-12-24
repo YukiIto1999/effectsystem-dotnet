@@ -18,7 +18,7 @@ public sealed class DeadlineFlowAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor TimeoutRule = new(
         id: "EFFSYS014",
         title: "Deadline から別の timeout を作っている",
-        messageFormat: "Deadline の Remaining と At から導いた遅延で timeout を作らない。受け取った Deadline と token を下流へ渡す。",
+        messageFormat: "Deadline の Remaining と Budget から導いた遅延で timeout を作らない。受け取った Deadline と token を下流へ渡す。",
         category: "Effect",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,

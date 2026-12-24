@@ -17,8 +17,8 @@ In plain C#, a method signature does not show which dependencies it reaches, whi
 
 ## Requirements and distribution
 
-The runtime and the Testing API target .NET 10; the analyzers target `netstandard2.0`. The current release is `v0.6.1`. The library is not published to a package registry: check out the release tag into the same workspace as the consuming repository and reference it with `ProjectReference`.
-Use TypeModeling `v0.5.0` in the adjacent `typemodeling-dotnet` checkout, or in another place named by `TypeModelingCheckout` (see [Placing TypeModeling under another name](#placing-typemodeling-under-another-name)).
+The runtime and the Testing API target .NET 10; the analyzers target `netstandard2.0`. The current release is `v0.7.0`. The library is not published to a package registry: check out the release tag into the same workspace as the consuming repository and reference it with `ProjectReference`.
+Use TypeModeling `v0.6.0` in the adjacent `typemodeling-dotnet` checkout, or in another place named by `TypeModelingCheckout` (see [Placing TypeModeling under another name](#placing-typemodeling-under-another-name)).
 
 ## Installation
 
@@ -128,7 +128,7 @@ Console.WriteLine(message);
 sealed class ConsoleDeadlineDiagnostics : IDeadlineDiagnostics
 {
     public void RecordOverrun(Deadline deadline, TimeSpan overrun) =>
-        Console.Error.WriteLine($"Deadline {deadline.At:O} exceeded by {overrun}.");
+        Console.Error.WriteLine($"Deadline of {deadline.Budget} exceeded by {overrun}.");
 }
 ```
 
@@ -183,7 +183,7 @@ sealed class FixedClock(DateTimeOffset value) : IClock
 sealed class ConsoleDeadlineDiagnostics : IDeadlineDiagnostics
 {
     public void RecordOverrun(Deadline deadline, TimeSpan overrun) =>
-        Console.Error.WriteLine($"Deadline {deadline.At:O} exceeded by {overrun}.");
+        Console.Error.WriteLine($"Deadline of {deadline.Budget} exceeded by {overrun}.");
 }
 ```
 
@@ -219,13 +219,24 @@ Effect<NoRequirements, Never, int> recovered =
 
 ## Deadlines and cancellation
 
-Construct one `Deadline` at the request, message, or job boundary with `Deadline.FromBudget(timeProvider, budget)`, or supply an existing absolute instant through `new Deadline(at)`.
-`At` holds that instant; `Remaining(timeProvider)` returns a signed duration, negative after expiry.
+Construct one `Deadline` at the request, message, or job boundary with `Deadline.FromBudget(timeProvider, budget)`.
+The deadline records the clock's monotonic timestamp (`TimeProvider.GetTimestamp`) and keeps `budget` as `Budget`; `Remaining(timeProvider)` subtracts the time elapsed since then and returns a signed duration, zero or negative from the moment of expiry.
+The elapsed time is converted from the timestamp difference and `TimestampFrequency` with exact integer arithmetic and rounded down to a tick, so at any timestamp frequency the remainder reaches zero exactly at the deadline.
+A remainder that `TimeSpan` cannot represent is held between `-TimeSpan.MaxValue` and `TimeSpan.MaxValue`, so negating it never overflows.
+Pass the same `TimeProvider` that created the deadline, because a monotonic timestamp means nothing to another clock.
+That clock's `GetTimestamp` must be monotonic and independent of wall clock adjustments, as on `TimeProvider.System`; then wall clock corrections such as an NTP adjustment or a manual clock change move neither the remaining time nor the moment of expiry.
+A clock whose timestamps follow its wall clock does not meet this requirement: `FakeTimeProvider` of `Microsoft.Extensions.TimeProvider.Testing` returns the ticks of `GetUtcNow` as its timestamp, so its `AdjustTime` moves the remaining time too.
+On a clock whose timestamps step back or jump, `Remaining` stays defined within the bounds above but jumps with the clock: a backward step lengthens the remainder, and a forward jump shortens it or expires the deadline.
+A deadline holds no wall clock instant: to hand it across a process boundary, send `Remaining(timeProvider)` and let the receiver call `Deadline.FromBudget` with its own clock.
+That relative budget excludes the time the message spends in transit or in a queue, so the receiver's deadline ends that much later than the sender's.
+Where delivery or queueing time must count against the deadline, carry an absolute expiry instant instead and convert it to a budget on receipt with `Deadline.FromBudget(timeProvider, expiresAt - timeProvider.GetUtcNow() - skew)`, where `skew` is the largest clock difference between sender and receiver.
+`Deadline.At`, the constructor `new Deadline(at)`, and the positional record's `Deconstruct(out DateTimeOffset at)` were removed in 0.7.0.
+Code that read the instant reads `Budget` or `Remaining(timeProvider)` instead, and code that built a deadline from an instant `at` calls `Deadline.FromBudget(timeProvider, at - timeProvider.GetUtcNow())`.
 The runtime requires the clock and an `IDeadlineDiagnostics` implementation explicitly; neither has a default.
 Pass the same deadline into `Run(effect, deadline, onDeadlineExceeded, cancellationToken)`, with the cancellation token last.
 
 The runtime owns the deadline's timer and the single cancellation source that the effect observes, relays the parent token into that source, and does not start an already-expired effect.
-Long deadlines are rearmed in native-timer-sized slices without changing the absolute instant or imposing a maximum deadline.
+Long deadlines are rearmed in native-timer-sized slices without changing the deadline or imposing a maximum budget.
 Deadline and parent notifications both use that source's owned `CancelAsync` task, so a throwing effect callback never reaches the caller of the parent's `Cancel` or `CancelAsync`, nor the native timer thread that delivers its `CancelAfter`.
 Runtime teardown stops relaying the parent token and waits for owned notifications and resource release before returning. A callback fault is returned as `Defected(ResourceReleaseException<TFailure, TValue>)`, whose `UseOutcome` retains the original exit.
 Parent cancellation requested after teardown begins does not notify the completed effect.
@@ -253,6 +264,17 @@ Its typed `UseOutcome` is a `ResourceUseOutcome<TFailure, TValue>.Returned` cont
 Its `InnerException` is the release exception.
 The diagnostic outcome is allocated only when release fails; resource handling does not reinterpret a thrown cancellation exception.
 The exception's type arguments are those at the `AcquireRelease` call, even if a later `Map` or `MapFailure` changes the enclosing effect's types.
+
+Domain and application code may open a scope this way when the resource is an `IAsyncDisposable` requirement, the release only returns `resource.DisposeAsync()`, and the use only passes the resource to `Provide` of the effect that works within the scope:
+
+```csharp
+fx.AcquireRelease(
+    requirements.Scopes.Open(),
+    static (scope, _) => scope.DisposeAsync(),
+    scope => SaveAndCommit(order).Provide(scope));
+```
+
+The analyzers report any other `AcquireRelease` in that code (EFFSYS011), its release delegate (EFFSYS013), and its callback parameters that hold a capability (EFFSYS010).
 
 The runtime uses the same exception for failures while releasing its owned deadline timer or cancellation notification.
 Here the type arguments come from `Run`, and `UseOutcome.Returned` preserves the completed execution exit.
@@ -308,7 +330,7 @@ Constructor-only initialization of structs, static storage, and assignments hidd
 The analyzers scope their checks by the `Domain`, `Application`, `Infrastructure`, and `Composition` namespace segments. The composition root is where dependencies are assembled and the application starts; place `EffectRuntime.Run` there.
 `TimeProvider.CreateTimer` and `ITimer.Change` are primitive effects too: consumer Domain code cannot use them directly.
 Clock reads and timer scheduling inside this library are permitted only in the exact deadline-owner methods, not throughout `Domain`.
-EFFSYS014 rejects a timeout built from a `Deadline`: a delay derived from `Deadline.Remaining` or `Deadline.At` that reaches `CancellationTokenSource` construction or `CancelAfter`, `Task.WaitAsync`/`Delay`/`Wait`, `TimeProvider.CreateTimer`, `ITimer.Change`, `Timer`, `PeriodicTimer`, `SemaphoreSlim`/`WaitHandle` timed waits, or `Thread.Sleep`.
+EFFSYS014 rejects a timeout built from a `Deadline`: a delay derived from `Deadline.Remaining` or `Deadline.Budget` that reaches `CancellationTokenSource` construction or `CancelAfter`, `Task.WaitAsync`/`Delay`/`Wait`, `TimeProvider.CreateTimer`, `ITimer.Change`, `Timer`, `PeriodicTimer`, `SemaphoreSlim`/`WaitHandle` timed waits, or `Thread.Sleep`.
 The derivation is followed through the reaching definitions of locals and parameters (including reassignment and captured writes), arithmetic, `Math.Min`/`Math.Max`, source-visible helper arguments and return values with no limit on the number of parameters, fields and properties a helper writes, and known delegates. A helper's callback is resolved after delegate reassignment and called with its actual arguments; an input a known callback discards does not contribute to its result. Callback results are followed into return values, timeouts, member writes, and rebuilt `Deadline`s. A delegate stored in a field, a record positional property, or a primary-constructor parameter resolves from the arguments passed at its source-visible call sites. A delegate returned by a source-visible, non-virtual factory method or getter is followed with the factory's arguments bound to the caller's values, so a `Deadline` the entry created itself keeps its ownership through the factory; nested and repeated calls to the same factory are distinguished from real recursion without a depth cutoff.
 Higher-order calls keep each invocation's actual arguments separate from a closure's creation bindings, including source-visible helpers and delegates that return other delegates.
 A returned closure preserves those bindings through curried calls and results computed before the closure was created.

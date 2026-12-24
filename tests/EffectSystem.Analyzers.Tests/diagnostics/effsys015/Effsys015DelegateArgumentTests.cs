@@ -30,16 +30,16 @@ public sealed class Effsys015DelegateArgumentTests
                 Next(Relay(current => current, deadline), token);
 
             internal static Task Reconstructed(Deadline deadline, CancellationToken token) =>
-                Next(Apply(current => new Deadline(current.At), deadline), token);
+                Next(Apply(current => new Deadline(), deadline), token);
 
             internal static Task Defaulted(Deadline deadline, CancellationToken token) =>
                 Next(Apply(_ => default, deadline), token);
 
             internal static Task Extended(Deadline deadline, CancellationToken token) =>
-                Next(Apply(current => current with { At = current.At.AddMinutes(1) }, deadline), token);
+                Next(Apply(current => current with { }, deadline), token);
 
             internal static Task RebuiltThroughRelay(Deadline deadline, CancellationToken token) =>
-                Next(Relay(current => new Deadline(current.At), deadline), token);
+                Next(Relay(current => new Deadline(), deadline), token);
 
             private static Deadline Apply(Func<Deadline, Deadline> map, Deadline source) => map(source);
 
@@ -81,10 +81,10 @@ public sealed class Effsys015DelegateArgumentTests
         await AssertSites(
             diagnostics,
             "EFFSYS015",
-            "Apply(current => new Deadline(current.At), deadline)",
+            "Apply(current => new Deadline(), deadline)",
             "Apply(_ => default, deadline)",
-            "Apply(current => current with { At = current.At.AddMinutes(1) }, deadline)",
-            "Relay(current => new Deadline(current.At), deadline)"
+            "Apply(current => current with { }, deadline)",
+            "Relay(current => new Deadline(), deadline)"
         );
     }
 

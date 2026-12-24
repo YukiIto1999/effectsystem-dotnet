@@ -7,7 +7,11 @@ using Microsoft.CodeAnalysis.Operations;
 namespace EffectSystem.Analyzers.Diagnostics;
 
 /// <summary>低水準な <c>Effect</c> 作成 API の使用の、Domain および Application のコードでの検査</summary>
-/// <remarks><c>EffectContext.Sync</c>、<c>Try</c>、<c>AcquireRelease</c>、実行関数を受け取るコンストラクターの呼び出しやメソッド参照への EFFSYS011 の報告</remarks>
+/// <remarks>
+/// <c>EffectContext.Sync</c>、<c>Try</c>、<c>AcquireRelease</c>、実行関数を受け取るコンストラクターの呼び出しやメソッド参照への EFFSYS011 の報告。
+/// 解放が資源の <c>DisposeAsync</c> だけで、使用が資源を <c>Provide</c> へ渡すだけの <c>AcquireRelease</c> は、
+/// 純粋核が副作用を著述せずに資源の範囲を開く形として報告しない。
+/// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RawThunkFactoryAnalyzer : DiagnosticAnalyzer
 {
@@ -63,6 +67,9 @@ public sealed class RawThunkFactoryAnalyzer : DiagnosticAnalyzer
             return;
 
         var invocation = (IInvocationOperation)context.Operation;
+        if (ScopedResourceFacts.IsScopedResourceAcquireRelease(invocation))
+            return;
+
         ReportRawThunkFactory(
             context,
             invocation.TargetMethod,

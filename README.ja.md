@@ -18,9 +18,9 @@ EffectSystem は、処理に必要な依存関係、予期される失敗、成�
 ## 動作要件と配布
 
 ランタイムと Testing API は .NET 10、Analyzer は `netstandard2.0` を対象にする。
-現在のリリースは `v0.6.1` である。
+現在のリリースは `v0.7.0` である。
 registry には公開せず、利用側リポジトリと同一 workspace にリリースタグを checkout し、`ProjectReference` で参照する。
-隣接する `typemodeling-dotnet` か、`TypeModelingCheckout` で指す別の置き場([TypeModeling を別の名で置く](#typemodeling-を別の名で置く))に、TypeModeling `v0.5.0` を checkout する。
+隣接する `typemodeling-dotnet` か、`TypeModelingCheckout` で指す別の置き場([TypeModeling を別の名で置く](#typemodeling-を別の名で置く))に、TypeModeling `v0.6.0` を checkout する。
 
 ## 取り込み
 
@@ -131,7 +131,7 @@ Console.WriteLine(message);
 sealed class ConsoleDeadlineDiagnostics : IDeadlineDiagnostics
 {
     public void RecordOverrun(Deadline deadline, TimeSpan overrun) =>
-        Console.Error.WriteLine($"Deadline {deadline.At:O} exceeded by {overrun}.");
+        Console.Error.WriteLine($"Deadline of {deadline.Budget} exceeded by {overrun}.");
 }
 ```
 
@@ -186,7 +186,7 @@ sealed class FixedClock(DateTimeOffset value) : IClock
 sealed class ConsoleDeadlineDiagnostics : IDeadlineDiagnostics
 {
     public void RecordOverrun(Deadline deadline, TimeSpan overrun) =>
-        Console.Error.WriteLine($"Deadline {deadline.At:O} exceeded by {overrun}.");
+        Console.Error.WriteLine($"Deadline of {deadline.Budget} exceeded by {overrun}.");
 }
 ```
 
@@ -220,21 +220,37 @@ Effect<NoRequirements, Never, int> recovered =
         new EffectContext<NoRequirements, Never>().Succeed(failure.Length));
 ```
 
-## 絶対期限と取り消し
+## 期限と取り消し
 
-request・message・job の境界で `Deadline.FromBudget(timeProvider, budget)` を一度だけ呼び出すか、既存の絶対時刻から `new Deadline(at)` を作る。
-`At` はその絶対時刻を保持し、`Remaining(timeProvider)` は期限超過後に負となる残り時間を返す。
+request・message・job の境界で `Deadline.FromBudget(timeProvider, budget)` を一度だけ呼び出す。
+期限は時計の単調な時刻(`TimeProvider.GetTimestamp`)を記録し、`budget` を `Budget` として保持する。
+`Remaining(timeProvider)` はその時刻からの経過時間を引き、期限に達した時点から 0 以下となる符号付きの残り時間を返す。
+経過時間は時刻の差と `TimestampFrequency` から整数の正確な計算で換算して tick に切り捨てるので、時刻の周波数によらず、残り時間は期限ちょうどに 0 となる。
+`TimeSpan` で表せない残り時間は `-TimeSpan.MaxValue` から `TimeSpan.MaxValue` までに留めるので、符号を反転しても桁あふれしない。
+単調な時刻は別の時計では意味を持たないため、期限を作った `TimeProvider` を渡す。
+その時計の `GetTimestamp` は、`TimeProvider.System` のように単調で、壁時計の補正に従わない必要がある。
+この条件を満たせば、NTP の補正や手動の時刻変更で壁時計が前後に動いても、残り時間と期限の発火は変わらない。
+時刻が壁時計に従う時計はこの条件を満たさない。
+たとえば `Microsoft.Extensions.TimeProvider.Testing` の `FakeTimeProvider` は `GetUtcNow` の tick を時刻として返すので、`AdjustTime` は残り時間も動かす。
+時刻が戻るか飛ぶ時計でも、`Remaining` は上の範囲で定まった値を返すが、その値は時計と共に飛ぶ。
+時刻が戻れば残り時間は延び、先へ飛べば縮むか期限を超過する。
+期限は壁時計の時刻を持たないため、プロセスの境界を越えるときは `Remaining(timeProvider)` を送り、受け側が自分の時計で `Deadline.FromBudget` を呼び出す。
+この相対の時間枠は送信中とキューで待つ間の時間を含まないので、受け側の期限は送り手の期限よりその分だけ遅れて終わる。
+配送やキューで待つ時間も期限から差し引く必要がある経路では、絶対の有効期限の時刻を送り、受け側が `Deadline.FromBudget(timeProvider, expiresAt - timeProvider.GetUtcNow() - skew)` で時間枠に換算する。
+`skew` には送り手と受け手の時計のずれの最大値を置く。
+0.7.0 で `Deadline.At`、コンストラクター `new Deadline(at)`、位置指定の record が持っていた `Deconstruct(out DateTimeOffset at)` を撤去した。
+時刻を読んでいたコードは `Budget` か `Remaining(timeProvider)` を読み、時刻 `at` から期限を作っていたコードは `Deadline.FromBudget(timeProvider, at - timeProvider.GetUtcNow())` を呼び出す。
 runtime の構築には時計と `IDeadlineDiagnostics` の実装が必須であり、既定値はない。
 `Run(effect, deadline, onDeadlineExceeded, cancellationToken)` へ同じ期限を渡し、取り消し token は最後の引数に置く。
 
 runtime が期限用の timer と Effect が観測する唯一の取り消し元を所有して親の token をその取り消し元へ中継し、既に期限切れなら Effect を開始しない。
-長い期限は native timer の上限以内の区間へ分けて再設定するため、絶対時刻を変更せず、期限の最大値も狭めない。
+長い期限は native timer の上限以内の区間へ分けて再設定するため、期限を変更せず、時間枠の最大値も狭めない。
 期限と親の取り消しはどちらもその取り消し元が所有する `CancelAsync` の task で通知するため、Effect の callback が例外を送出しても、親の token の `Cancel`・`CancelAsync`・`CancelAfter` の呼出側や native timer の thread へ漏れない。
 runtime は親の token の中継を止め、所有する通知の完了と資源の解放を待ってから返す。
 callback の欠陥は、元の終了を `UseOutcome` に保持する `Defected(ResourceReleaseException<TFailure, TValue>)` として返る。
 解放の開始後に要求された親の取り消しは、完了した Effect へ通知しない。
 時計の観測と timer の操作は所有者の排他区間外で実行し、再設定の欠陥による停止を期限超過とは分類せず、親の取り消しと重なっても欠陥とする。
-全ての combinator は同じ絶対期限を下流へ渡す。
+全ての combinator は同じ期限を下流へ渡す。
 `Try` の body は `(requirements, deadline, cancellationToken)` を受け取って `ValueTask<TValue>` を返す。
 body の呼び出し前に取り消しを確認し、送出された `OperationCanceledException` の帰属判定は runtime に委ねる。
 依存先ごとの時間上限は adapter 自身で分類し、全ての取り消し例外を呼び出し側の取り消しとみなさない。
@@ -261,6 +277,17 @@ body の呼び出し前に取り消しを確認し、送出された `OperationC
 診断用の outcome は解放が失敗した場合だけ生成し、資源の後始末では送出された取り消し例外を別の終了へ変換しない。
 例外の型引数は `AcquireRelease` 呼び出し時点の型であり、後続の `Map` や `MapFailure` が外側の Effect の型を変えても変化しない。
 
+domain と application のコードがこの形で範囲を開いてよいのは、資源が `IAsyncDisposable` の要求で、解放が `resource.DisposeAsync()` を返すだけで、使用が範囲の中で働く Effect の `Provide` へ資源を渡すだけの場合である。
+
+```csharp
+fx.AcquireRelease(
+    requirements.Scopes.Open(),
+    static (scope, _) => scope.DisposeAsync(),
+    scope => SaveAndCommit(order).Provide(scope));
+```
+
+それ以外の `AcquireRelease`（EFFSYS011）、その解放の delegate（EFFSYS013）、能力を持つ callback の引数（EFFSYS010）は、そのコードでは引き続き報告される。
+
 runtime が所有する期限用 timer や取り消し通知の解放に失敗した場合も、同じ例外を使う。
 この場合の型引数は `Run` の型であり、`UseOutcome.Returned` に実行の終了を保持する。
 通知と解放で独立した欠陥が重なった場合は `AggregateException` にまとめ、callback が送出した例外も元のインスタンスのまま保持する。
@@ -284,7 +311,7 @@ Effect<NoRequirements, string, IReadOnlyList<int>> doubled =
 要素が無ければ空の list で成功する。
 上限は未完了の非同期の処理の数を限るもので、thread の数ではない。
 走査は自ら何も schedule せず、子は自分を始めた thread の上で、最初に完了していない `await` まで走る。
-全ての子は、同じ絶対期限と、走査が所有する一つの取り消しの token を受け取る。
+全ての子は、同じ期限と、走査が所有する一つの取り消しの token を受け取る。
 走査が受け取った token の取り消しは、その token へ中継する。
 
 成功以外で終えた子が出た時点で、走査は次の子を始めず、走っている子をその token で取り消し、終わるのを待つ。
@@ -327,7 +354,7 @@ Composition Root は依存関係を組み立ててアプリケーションを起
 `TimeProvider.CreateTimer` と `ITimer.Change` も原始効果として検査し、利用側の Domain からの直接呼び出しを拒否する。
 このライブラリ内の時計の観測と timer の設定も、期限を所有する特定の method だけで許可し、Domain 全体を検査から除外しない。
 EFFSYS014 は `Deadline` から別の timeout を作ることを拒否する。
-`Deadline.Remaining` か `Deadline.At` から導いた遅延が、`CancellationTokenSource` の構築や `CancelAfter`、`Task.WaitAsync`・`Delay`・`Wait`、`TimeProvider.CreateTimer`、`ITimer.Change`、`Timer`、`PeriodicTimer`、`SemaphoreSlim`・`WaitHandle` の時間付き待機、`Thread.Sleep` へ届く形を対象にする。
+`Deadline.Remaining` か `Deadline.Budget` から導いた遅延が、`CancellationTokenSource` の構築や `CancelAfter`、`Task.WaitAsync`・`Delay`・`Wait`、`TimeProvider.CreateTimer`、`ITimer.Change`、`Timer`、`PeriodicTimer`、`SemaphoreSlim`・`WaitHandle` の時間付き待機、`Thread.Sleep` へ届く形を対象にする。
 遅延の由来は、local と引数の到達する定義、算術、`Math.Min`・`Math.Max`、source の見える helper の引数と戻り値、helper が書き込む field と property、既知の delegate を経て追跡する。
 helper の引数の個数に上限はない。
 条件付き代入は、保存される値だけでなく式の戻り値も追跡し、直接呼び出す delegate、helper に渡す delegate、factory が返す delegate も対象にする。

@@ -31,23 +31,22 @@ internal static class DeadlineNotificationOwnerFacts
         var target = invocation.TargetMethod;
         var ownerType = owner.ContainingType.ToDisplayString();
         var targetType = target.ContainingType.ToDisplayString();
-        if (
-            ownerType == "EffectSystem.Domain.Deadline"
-            && targetType == "System.TimeProvider"
-            && target.Name == "GetUtcNow"
-            && target.Parameters.Length == 0
-        )
+        if (ownerType == "EffectSystem.Domain.Deadline")
         {
-            return (
-                    owner is { Name: "FromBudget", IsStatic: true, Parameters.Length: 2 }
-                    && owner.Parameters[0].Type.ToDisplayString() == "System.TimeProvider"
-                    && owner.Parameters[1].Type.ToDisplayString() == "System.TimeSpan"
-                    && owner.ReturnType.ToDisplayString() == "EffectSystem.Domain.Deadline"
-                )
-                || (
-                    owner is { Name: "Remaining", IsStatic: false, Parameters.Length: 1 }
-                    && owner.Parameters[0].Type.ToDisplayString() == "System.TimeProvider"
-                    && owner.ReturnType.ToDisplayString() == "System.TimeSpan"
+            return targetType == "System.TimeProvider"
+                && target is { Name: "GetTimestamp", Parameters.Length: 0 }
+                && (
+                    (
+                        owner is { Name: "FromBudget", IsStatic: true, Parameters.Length: 2 }
+                        && owner.Parameters[0].Type.ToDisplayString() == "System.TimeProvider"
+                        && owner.Parameters[1].Type.ToDisplayString() == "System.TimeSpan"
+                        && owner.ReturnType.ToDisplayString() == "EffectSystem.Domain.Deadline"
+                    )
+                    || (
+                        owner is { Name: "Remaining", IsStatic: false, Parameters.Length: 1 }
+                        && owner.Parameters[0].Type.ToDisplayString() == "System.TimeProvider"
+                        && owner.ReturnType.ToDisplayString() == "System.TimeSpan"
+                    )
                 );
         }
 

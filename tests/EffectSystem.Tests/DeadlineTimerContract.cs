@@ -54,14 +54,13 @@ public sealed class DeadlineTimerContract
         await AssertSchedule(clock, timer);
     }
 
-    /// <summary>Early wakeups rearmed against the current absolute remainder</summary>
-    /// <param name="moveBackward">Backward wall clock movement before the wakeup</param>
+    /// <summary>Early wakeups after a wall clock jump rearmed against the monotonic remainder</summary>
+    /// <param name="shiftSeconds">Wall clock correction relative to the origin before the wakeup</param>
     [Test]
-    [Arguments(false)]
-    [Arguments(true)]
-    public async Task Early_or_backward_clock_wakeups_do_not_cancel_before_the_absolute_deadline(
-        bool moveBackward
-    )
+    [Arguments(-3600L)]
+    [Arguments(0L)]
+    [Arguments(3600L)]
+    public async Task Wall_clock_jumps_neither_advance_nor_delay_the_deadline(long shiftSeconds)
     {
         var clock = new ManualTimeProvider();
         var deadline = Deadline.FromBudget(clock, TimeSpan.FromSeconds(10));
@@ -73,7 +72,8 @@ public sealed class DeadlineTimerContract
         await ExecutionBarrier.WaitFor(entered.Task, run);
         var token = await entered.Task;
         var timer = clock.Timers.Single();
-        clock.SetUtcNow(ManualTimeProvider.Origin.AddSeconds(moveBackward ? -5 : 4));
+        clock.Advance(TimeSpan.FromSeconds(4));
+        clock.SetUtcNow(ManualTimeProvider.Origin.AddSeconds(shiftSeconds));
         timer.FireEarly();
         var canceledAtEarlyWake = token.IsCancellationRequested;
         var rearmed = timer.Schedules[^1].DueTime;
@@ -85,19 +85,47 @@ public sealed class DeadlineTimerContract
         finish.SetResult();
         var exit = await run;
 
-        await Assert.That(rearmed).IsEqualTo(TimeSpan.FromSeconds(moveBackward ? 15 : 6));
+        await Assert.That(rearmed).IsEqualTo(TimeSpan.FromSeconds(6));
         await Assert.That(canceledAtEarlyWake || canceledBeforeDeadline).IsFalse();
         await Assert.That(canceledAtDeadline).IsTrue();
         await Assert.That(exit is EffectExit<string, int>.Failed { Failure: "expired" }).IsTrue();
         await AssertSchedule(clock, timer);
     }
 
-    /// <summary>Representable maximum deadline without a native timer overflow</summary>
+    /// <summary>Wall clock jump past the deadline without monotonic movement</summary>
     [Test]
-    public async Task The_maximum_absolute_deadline_uses_bounded_timer_slices()
+    public async Task A_wall_clock_jump_past_the_deadline_does_not_expire_it()
     {
         var clock = new ManualTimeProvider();
-        var deadline = new Deadline(DateTimeOffset.MaxValue);
+        var deadline = Deadline.FromBudget(clock, TimeSpan.FromSeconds(10));
+        var entered = new TaskCompletionSource<CancellationToken>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var run = Start(clock, deadline, entered, finish);
+        await ExecutionBarrier.WaitFor(entered.Task, run);
+        var token = await entered.Task;
+        var timer = clock.Timers.Single();
+        clock.SetUtcNow(ManualTimeProvider.Origin.AddDays(1));
+        timer.FireEarly();
+        var canceledAfterJump = token.IsCancellationRequested;
+        var rearmed = timer.Schedules[^1].DueTime;
+        finish.SetResult();
+        var exit = await run;
+
+        await Assert.That(canceledAfterJump).IsFalse();
+        await Assert.That(rearmed).IsEqualTo(TimeSpan.FromSeconds(10));
+        await Assert.That(exit is EffectExit<string, int>.Succeeded { Value: 1 }).IsTrue();
+        await AssertSchedule(clock, timer);
+    }
+
+    /// <summary>Largest budget without a native timer overflow near its end</summary>
+    /// <remarks>The final remainder is not a multiple of the spacing of doubles near <see cref="long.MaxValue" />, so a floating point elapsed time conversion misplaces the final slice</remarks>
+    [Test]
+    public async Task The_maximum_budget_uses_bounded_timer_slices()
+    {
+        var clock = new ManualTimeProvider();
+        var deadline = Deadline.FromBudget(clock, TimeSpan.MaxValue);
         var entered = new TaskCompletionSource<CancellationToken>(
             TaskCreationOptions.RunContinuationsAsynchronously
         );
@@ -107,25 +135,24 @@ public sealed class DeadlineTimerContract
         var token = await entered.Task;
         var timer = clock.Timers.Single();
         var firstSlice = timer.Schedules[^1].DueTime;
-        clock.SetUtcNow(DateTimeOffset.MaxValue.AddSeconds(-1));
+        var finalRemainder = TimeSpan.FromTicks(123_456_789);
+        clock.Elapse(TimeSpan.MaxValue - finalRemainder);
         timer.FireEarly();
-        var canceledBeforeDeadline = token.IsCancellationRequested;
+        var canceledNearDeadline = token.IsCancellationRequested;
         var finalSlice = timer.Schedules[^1].DueTime;
-        clock.Advance(TimeSpan.FromSeconds(1));
-        await ExecutionBarrier.WaitForCancellation(run, token);
         finish.SetResult();
         var exit = await run;
 
         await Assert.That(firstSlice).IsEqualTo(NativeSlice);
-        await Assert.That(finalSlice).IsEqualTo(TimeSpan.FromSeconds(1));
-        await Assert.That(canceledBeforeDeadline).IsFalse();
-        await Assert.That(exit is EffectExit<string, int>.Failed { Failure: "expired" }).IsTrue();
+        await Assert.That(finalSlice).IsEqualTo(finalRemainder);
+        await Assert.That(canceledNearDeadline).IsFalse();
+        await Assert.That(exit is EffectExit<string, int>.Succeeded { Value: 1 }).IsTrue();
         await AssertSchedule(clock, timer);
     }
 
     /// <summary>Execution held until the test finishes driving the clock</summary>
     /// <param name="clock">Controllable runtime clock</param>
-    /// <param name="deadline">Original absolute deadline</param>
+    /// <param name="deadline">Original deadline</param>
     /// <param name="entered">Published runtime cancellation token</param>
     /// <param name="finish">Completion barrier independent of cancellation</param>
     /// <returns>Runtime completion classified after the barrier</returns>

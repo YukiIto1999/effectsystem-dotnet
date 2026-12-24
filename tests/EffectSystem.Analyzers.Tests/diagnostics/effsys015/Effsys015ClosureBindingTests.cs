@@ -16,22 +16,22 @@ public sealed class Effsys015ClosureBindingTests
 
         internal static class Gateway
         {
-            internal static DateTimeOffset TwoSites(Deadline deadline)
+            internal static TimeSpan TwoSites(Deadline deadline)
             {
                 Mapper apply = (map, value) => map(value);
                 var run = Bind(apply);
                 _ = Next(run(value => value, deadline));
-                return Next(run(value => new Deadline(value.At), deadline));
+                return Next(run(value => new Deadline(), deadline));
             }
 
-            internal static DateTimeOffset Captured(Deadline deadline)
+            internal static TimeSpan Captured(Deadline deadline)
             {
                 Mapper apply = (map, value) => map(value);
                 _ = Next(Hold(apply, value => value, deadline));
-                return Next(Hold(apply, value => new Deadline(value.At), deadline));
+                return Next(Hold(apply, value => new Deadline(), deadline));
             }
 
-            private static DateTimeOffset Next(Deadline deadline) => deadline.At;
+            private static TimeSpan Next(Deadline deadline) => deadline.Budget;
 
             private static Mapper Bind(Mapper apply) => (map, value) => apply(map, value);
 
@@ -54,8 +54,8 @@ public sealed class Effsys015ClosureBindingTests
         await AssertSites(
             diagnostics,
             "EFFSYS015",
-            "run(value => new Deadline(value.At), deadline)",
-            "Hold(apply, value => new Deadline(value.At), deadline)"
+            "run(value => new Deadline(), deadline)",
+            "Hold(apply, value => new Deadline(), deadline)"
         );
     }
 }

@@ -11,7 +11,7 @@ public sealed class DeadlineCompletionContract
     /// <summary>Original terminal exit after cancellation during execution</summary>
     /// <param name="outcome">Succeeded failed or defected outcome selector</param>
     /// <param name="cancelParent">Parent cancellation before completion</param>
-    /// <param name="overrun">Completion after the absolute deadline</param>
+    /// <param name="overrun">Completion after the deadline</param>
     [Test]
     [Arguments(0, false, false)]
     [Arguments(1, false, false)]
@@ -123,7 +123,7 @@ public sealed class DeadlineCompletionContract
         var effect = new EffectContext<NoRequirements, string>().Try(
             (_, _, _) =>
             {
-                clock.SetUtcNow(ManualTimeProvider.Origin.AddSeconds(13));
+                clock.Elapse(TimeSpan.FromSeconds(13));
                 return new ValueTask<int>(7);
             },
             _ => throw new InvalidOperationException()

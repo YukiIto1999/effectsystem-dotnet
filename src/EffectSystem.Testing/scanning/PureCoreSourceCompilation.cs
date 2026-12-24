@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using TypeModeling.Analyzers.Generation.ValueObject;
 
 namespace EffectSystem.Testing.Scanning;
 
@@ -8,6 +9,17 @@ internal sealed class PureCoreSourceCompilation
 {
     /// <summary>検査対象のソースコードに適用する C# 構文設定</summary>
     private static readonly CSharpParseOptions ParseOptions = new(LanguageVersion.Preview);
+
+    /// <summary>TypeModeling の analyzer assembly が利用側の build で走らせる全ての generator</summary>
+    private static readonly ISourceGenerator[] TypeModelingGenerators =
+    [
+        .. typeof(ValueObjectGenerator)
+            .Assembly.GetTypes()
+            .Where(type => type.IsDefined(typeof(GeneratorAttribute), inherit: false))
+            .Select(type =>
+                ((IIncrementalGenerator)Activator.CreateInstance(type)!).AsSourceGenerator()
+            ),
+    ];
 
     /// <summary>純粋核 source の semantic compilation の構築</summary>
     /// <param name="compilation">走査対象の Roslyn compilation</param>
@@ -41,11 +53,13 @@ internal sealed class PureCoreSourceCompilation
             );
         }
 
-        var compilation = CSharpCompilation.Create(
-            scan.AssemblyName,
-            trees,
-            References(scan),
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true)
+        var compilation = WithTypeModelingGeneratedSource(
+            CSharpCompilation.Create(
+                scan.AssemblyName,
+                trees,
+                References(scan),
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true)
+            )
         );
         var errors = compilation
             .GetDiagnostics()
@@ -65,8 +79,23 @@ internal sealed class PureCoreSourceCompilation
     /// <summary>走査対象の Roslyn compilation</summary>
     internal CSharpCompilation Compilation { get; }
 
-    /// <summary>global using を含む走査構文木</summary>
+    /// <summary>global using を含み、生成 source を含まない走査構文木</summary>
     internal IReadOnlyList<SyntaxTree> Trees { get; }
+
+    /// <summary>TypeModeling の generator が作る宣言を足した compilation</summary>
+    /// <remarks>
+    /// 値オブジェクトの構築子など、手書きの source が参照する生成 member のシンボル解決
+    /// generator の診断は利用側の build の担当
+    /// </remarks>
+    /// <param name="compilation">手書きの source だけの compilation</param>
+    /// <returns>生成 source を加えた compilation</returns>
+    private static CSharpCompilation WithTypeModelingGeneratedSource(CSharpCompilation compilation)
+    {
+        CSharpGeneratorDriver
+            .Create(TypeModelingGenerators, parseOptions: ParseOptions)
+            .RunGeneratorsAndUpdateCompilation(compilation, out var generated, out _);
+        return (CSharpCompilation)generated;
+    }
 
     /// <summary>走査対象 C# source の安定列挙</summary>
     /// <param name="scan">純粋核の source 走査指定</param>

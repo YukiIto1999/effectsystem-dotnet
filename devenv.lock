@@ -77,17 +77,17 @@
     "typemodeling-dotnet": {
       "flake": false,
       "locked": {
-        "lastModified": 1797315634,
-        "narHash": "sha256-5msloSDrNh10FeCIfihmKTv8XvAeFP0pyVcXS4dkxfQ=",
+        "lastModified": 1798073218,
+        "narHash": "sha256-luEAkzG4C9IEEWkuGrHXkMjG3tcjwN/bOtqUCZ0lP9o=",
         "owner": "YukiIto1999",
         "repo": "typemodeling-dotnet",
-        "rev": "4ab977ae077cc6c26635763ea03249e1f77ce8aa",
+        "rev": "16513cd1259b5e0689d55264994a50a35b8aff61",
         "type": "github"
       },
       "original": {
         "owner": "YukiIto1999",
         "repo": "typemodeling-dotnet",
-        "rev": "4ab977ae077cc6c26635763ea03249e1f77ce8aa",
+        "rev": "16513cd1259b5e0689d55264994a50a35b8aff61",
         "type": "github"
       }
     }

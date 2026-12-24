@@ -24,6 +24,14 @@ public sealed partial class SelfAuditTests
                 "System.InvalidOperationException",
                 // record の文字列表現を構築する決定的な lowering 足場
                 "System.Text.StringBuilder",
+                // 期限の時刻の差を tick へ桁あふれせず正確に換算する決定的な整数
+                "System.Int128",
+                // 値オブジェクトの生成 converter が、検証に落ちた値の読み取りを拒む決定的な例外
+                "System.Text.Json.JsonException",
+                // 値オブジェクトの生成 converter が、基底値を渡された reader と writer の上だけで読み書きする入口
+                "System.Text.Json.JsonSerializer",
+                // 値オブジェクトの生成 converter の基底型
+                "System.Text.Json.Serialization.JsonConverter`1",
             ],
             mixedTypes:
             [
@@ -67,16 +75,19 @@ public sealed partial class SelfAuditTests
                 "System.Guid::Empty",
                 // 識別子の決定的な値同一性比較
                 "System.Guid::op_Equality",
-                "System.DateTimeOffset::op_Addition",
-                "System.DateTimeOffset::op_Subtraction",
-                "System.DateTimeOffset::ToString",
                 "System.TimeSpan::Zero",
                 "System.TimeSpan::FromMilliseconds",
+                // 残り時間と時間枠を tick で受け渡す決定的な変換
+                "System.TimeSpan::FromTicks",
+                "System.TimeSpan::get_Ticks",
                 "System.TimeSpan::op_LessThan",
                 "System.TimeSpan::op_LessThanOrEqual",
                 "System.TimeSpan::op_GreaterThan",
                 "System.TimeSpan::op_UnaryNegation",
-                "System.TimeProvider::GetUtcNow",
+                "System.TimeSpan::ToString",
+                // 期限の起点と経過時間を壁時計の補正から切り離して計る単調な時刻と、その tick への換算に使う一秒あたりの時刻の数
+                "System.TimeProvider::GetTimestamp",
+                "System.TimeProvider::get_TimestampFrequency",
                 "System.TimeProvider::CreateTimer",
                 "System.IAsyncDisposable::DisposeAsync",
                 "System.Runtime.CompilerServices.ConfiguredAsyncDisposable::DisposeAsync",

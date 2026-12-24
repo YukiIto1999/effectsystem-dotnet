@@ -54,7 +54,7 @@ public sealed class Effsys014ImplicitTextTests
             {
                 var deadline = Deadline.FromBudget(clock, TimeSpan.FromSeconds(1));
                 using var source = new CancellationTokenSource(deadline.Remaining(clock) / 4);
-                Console.WriteLine($"{deadline.Remaining(clock)} {deadline.At:O}");
+                Console.WriteLine($"{deadline.Remaining(clock)} {deadline.Budget}");
                 Console.WriteLine("remaining: " + deadline.Remaining(clock));
                 var text = "remaining: ";
                 text += deadline.Remaining(clock);

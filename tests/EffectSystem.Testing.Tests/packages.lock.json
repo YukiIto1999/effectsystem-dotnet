@@ -151,13 +151,23 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.CodeAnalysis.CSharp": "[5.9.0, )",
+          "TypeModeling.Analyzers": "[1.0.0, )",
           "TypeModeling.Testing": "[1.0.0, )"
         }
       },
       "typemodeling": {
         "type": "Project"
       },
+      "typemodeling.analyzers": {
+        "type": "Project"
+      },
       "typemodeling.testing": {
+        "type": "Project",
+        "dependencies": {
+          "TypeModeling.Testing.Host": "[1.0.0, )"
+        }
+      },
+      "typemodeling.testing.host": {
         "type": "Project"
       }
     }

@@ -2,7 +2,7 @@ using System.Runtime.ExceptionServices;
 
 namespace EffectSystem.Domain;
 
-/// <summary>親の取り消しと絶対期限の停止要求を集約する単一の通知所有者</summary>
+/// <summary>親の取り消しと期限の停止要求を集約する単一の通知所有者</summary>
 internal sealed partial class DeadlineCancellation : IAsyncDisposable
 {
     /// <summary>native timer が受け付ける一回の最大待機時間</summary>
@@ -13,7 +13,7 @@ internal sealed partial class DeadlineCancellation : IAsyncDisposable
     /// <summary>再設定と解放の排他制御</summary>
     private readonly object _gate = new();
 
-    /// <summary>全ての再設定で保持する絶対期限</summary>
+    /// <summary>全ての再設定で保持する期限</summary>
     private readonly Deadline _deadline;
 
     /// <summary>期限の観測と通知に使用する時計</summary>
@@ -53,7 +53,7 @@ internal sealed partial class DeadlineCancellation : IAsyncDisposable
     private TaskCompletionSource? _rearmStopped;
 
     /// <summary>境界で一度だけ作る期限と親の取り消しの通知元</summary>
-    /// <param name="deadline">通知の原因となる絶対期限</param>
+    /// <param name="deadline">通知の原因となる期限</param>
     /// <param name="timeProvider">期限を観測する時計</param>
     /// <param name="parent">所有する通知へ中継する親の取り消し</param>
     internal DeadlineCancellation(

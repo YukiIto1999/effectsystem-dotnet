@@ -1,6 +1,6 @@
 namespace EffectSystem.Domain;
 
-/// <summary>所有する絶対期限の timer 再設定</summary>
+/// <summary>所有する期限の timer 再設定</summary>
 internal sealed partial class DeadlineCancellation
 {
     /// <summary>重なった timer 通知を一つの再設定へ合流する排他制御</summary>
@@ -68,7 +68,7 @@ internal sealed partial class DeadlineCancellation
         Notify();
     }
 
-    /// <summary>timer の通知時点の絶対期限の再評価</summary>
+    /// <summary>timer の通知時点の期限の再評価</summary>
     /// <param name="state">通知元を所有する実行境界</param>
     private static void HandleTimer(object? state) => ((DeadlineCancellation)state!).Rearm();
 }

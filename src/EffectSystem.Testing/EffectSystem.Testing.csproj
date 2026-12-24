@@ -15,5 +15,10 @@
 
   <ItemGroup>
     <ProjectReference Include="$(_EffectSystemTypeModelingRoot)src/TypeModeling.Testing/TypeModeling.Testing.csproj" />
+    <!-- 走査する source の値オブジェクトなどが参照する生成 member を、scanner の compile にも生成するための generator -->
+    <ProjectReference
+      Include="$(_EffectSystemTypeModelingRoot)src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj"
+      PrivateAssets="compile"
+    />
   </ItemGroup>
 </Project>

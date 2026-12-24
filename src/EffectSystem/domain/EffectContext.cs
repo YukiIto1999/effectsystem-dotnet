@@ -56,7 +56,7 @@ public readonly struct EffectContext<TRequirements, TFailure>
 
     /// <summary>非同期の外部処理を記述する <c>Effect</c> の作成</summary>
     /// <typeparam name="TValue">成功したときに返す値の型</typeparam>
-    /// <param name="body">境界の絶対期限を下流へ渡す外部処理</param>
+    /// <param name="body">境界の期限を下流へ渡す外部処理</param>
     /// <param name="onError">取り消し以外の外部例外を想定内の失敗へ変換する関数</param>
     /// <returns>取り消しの帰属判定を runtime へ委ねる <c>Effect</c></returns>
     public Effect<TRequirements, TFailure, TValue> Try<TValue>(
@@ -86,14 +86,14 @@ public readonly struct EffectContext<TRequirements, TFailure>
     /// <summary>リソースの取得、使用、解放の一つの <c>Effect</c> への集約</summary>
     /// <remarks>
     /// 使用の取り消し後も完了まで待機する非取消の解放
-    /// 取得時から解放まで保持する境界の絶対期限
+    /// 取得時から解放まで保持する境界の期限
     /// 解放の失敗時に使用の終了を <see cref="ResourceReleaseException{TFailure, TValue}.UseOutcome"/> に保持する <c>Defected</c>
     /// 解放の成功時に送出元の stack trace を保つ、取り消し以外の使用例外の再送出
     /// </remarks>
     /// <typeparam name="TResource">取得する資源の型</typeparam>
     /// <typeparam name="TValue">成功したときに返す値の型</typeparam>
     /// <param name="acquire">リソースを取得する <c>Effect</c></param>
-    /// <param name="release">元の絶対期限を受け取る一回限りの非取消の解放処理</param>
+    /// <param name="release">元の期限を受け取る一回限りの非取消の解放処理</param>
     /// <param name="use">取得したリソースを使う <c>Effect</c> を作る関数</param>
     /// <returns>取得に成功した場合だけ使用と解放へ進む <c>Effect</c></returns>
     public Effect<TRequirements, TFailure, TValue> AcquireRelease<TResource, TValue>(
@@ -177,7 +177,7 @@ public readonly struct EffectContext<TRequirements, TFailure>
     /// <remarks>
     /// 構築時でなく実行ごとに一度だけの要素の列挙と、入力順の子の開始
     /// <paramref name="maxConcurrency"/> を超えない同時に走る子の数と、完了順でなく入力順の成功値
-    /// 受け取った絶対期限と、組が所有して受け取った取り消しを中継する一つの取り消しの、全ての子への受け渡し
+    /// 受け取った期限と、組が所有して受け取った取り消しを中継する一つの取り消しの、全ての子への受け渡し
     /// 成功以外で終えた子が出た後の、まだ始めていない子の不開始、走っている兄弟への取り消し、全ての子の終了の待機
     /// 欠陥で終えた子があれば欠陥(複数なら入力順の <see cref="AggregateException"/>)、なければ兄弟の停止より先に受け取った取り消しの下で中断した子があれば取り消し、なければ最初に成功以外で終えた子の終了による組の終了
     /// 子が送出した取り消し例外のその子の取り消しとしての扱いと、その他の例外のその子の欠陥としての扱い

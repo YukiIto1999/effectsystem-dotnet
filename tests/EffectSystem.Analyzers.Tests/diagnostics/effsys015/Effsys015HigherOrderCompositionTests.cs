@@ -19,11 +19,11 @@ public sealed class Effsys015HigherOrderCompositionTests
             namespace Probe.Infrastructure;
             internal static class Host
             {
-                internal static DateTimeOffset Next(Deadline deadline) => deadline.At;
+                internal static TimeSpan Next(Deadline deadline) => deadline.Budget;
                 internal static Deadline Apply(Mapper apply, Func<Deadline, Deadline> map, Deadline value) => apply(map, value);
                 internal static Deadline Bridge(Mapper apply, Func<Deadline, Deadline> map, Deadline value) => Apply(apply, map, value);
                 internal static Deadline Relay(Mapper apply, Func<Deadline, Deadline> map, Deadline value) => Bridge(apply, map, value);
-                internal static DateTimeOffset Forward(Deadline deadline)
+                internal static TimeSpan Forward(Deadline deadline)
                 {
                     Mapper apply = (map, value) => map(value);
                     return Next(Relay(apply, value => value, deadline));
@@ -53,18 +53,18 @@ public sealed class Effsys015HigherOrderCompositionTests
             namespace Probe.Infrastructure;
             internal static class Host
             {
-                private static DateTimeOffset Next(Deadline deadline) => deadline.At;
+                private static TimeSpan Next(Deadline deadline) => deadline.Budget;
                 private static Func<Deadline> Factory(Mapper apply, Func<Deadline, Deadline> map, Deadline value)
                 {
                     {{factoryBody}}
                 }
                 private static Func<Deadline> Wrapper(Mapper apply, Func<Deadline, Deadline> map, Deadline value) =>
                     Factory(apply, map, value);
-                internal static DateTimeOffset Forward(Deadline deadline)
+                internal static TimeSpan Forward(Deadline deadline)
                 {
                     Mapper apply = (map, value) => map(value);
                     var kept = Wrapper(apply, value => value, deadline);
-                    var rebuilt = Wrapper(apply, value => new Deadline(value.At), deadline);
+                    var rebuilt = Wrapper(apply, value => new Deadline(), deadline);
                     _ = Next(kept());
                     return Next(rebuilt());
                 }

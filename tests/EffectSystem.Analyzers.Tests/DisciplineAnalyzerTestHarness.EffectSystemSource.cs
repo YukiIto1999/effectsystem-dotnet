@@ -11,7 +11,18 @@ internal static partial class DisciplineAnalyzerTestHarness
 
         public sealed class NoRequirements : IEffectRequirements;
 
-        public readonly partial record struct Deadline(System.DateTimeOffset At);
+        public readonly partial record struct Deadline
+        {
+            private readonly long _startTimestamp;
+
+            private Deadline(long startTimestamp, System.TimeSpan budget)
+            {
+                _startTimestamp = startTimestamp;
+                Budget = budget;
+            }
+
+            public System.TimeSpan Budget { get; }
+        }
 
         public interface IDeadlineDiagnostics
         {

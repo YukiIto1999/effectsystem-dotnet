@@ -17,7 +17,7 @@ public readonly struct Effect<TRequirements, TFailure, TValue>
     >? _run;
 
     /// <summary>実行時に呼び出す関数の保持</summary>
-    /// <param name="run">絶対期限を下流へ渡す遅延処理</param>
+    /// <param name="run">期限を下流へ渡す遅延処理</param>
     internal Effect(
         Func<
             TRequirements,
@@ -29,7 +29,7 @@ public readonly struct Effect<TRequirements, TFailure, TValue>
 
     /// <summary>指定された依存関係を使った処理の実行</summary>
     /// <param name="requirements">処理に渡す依存関係</param>
-    /// <param name="deadline">境界で確定した絶対期限</param>
+    /// <param name="deadline">境界で確定した期限</param>
     /// <param name="cancellationToken">処理に渡す <c>CancellationToken</c></param>
     /// <returns>成功、想定内の失敗、予期しない例外、キャンセルのいずれかを表す実行結果。実行前に通知された取り消しは、その token の取り消し例外を運ぶ取り消し</returns>
     /// <exception cref="UninitializedEffectException">実行関数を持たない未初期化の効果</exception>

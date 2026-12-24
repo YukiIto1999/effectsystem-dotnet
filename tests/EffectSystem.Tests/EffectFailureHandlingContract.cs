@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using EffectSystem.Domain;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
@@ -33,7 +35,8 @@ public sealed class EffectFailureHandlingContract
     [Test]
     public async Task WidenFailure_maps_an_impossible_failed_exit_to_a_defect()
     {
-        var source = new EffectContext<NoRequirements, Never>().Fail<int>(null!);
+        var impossible = Unsafe.As<Never>(RuntimeHelpers.GetUninitializedObject(typeof(Never)));
+        var source = new EffectContext<NoRequirements, Never>().Fail<int>(impossible);
         var exit = await Run(source.WidenFailure(new EffectContext<RequirementsOne, string>()));
 
         await Assert
@@ -64,7 +67,7 @@ public sealed class EffectFailureHandlingContract
         var cancellation = new OperationCanceledException();
         var source = new EffectContext<NoRequirements, Never>().Try<int>(
             (_, _, _) => throw cancellation,
-            _ => null!
+            _ => throw new UnreachableException()
         );
         var exit = await Run(source.WidenFailure(new EffectContext<RequirementsOne, string>()));
 

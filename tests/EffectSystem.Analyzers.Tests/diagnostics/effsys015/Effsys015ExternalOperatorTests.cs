@@ -13,13 +13,13 @@ public sealed class Effsys015ExternalOperatorTests
 
         namespace Vendor.Library;
 
-        public readonly struct Stamp(DateTimeOffset at)
+        public readonly struct Stamp(TimeSpan span)
         {
-            public DateTimeOffset At => at;
+            public TimeSpan Span => span;
 
-            public static explicit operator Stamp(Deadline deadline) => new(deadline.At);
+            public static explicit operator Stamp(Deadline deadline) => new(deadline.Budget);
 
-            public static explicit operator Deadline(Stamp stamp) => new(stamp.At);
+            public static explicit operator Deadline(Stamp stamp) => new();
         }
 
         public readonly struct Reserve(TimeProvider clock, TimeSpan limit)
