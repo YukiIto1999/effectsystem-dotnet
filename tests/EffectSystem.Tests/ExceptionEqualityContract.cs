@@ -38,6 +38,27 @@ public sealed class ExceptionEqualityContract
         await Assert.That(exit.Equals(null)).IsFalse();
     }
 
+    /// <summary>同じ取り消し例外を運ぶ取り消しだけの等値</summary>
+    [Test]
+    public async Task Canceled_exits_that_carry_an_exception_are_equal_only_for_the_same_one()
+    {
+        var exception = new OperationCanceledException();
+        var exit = new EffectExit<string, int>.Canceled { Thrown = exception };
+        var same = new EffectExit<string, int>.Canceled { Thrown = exception };
+        var other = new EffectExit<string, int>.Canceled
+        {
+            Thrown = new OperationCanceledException(),
+        };
+
+        await Assert.That(exit == same).IsTrue();
+        await Assert.That(exit.GetHashCode()).IsEqualTo(same.GetHashCode());
+        await Assert.That(exit == other).IsFalse();
+
+        var returned = new EffectExit<string, int>.Canceled();
+        await Assert.That(exit == returned).IsFalse();
+        await Assert.That(exit.GetHashCode()).IsNotEqualTo(returned.GetHashCode());
+    }
+
     /// <summary>同じ例外を持つ使用の送出だけの等値</summary>
     [Test]
     public async Task Thrown_use_outcomes_are_equal_only_when_they_hold_the_same_exception()
