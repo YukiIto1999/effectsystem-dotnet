@@ -26,6 +26,12 @@ public sealed partial class SelfAuditTests
                 "System.Text.StringBuilder",
                 // 期限の時刻の差を tick へ桁あふれせず正確に換算する決定的な整数
                 "System.Int128",
+                // 値オブジェクトの生成 converter が、検証に落ちた値の読み取りを拒む決定的な例外
+                "System.Text.Json.JsonException",
+                // 値オブジェクトの生成 converter が、基底値を渡された reader と writer の上だけで読み書きする入口
+                "System.Text.Json.JsonSerializer",
+                // 値オブジェクトの生成 converter の基底型
+                "System.Text.Json.Serialization.JsonConverter`1",
             ],
             mixedTypes:
             [

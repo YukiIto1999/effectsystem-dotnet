@@ -22,5 +22,17 @@ public abstract record ResourceUseOutcome<TFailure, TValue>
 
     /// <summary>使用が終了を返さず例外を送出したことを表す場合</summary>
     /// <param name="Exception">取り消し例外を含む使用例外の同一インスタンス</param>
-    public sealed record Threw(Exception Exception) : ResourceUseOutcome<TFailure, TValue>;
+    public sealed record Threw(Exception Exception) : ResourceUseOutcome<TFailure, TValue>
+    {
+        /// <summary>使用例外の等値による判定</summary>
+        /// <remarks>等値を定義しない例外では、同じインスタンスを持つ場合だけが等しい</remarks>
+        /// <param name="other">比べる使用の終了</param>
+        /// <returns>使用例外が等しい終了なら true</returns>
+        public bool Equals(Threw? other) =>
+            base.Equals(other) && Equals(Exception, other.Exception);
+
+        /// <summary>使用例外の hash code</summary>
+        /// <returns>等しい終了で一致する値</returns>
+        public override int GetHashCode() => Exception.GetHashCode();
+    }
 }

@@ -25,10 +25,10 @@ public sealed class AdapterContract
 
     /// <summary>SequentialId として再構築できる非空の UUID 第 7 版</summary>
     [Test]
-    public async Task Version7IdMint_returns_a_version_7_value_accepted_by_SequentialId_Create()
+    public async Task Version7IdMint_returns_a_version_7_value_accepted_by_SequentialId_Parse()
     {
         var actual = new Version7IdMint().Mint();
-        var recreated = SequentialId.Create(actual.Value);
+        var recreated = SequentialId.Parse(actual.Value);
 
         await Assert.That(actual.Value).IsNotEqualTo(Guid.Empty);
         await Assert.That(actual.Value.Version).IsEqualTo(7);
