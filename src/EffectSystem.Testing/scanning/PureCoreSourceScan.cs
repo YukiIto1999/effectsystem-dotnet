@@ -7,6 +7,7 @@ namespace EffectSystem.Testing.Scanning;
 /// <remarks>
 /// ソースルート以下の <c>*.cs</c> を再帰的に読み、除外するパス要素を含むファイルは対象外。
 /// 参照アセンブリはシンボル解決にだけ使い、そのメソッド本体は検査しない。
+/// TypeModeling の generator が作る宣言もシンボル解決にだけ使い、生成コードは検査しない。
 /// </remarks>
 public sealed record PureCoreSourceScan
 {

@@ -34,11 +34,12 @@ internal static class CheckoutCopy
         "EffectSystem.Analyzers"
     );
 
-    /// <summary>TypeModeling の analyzer の directory の、root からの相対 path</summary>
-    private static readonly string TypeModelingAnalyzer = Path.Combine(
-        "src",
-        "TypeModeling.Analyzers"
-    );
+    /// <summary>TypeModeling.Analysis.props が analyzer として参照する project の directory の、root からの相対 path</summary>
+    private static readonly string[] TypeModelingAnalysisProjects =
+    [
+        Path.Combine("src", "TypeModeling.Analyzers"),
+        Path.Combine("src", "TypeModeling.CodeFixes"),
+    ];
 
     /// <summary>analyzer を build できる最小の EffectSystem の checkout を、その build が参照する TypeModeling と共に build の出力なしで写す</summary>
     /// <param name="effectSystem">写し元の EffectSystem の checkout の root</param>
@@ -51,7 +52,7 @@ internal static class CheckoutCopy
             "effectsystem-dotnet",
             "typemodeling-dotnet",
             [EffectSystemAnalyzer],
-            [TypeModelingAnalyzer]
+            TypeModelingAnalysisProjects
         );
 
     /// <summary>analyzer と runtime の project を、指定した名前で隣り合う EffectSystem と TypeModeling の写しとして置く</summary>
@@ -73,7 +74,7 @@ internal static class CheckoutCopy
             effectSystemName,
             typeModelingName,
             [EffectSystemAnalyzer, Path.Combine("src", "EffectSystem")],
-            [TypeModelingAnalyzer, Path.Combine("src", "TypeModeling")]
+            [.. TypeModelingAnalysisProjects, Path.Combine("src", "TypeModeling")]
         );
 
     /// <summary>EffectSystem と、この test の checkout の build が参照する TypeModeling の checkout の写し</summary>

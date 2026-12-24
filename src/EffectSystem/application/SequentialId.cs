@@ -4,16 +4,16 @@ namespace EffectSystem.Application;
 
 /// <summary>空の値を許可しない <see cref="Guid"/> 形式の識別子</summary>
 /// <remarks><see cref="EffectSystem.Infrastructure.Version7IdMint"/> を使うと作成できる、生成時刻を含む UUID 第 7 版の値</remarks>
-[ValueObject<Guid>]
-public sealed partial record SequentialId
+[ValueObject]
+public sealed partial class SequentialId
 {
-    /// <summary>指定された値が空でないことの検証</summary>
-    /// <param name="raw">識別子として検証する値</param>
+    /// <summary>空でない値からの識別子の作成</summary>
+    /// <param name="raw">識別子にする値</param>
     /// <returns>空でない値から作った識別子。空の場合は <see cref="SequentialIdFailure.Empty"/></returns>
-    private static Result<Guid, SequentialIdFailure> Parse(Guid raw) =>
+    public static Result<SequentialId, SequentialIdFailure> Parse(Guid raw) =>
         raw == Guid.Empty
             ? Result.Failed<SequentialIdFailure>(new SequentialIdFailure.Empty())
-            : Result.Succeeded(raw);
+            : Result.Succeeded(new SequentialId(raw));
 }
 
 /// <summary><see cref="SequentialId"/> の作成に失敗した理由を表す基底型</summary>

@@ -1,5 +1,6 @@
 using EffectSystem.Domain;
 using EffectSystem.Testing.Scanning;
+using TypeModeling.Domain;
 
 namespace EffectSystem.Testing.Tests.Scanning;
 
@@ -26,7 +27,7 @@ internal sealed class TerminationProbe : IDisposable
             repoRoot,
             [sourceRoot],
             ["bin", "obj"],
-            [typeof(Effect<,,>).Assembly.Location]
+            [typeof(Effect<,,>).Assembly.Location, typeof(Result<,>).Assembly.Location]
         );
     }
 

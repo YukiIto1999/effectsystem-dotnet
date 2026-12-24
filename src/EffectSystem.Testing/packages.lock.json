@@ -37,7 +37,16 @@
           "Microsoft.CodeAnalysis.Analyzers": "5.9.0-1.26328.17"
         }
       },
+      "typemodeling.analyzers": {
+        "type": "Project"
+      },
       "typemodeling.testing": {
+        "type": "Project",
+        "dependencies": {
+          "TypeModeling.Testing.Host": "[1.0.0, )"
+        }
+      },
+      "typemodeling.testing.host": {
         "type": "Project"
       }
     }
